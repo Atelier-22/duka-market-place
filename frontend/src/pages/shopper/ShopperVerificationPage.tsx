@@ -149,10 +149,10 @@ export function ShopperVerificationPage() {
               </span>
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-label font-semibold uppercase text-ink-3">
+              <p className="text-label font-semibold first-letter:uppercase text-ink-3">
                 Step {step + 1} of {STEPS.length}
               </p>
-              <p className="mt-1 font-display text-h3 font-medium text-brand-green-deep">{stepTitle}</p>
+              <p className="mt-1 font-display text-h3 font-semibold text-brand-green-deep">{stepTitle}</p>
               <p className="mt-1 text-small text-ink-2">{stepBody}</p>
               {failed && (
                 <Button

@@ -10,20 +10,10 @@ export const NAVIGATION_SPRING: SpringConfig = { stiffness: 420, damping: 28, ma
 export const NAV_BAR_HEIGHT = 64;
 export const NAV_ICON_BOX = 26;
 export const NAV_LABEL_HEIGHT = 14;
-export const NAV_LABEL_GAP = 3;
-export const NAV_PAD_BOTTOM = 7;
-
-export const INDICATOR_SIZE = 52;
-export const ACTIVE_RISE = 16;
-export const ACTIVE_SCALE = 1.08;
-export const INACTIVE_SCALE = 1;
-
-export const NAV_ICON_REST_Y =
-  NAV_BAR_HEIGHT - NAV_PAD_BOTTOM - NAV_LABEL_HEIGHT - NAV_LABEL_GAP - NAV_ICON_BOX / 2;
-export const INDICATOR_TOP = NAV_ICON_REST_Y - ACTIVE_RISE - INDICATOR_SIZE / 2;
+export const NAV_LABEL_GAP = 1;
+export const INDICATOR_INSET = 5;
 
 export const NAV_COLOR_DURATION = 220;
-export const NAV_TINT_DURATION = 520;
 
 export const OVERLAY_DURATION = 340;
 export const LOGO_TRANSITION_DURATION = 620;

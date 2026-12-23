@@ -155,7 +155,7 @@ export function StorePage() {
       </div>
 
       <div className="px-4 text-center sm:px-6">
-        <h1 className="mt-3 font-display text-h2 font-medium text-brand-green-deep sm:text-h1">{store.name}</h1>
+        <h1 className="mt-3 font-display text-h2 font-semibold text-brand-green-deep sm:text-h1">{store.name}</h1>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           {store.is_verified ? <VerifiedBadge /> : <span className="rounded-full bg-surface-2 px-2.5 py-1 text-caption font-medium text-ink-3">Not yet verified</span>}
           <span className="rounded-full bg-surface-2 px-2.5 py-1 text-caption font-medium text-ink-2">{categoryLabel(store.category)}</span>
@@ -240,7 +240,7 @@ export function StorePage() {
 
             {!q && !category && data.featured.length > 0 && (
               <section className="mt-5">
-                <h2 className="mb-2 text-label font-semibold uppercase text-ink-3">Featured</h2>
+                <h2 className="mb-2 text-label font-semibold first-letter:uppercase text-ink-3">Featured</h2>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {data.featured.map((p) => <ProductCard key={p.id} product={p} showStore={false} />)}
                 </div>
@@ -248,7 +248,7 @@ export function StorePage() {
             )}
 
             <section className="mt-5">
-              {(!q && !category && data.featured.length > 0) && <h2 className="mb-2 text-label font-semibold uppercase text-ink-3">All products</h2>}
+              {(!q && !category && data.featured.length > 0) && <h2 className="mb-2 text-label font-semibold first-letter:uppercase text-ink-3">All products</h2>}
               {products && products.length === 0 ? (
                 <EmptyState icon={<StoreIcon />} title={q ? 'Nothing matches' : 'No products yet'} description={q ? 'Try a different word.' : 'This store has not published anything yet. Follow it to hear when they do.'} size="sm" />
               ) : (
@@ -279,7 +279,7 @@ export function StorePage() {
                         {r.comment && <p className="mt-1.5 text-sm text-ink-2">{r.comment}</p>}
                         {r.reply && (
                           <div className="mt-2 rounded-xl bg-surface-2 p-3 text-sm">
-                            <p className="text-caption font-semibold uppercase text-ink-3">Reply from {store.name}</p>
+                            <p className="text-caption font-semibold first-letter:uppercase text-ink-3">Reply from {store.name}</p>
                             <p className="mt-0.5 text-ink-2">{r.reply}</p>
                           </div>
                         )}
@@ -295,18 +295,18 @@ export function StorePage() {
         {tab === 'about' && (
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <Card padding="lg">
-              <h2 className="font-display text-h3 font-medium text-brand-green-deep">About {store.name}</h2>
+              <h2 className="font-display text-h3 font-semibold text-brand-green-deep">About {store.name}</h2>
               <p className="mt-2 whitespace-pre-line text-sm text-ink-2">{store.description || 'This store has not written a description yet.'}</p>
               <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                <div><dt className="text-caption uppercase text-ink-3">Category</dt><dd className="text-ink">{categoryLabel(store.category)}</dd></div>
-                <div><dt className="text-caption uppercase text-ink-3">Location</dt><dd className="text-ink">{store.location ? `${store.location}, ${store.city}` : store.city}</dd></div>
-                <div><dt className="text-caption uppercase text-ink-3">Getting your order</dt><dd className="text-ink">{fulfilment === 'delivery' ? `Delivered · ${formatUgx(store.delivery_fee_ugx)}` : fulfilment === 'pickup' ? 'Collect at the shop' : 'Via a Duka shopper'}</dd></div>
-                <div><dt className="text-caption uppercase text-ink-3">On Duka since</dt><dd className="text-ink">{new Date(store.created_at).toLocaleDateString('en-UG', { month: 'short', year: 'numeric' })}</dd></div>
+                <div><dt className="text-caption first-letter:uppercase text-ink-3">Category</dt><dd className="text-ink">{categoryLabel(store.category)}</dd></div>
+                <div><dt className="text-caption first-letter:uppercase text-ink-3">Location</dt><dd className="text-ink">{store.location ? `${store.location}, ${store.city}` : store.city}</dd></div>
+                <div><dt className="text-caption first-letter:uppercase text-ink-3">Getting your order</dt><dd className="text-ink">{fulfilment === 'delivery' ? `Delivered · ${formatUgx(store.delivery_fee_ugx)}` : fulfilment === 'pickup' ? 'Collect at the shop' : 'Via a Duka shopper'}</dd></div>
+                <div><dt className="text-caption first-letter:uppercase text-ink-3">On Duka since</dt><dd className="text-ink">{new Date(store.created_at).toLocaleDateString('en-UG', { month: 'short', year: 'numeric' })}</dd></div>
               </dl>
             </Card>
             <div className="flex flex-col gap-4">
               <Card padding="lg">
-                <h2 className="font-display text-h3 font-medium text-brand-green-deep">Contact</h2>
+                <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Contact</h2>
                 <div className="mt-3 flex flex-col gap-2">
                   {store.contact_phone && <a href={`tel:${store.contact_phone}`} className="flex min-h-[44px] items-center gap-2 text-sm text-ink hover:text-brand-green"><Phone size={16} /> {store.contact_phone}</a>}
                   {store.whatsapp && <a href={`https://wa.me/${store.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className="flex min-h-[44px] items-center gap-2 text-sm text-ink hover:text-brand-green"><MessageCircle size={16} /> WhatsApp {store.whatsapp}</a>}
@@ -316,7 +316,7 @@ export function StorePage() {
               </Card>
               {store.policies && (
                 <Card padding="lg">
-                  <h2 className="font-display text-h3 font-medium text-brand-green-deep">Store policies</h2>
+                  <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Store policies</h2>
                   <p className="mt-2 whitespace-pre-line text-sm text-ink-2">{store.policies}</p>
                 </Card>
               )}

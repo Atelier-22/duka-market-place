@@ -91,7 +91,7 @@ export function SellerInventoryPage() {
           <EmptyState icon={<Package />} title={data.items.length === 0 ? 'Nothing to track yet' : 'No products match'} description={data.items.length === 0 ? 'Add products and their stock shows up here.' : undefined} action={data.items.length === 0 ? <Link to="/seller/products/new"><Button size="sm">Add a product</Button></Link> : undefined} />
         ) : (
           <Card padding="none">
-            <div className="hidden grid-cols-[1fr_90px_90px_90px_140px] gap-3 border-b border-line px-4 py-2 text-label font-semibold uppercase text-ink-3 md:grid"><span>Product</span><span className="text-right">Stock</span><span className="text-right">Reserved</span><span className="text-right">Available</span><span /></div>
+            <div className="hidden grid-cols-[1fr_90px_90px_90px_140px] gap-3 border-b border-line px-4 py-2 text-label font-semibold first-letter:uppercase text-ink-3 md:grid"><span>Product</span><span className="text-right">Stock</span><span className="text-right">Reserved</span><span className="text-right">Available</span><span /></div>
             <ul className="divide-y divide-line">
               {items.map((i) => {
                 const low = i.available <= i.low_stock_threshold;

@@ -16,8 +16,8 @@ export function AboutPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-16">
       <header className="max-w-2xl">
-        <p className="text-label font-semibold uppercase text-ink-3">About {BRAND.name}</p>
-        <h1 className="mt-2 font-display text-display font-medium text-brand-green-deep">Our mission</h1>
+        <p className="text-label font-semibold first-letter:uppercase text-ink-3">About {BRAND.name}</p>
+        <h1 className="mt-2 font-display text-display font-semibold text-brand-green-deep">Our mission</h1>
         <p className="mt-4 text-body text-ink-2">
           Millions of people rely on local markets, small shops, and social-media sellers for the
           things they need every day — but getting there takes time not everyone has. {BRAND.name}{' '}
@@ -34,13 +34,13 @@ export function AboutPage() {
       </div>
 
       <section className="mt-12">
-        <h2 className="font-display text-h2 font-medium text-brand-green-deep">How we work</h2>
+        <h2 className="font-display text-h2 font-semibold text-brand-green-deep">How we work</h2>
         <ul className="mt-5 grid gap-4 sm:grid-cols-3">
           {PRINCIPLES.map((p) => (
             <li key={p.title} className="min-w-0">
               <Card className="h-full">
                 <p.icon size={20} strokeWidth={1.75} className="text-brand-green" aria-hidden="true" />
-                <h3 className="mt-3 font-display text-h3 font-medium text-brand-green-deep">{p.title}</h3>
+                <h3 className="mt-3 font-display text-h3 font-semibold text-brand-green-deep">{p.title}</h3>
                 <p className="mt-1.5 text-small text-ink-2">{p.body}</p>
               </Card>
             </li>
@@ -49,7 +49,7 @@ export function AboutPage() {
       </section>
 
       <Card padding="lg" className="mt-12">
-        <h2 className="font-display text-h2 font-medium text-brand-green-deep">
+        <h2 className="font-display text-h2 font-semibold text-brand-green-deep">
           Built for {BRAND.country}, built to last
         </h2>
         <p className="mt-3 text-body text-ink-2">

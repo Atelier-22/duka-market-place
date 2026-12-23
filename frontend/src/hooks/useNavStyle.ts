@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 export type NavStyle = 'light' | 'dark';
 
 export const NAV_STYLES: { key: NavStyle; label: string; description: string }[] = [
-  { key: 'light', label: 'Light', description: 'A white capsule. The tab you are on floats out of it in a coloured circle.' },
-  { key: 'dark', label: 'Dark', description: 'The same floating tab on a dark capsule.' },
+  { key: 'light', label: 'Light', description: 'A clear glass capsule. The tab you are on is highlighted in your accent colour.' },
+  { key: 'dark', label: 'Dark', description: 'The same capsule in dark glass.' },
 ];
 
 const STORAGE_KEY = 'duka_nav_style';

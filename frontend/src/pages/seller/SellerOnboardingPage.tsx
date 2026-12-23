@@ -86,8 +86,8 @@ export function SellerOnboardingPage({ onCreated }: { onCreated?: () => void }) 
   return (
     <div className="mx-auto max-w-2xl pb-10">
       <div className="mb-6">
-        <p className="text-label font-semibold uppercase tracking-wide text-brand-green">Seller setup</p>
-        <h1 className="mt-1 font-display text-h1 font-medium text-brand-green-deep">Open your store</h1>
+        <p className="text-label font-semibold first-letter:uppercase text-brand-green">Seller setup</p>
+        <h1 className="mt-1 font-display text-h1 font-semibold text-brand-green-deep">Open your store</h1>
         <p className="mt-1 text-body text-ink-2">Three short steps. You can change all of this later in Store settings.</p>
       </div>
 

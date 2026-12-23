@@ -19,7 +19,7 @@ export function DashboardStat({ label, value, icon, trend, accent = 'green' }: D
   return (
     <Card padding="sm">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-label font-semibold uppercase text-ink-3">{label}</p>
+        <p className="text-label font-semibold first-letter:uppercase text-ink-3">{label}</p>
         {icon && <span className="shrink-0 text-brand-green [&>svg]:h-4 [&>svg]:w-4">{icon}</span>}
       </div>
       <p className={`mt-2 truncate font-display text-2xl font-semibold tracking-tight ${ACCENT[accent]}`}>{value}</p>

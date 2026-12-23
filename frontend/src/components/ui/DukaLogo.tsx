@@ -16,7 +16,7 @@ export function DukaMark({ size = 32, variant = 'brand', className = '' }: DukaM
       alt="Duka"
 
       style={{ width: size, height: size, objectFit: 'contain', flexShrink: 0 }}
-      className={className}
+      className={`${variant === 'brand' ? 'duka-mark' : ''} ${className}`}
       draggable={false}
     />
   );
@@ -51,7 +51,7 @@ export function DukaLockup({
     >
       <DukaMark size={markSize} variant={variant} />
       <p
-        className={`mt-1.5 font-display font-semibold leading-none ${light ? 'text-white' : 'text-brand-green-deep'}`}
+        className={`mt-1.5 font-brand font-semibold leading-none ${light ? 'text-white' : 'text-brand-green-deep'}`}
         style={{ fontSize: Math.round(markSize * 0.42) }}
       >
         {BRAND.name}

@@ -15,6 +15,7 @@ import { useToast } from '../../components/ui/Toast';
 import { SellerOnboardingPage } from './SellerOnboardingPage';
 import { SellerProfile, SellerStore } from '../../market/types';
 import { CategoryOptions } from '../../components/market/CategoryOptions';
+import { ActionBar } from '../../components/ui/ActionBar';
 
 export function SellerStorePage() {
   usePageMeta({ title: 'Store settings', noindex: true });
@@ -76,7 +77,7 @@ export function SellerStorePage() {
 
       <form onSubmit={save} noValidate className="flex flex-col gap-4">
         <Card padding="lg">
-          <h2 className="font-display text-h3 font-medium text-brand-green-deep">Identity</h2>
+          <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Identity</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-[140px_1fr]">
             <ImageUpload folder="stores" label="Logo" value={form.logoUrl} onChange={(url) => set('logoUrl', url)} shape="circle" />
             <ImageUpload folder="stores" label="Cover photo" value={form.coverUrl} onChange={(url) => set('coverUrl', url)} />
@@ -90,7 +91,7 @@ export function SellerStorePage() {
           <Textarea className="mt-4" label="About" value={form.description} onChange={(e) => set('description', e.target.value)} rows={5} maxLength={3000} />
         </Card>
         <Card padding="lg">
-          <h2 className="font-display text-h3 font-medium text-brand-green-deep">Location and contact</h2>
+          <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Location and contact</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Input label="City" value={form.city} onChange={(e) => set('city', e.target.value)} maxLength={80} />
             <Input label="Location" value={form.location} onChange={(e) => set('location', e.target.value)} maxLength={200} />
@@ -100,7 +101,7 @@ export function SellerStorePage() {
           </div>
         </Card>
         <Card padding="lg">
-          <h2 className="font-display text-h3 font-medium text-brand-green-deep">How buyers get their goods</h2>
+          <h2 className="font-display text-h3 font-semibold text-brand-green-deep">How buyers get their goods</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Select label="Fulfilment" value={form.fulfilment} onChange={(e) => set('fulfilment', e.target.value)}>
               <option value="delivery">We deliver</option>
@@ -112,11 +113,11 @@ export function SellerStorePage() {
           <p className="mt-3 text-small text-ink-3">{form.fulfilment === 'pickup' ? 'Your store page tells buyers to find you at your location. Orders are collected in person and paid there.' : form.fulfilment === 'shopper' ? 'Buyers get a one-tap button to ask a Duka shopper to pick the item up from you and bring it to them.' : 'You bring the order to the buyer and collect cash on delivery.'}</p>
         </Card>
         <Card padding="lg">
-          <h2 className="font-display text-h3 font-medium text-brand-green-deep">Policies</h2>
+          <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Policies</h2>
           <Textarea className="mt-3" label="Returns, warranty, delivery times" value={form.policies} onChange={(e) => set('policies', e.target.value)} rows={5} maxLength={3000} />
         </Card>
         <div className="hidden justify-end md:flex"><Button type="submit" disabled={saving}><Save size={16} /> {saving ? 'Saving…' : 'Save store'}</Button></div>
-        <div className="fixed inset-x-0 bottom-[calc(var(--duka-nav-height,0px))] z-30 border-t border-line bg-surface p-3 md:hidden" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}><Button type="submit" fullWidth disabled={saving}><Save size={16} /> {saving ? 'Saving…' : 'Save store'}</Button></div>
+        <ActionBar><Button type="submit" fullWidth disabled={saving}><Save size={16} /> {saving ? 'Saving…' : 'Save store'}</Button></ActionBar>
       </form>
     </div>
   );

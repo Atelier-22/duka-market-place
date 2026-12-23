@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { clearSession, getAccessToken, getRefreshToken, setAccessToken } from './session';
 
-const API_URL = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/+$/, '');
+const isPreview = window.location.hostname.endsWith('.vercel.app');
+const API_URL = (isPreview ? '/api' : import.meta.env.VITE_API_URL ?? '/api').replace(/\/+$/, '');
 
 export const api = axios.create({ baseURL: API_URL });
 

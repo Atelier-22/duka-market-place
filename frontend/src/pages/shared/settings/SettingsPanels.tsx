@@ -21,6 +21,7 @@ import { AddressBook } from '../../../components/domain/AddressBook';
 import { AccountToggle } from '../../../components/layout/AccountToggle';
 import { NAV_STYLES, NavStyle, useNavStyle } from '../../../hooks/useNavStyle';
 import { setUnreadRemindersEnabled, unreadRemindersEnabled } from '../../../hooks/useUnreadReminder';
+import { useReducedTransparency } from '../../../lib/transparency';
 import { useToast } from '../../../components/ui/Toast';
 import { BRAND } from '../../../config/brand';
 import { FAQS } from '../../public/FaqPage';
@@ -29,7 +30,7 @@ import { SourcingType } from '../../../types';
 export function Panel({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
     <Card padding="lg" className="mb-5">
-      <h2 className="font-display text-h3 font-medium text-brand-green-deep">{title}</h2>
+      <h2 className="font-display text-h3 font-semibold text-brand-green-deep">{title}</h2>
       {description && <p className="mt-1 text-sm text-ink-2">{description}</p>}
       <div className="mt-5">{children}</div>
     </Card>
@@ -278,7 +279,7 @@ export function DeliveryPreferencesPanel() {
   const { preferences, update, saving } = usePreferences();
   return (
     <Panel title="Delivery preferences" description="Your shopper sees these on every order so they know how you like the handover.">
-      <p className="text-label font-semibold uppercase text-ink-3">When your shopper arrives</p>
+      <p className="text-label font-semibold first-letter:uppercase text-ink-3">When your shopper arrives</p>
       <div className="mt-3">
         <Choice<DeliveryHandoff>
           value={preferences.delivery_handoff}
@@ -291,7 +292,7 @@ export function DeliveryPreferencesPanel() {
         />
       </div>
 
-      <p className="mt-6 text-label font-semibold uppercase text-ink-3">How to reach you</p>
+      <p className="mt-6 text-label font-semibold first-letter:uppercase text-ink-3">How to reach you</p>
       <div className="mt-3">
         <Choice<DeliveryContact>
           value={preferences.delivery_contact}
@@ -418,29 +419,13 @@ function NavStylePreview({ navStyle }: { navStyle: NavStyle }) {
   return (
     <span
       aria-hidden
-      className={[
-        'relative flex h-11 w-20 shrink-0 items-end justify-around rounded-2xl px-2 pb-2',
-        dark ? 'bg-[rgb(var(--nav-dark-bg))]' : 'bg-surface ring-1 ring-brand-green/15',
-      ].join(' ')}
+      className={`flex h-9 w-20 shrink-0 items-center justify-around rounded-full p-1 ring-1 ring-ink/10 ${dark ? 'bg-[rgb(var(--nav-dark-bg))]' : 'bg-surface'}`}
     >
-      {[0, 1, 2, 3].map((i) => {
-        const active = i === 1;
-        return (
-          <span key={i} className="relative flex h-3 w-3 items-end justify-center">
-            {active ? (
-              <span
-                className="absolute -top-3 h-5 w-5 rounded-full shadow-[0_4px_10px_-3px_rgb(var(--brand-green-fresh)/0.7)]"
-                style={{
-                  background: 'linear-gradient(140deg, rgb(var(--nav-indicator-a)), rgb(var(--nav-indicator-b)))',
-                  boxShadow: `0 0 0 3px ${dark ? 'rgb(var(--nav-dark-bg))' : 'rgb(var(--brand-surface))'}`,
-                }}
-              />
-            ) : (
-              <span className={`h-1.5 w-1.5 rounded-full ${dark ? 'bg-white/35' : 'bg-brand-ink/25'}`} />
-            )}
-          </span>
-        );
-      })}
+      {[0, 1, 2].map((i) => (
+        <span key={i} className={`flex h-7 flex-1 items-center justify-center rounded-full ${i === 1 ? (dark ? 'bg-white/20' : 'bg-ink/10') : ''}`}>
+          <span className={`h-2 w-2 rounded-full ${i === 1 ? 'bg-brand-green-fresh' : dark ? 'bg-white/40' : 'bg-ink/30'}`} />
+        </span>
+      ))}
     </span>
   );
 }
@@ -448,9 +433,10 @@ function NavStylePreview({ navStyle }: { navStyle: NavStyle }) {
 export function AppearancePanel() {
   const { preferences, update } = usePreferences();
   const [navStyle, setNavStyle] = useNavStyle();
+  const [reduced, setReduced] = useReducedTransparency();
   return (
     <Panel title="Appearance" description="Applies instantly and is remembered on this account.">
-      <p className="text-label font-semibold uppercase text-ink-3">Theme</p>
+      <p className="text-label font-semibold first-letter:uppercase text-ink-3">Theme</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {THEMES.map((t) => {
           const Icon = t.icon;
@@ -473,7 +459,7 @@ export function AppearancePanel() {
         })}
       </div>
 
-      <p className="mt-6 text-label font-semibold uppercase text-ink-3">Accent colour</p>
+      <p className="mt-6 text-label font-semibold first-letter:uppercase text-ink-3">Accent colour</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {ACCENTS.map((a) => (
           <button
@@ -492,7 +478,7 @@ export function AppearancePanel() {
         ))}
       </div>
 
-      <p className="mt-6 text-label font-semibold uppercase text-ink-3">Phone navigation</p>
+      <p className="mt-6 text-label font-semibold first-letter:uppercase text-ink-3">Phone navigation</p>
       <p className="mt-1 text-xs text-ink-3">The bar at the bottom of the screen on a phone. Kept on this device.</p>
       <div className="mt-3 flex flex-col gap-2">
         {NAV_STYLES.map((s) => (
@@ -513,6 +499,14 @@ export function AppearancePanel() {
             </span>
           </button>
         ))}
+      </div>
+      <div className="mt-6">
+        <Toggle
+          checked={reduced}
+          onChange={setReduced}
+          label="Reduce transparency"
+          description="Makes the glass bars and menus solid. Kept on this device."
+        />
       </div>
     </Panel>
   );
@@ -566,7 +560,7 @@ export function ShoppingPreferencesPanel() {
 
   return (
     <Panel title="Shopping preferences" description="Defaults for new requests. You can always change them on the request itself.">
-      <p className="text-label font-semibold uppercase text-ink-3">Where to buy, by default</p>
+      <p className="text-label font-semibold first-letter:uppercase text-ink-3">Where to buy, by default</p>
       <div className="mt-3">
         <Choice<SourcingType>
           value={(preferences.default_sourcing as SourcingType) ?? 'shopper_choice'}
@@ -810,7 +804,7 @@ export function HelpCenterPanel() {
     <Panel title="Help Center" description="Answers to the questions we hear most often.">
       {categories.map((cat) => (
         <div key={cat} className="mb-5 last:mb-0">
-          <p className="mb-2 text-label font-semibold uppercase text-ink-3">{cat}</p>
+          <p className="mb-2 text-label font-semibold first-letter:uppercase text-ink-3">{cat}</p>
           <div className="flex flex-col gap-2">
             {FAQS.filter((f) => f.category === cat).map((faq) => {
               const idx = FAQS.indexOf(faq);

@@ -193,7 +193,7 @@ export function CreateRequestPage() {
       </div>
 
       <Card padding="lg" className="mt-5 min-h-[340px]">
-        <h2 className="font-display text-h3 font-medium text-brand-green-deep">{stepTitle}</h2>
+        <h2 className="font-display text-h3 font-semibold text-brand-green-deep">{stepTitle}</h2>
 
         {step === 0 && (
           <div className="mt-4 flex flex-col gap-4">
@@ -366,10 +366,9 @@ export function CreateRequestPage() {
 
       <div
         className={[
-          'sticky bottom-0 z-10 mt-5 -mx-4 border-t border-line bg-surface px-4 py-3',
-          'sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0',
+          'glass sticky z-10 mt-5 rounded-[2rem] p-2.5',
         ].join(' ')}
-        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        style={{ bottom: 'max(var(--duka-nav-height, 0px), 0.75rem)' }}
       >
         {blockedReason && step < STEPS.length - 1 && (
           <p className="mb-2 text-center text-caption font-medium text-ink-2" aria-live="polite">

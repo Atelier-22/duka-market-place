@@ -154,7 +154,7 @@ export function AdminStaffPage() {
 
       {temporary && (
         <Card padding="lg" hover={false} tone="warning" className="mt-6 max-w-md">
-          <p className="text-label font-semibold uppercase text-ink-3">
+          <p className="text-label font-semibold first-letter:uppercase text-ink-3">
             Temporary password for {temporary.name} — shown once
           </p>
           <p className="mt-2 select-all font-mono text-h2 font-semibold text-brand-green-deep">
@@ -170,7 +170,7 @@ export function AdminStaffPage() {
       )}
 
       <Card padding="lg" hover={false} className="mt-6 max-w-3xl">
-        <h2 className="font-display text-h3 font-medium text-brand-green-deep">Create a staff account</h2>
+        <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Create a staff account</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <Input label="Full name" value={name} onChange={(e) => setName(e.target.value)} />
           <Input label="Phone (they sign in with this)" value={phone} onChange={(e) => setPhone(e.target.value)} />

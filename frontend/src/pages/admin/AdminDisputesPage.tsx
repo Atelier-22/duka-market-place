@@ -81,7 +81,7 @@ export function AdminDisputesPage() {
 
                 {d.resolution_note && (
                   <div className="mt-4 rounded-lg border border-line bg-surface-2 px-4 py-3">
-                    <p className="text-label font-semibold uppercase text-ink-3">Decision</p>
+                    <p className="text-label font-semibold first-letter:uppercase text-ink-3">Decision</p>
                     <p className="mt-1 text-small text-ink-2">{d.resolution_note}</p>
                   </div>
                 )}

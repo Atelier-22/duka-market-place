@@ -16,8 +16,8 @@ interface ShopperProfileModalProps {
 function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="rounded-xl border border-line bg-surface-2 px-3 py-3 text-center">
-      <p className="font-display text-h3 font-medium text-brand-green-deep">{value}</p>
-      <p className="mt-0.5 text-label font-semibold uppercase text-ink-3">{label}</p>
+      <p className="font-display text-h3 font-semibold text-brand-green-deep">{value}</p>
+      <p className="mt-0.5 text-label font-semibold first-letter:uppercase text-ink-3">{label}</p>
     </div>
   );
 }
@@ -71,7 +71,7 @@ export function ShopperProfileModal({ shopperId, onClose }: ShopperProfileModalP
               <PresenceDot online={!!profile.is_active_now} variant="avatar" className="h-4 w-4" />
             </div>
 
-            <p className="mt-3 flex items-center gap-1.5 font-display text-h2 font-medium text-brand-green-deep">
+            <p className="mt-3 flex items-center gap-1.5 font-display text-h2 font-semibold text-brand-green-deep">
               {profile.full_name}
               {verified && (
                 <BadgeCheck size={20} strokeWidth={2} className="shrink-0 text-brand-green-fresh" aria-label="Verified" />
@@ -129,7 +129,7 @@ export function ShopperProfileModal({ shopperId, onClose }: ShopperProfileModalP
           </div>
 
           <div className="mt-6 border-t border-line pt-4">
-            <p className="text-label font-semibold uppercase text-ink-3">What customers said</p>
+            <p className="text-label font-semibold first-letter:uppercase text-ink-3">What customers said</p>
             {reviews.length === 0 ? (
               <p className="mt-3 text-small text-ink-3">
                 No reviews yet — this shopper is new, or hasn't been rated.

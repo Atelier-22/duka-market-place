@@ -34,7 +34,7 @@ export function MarketplaceMatches({ requestId, query, className = '' }: Matches
 
   return (
     <Card padding="md" className={className}>
-      <p className="flex items-center gap-2 text-label font-semibold uppercase text-ink-3"><StoreIcon size={14} /> Sold on the Duka marketplace</p>
+      <p className="flex items-center gap-2 text-label font-semibold first-letter:uppercase text-ink-3"><StoreIcon size={14} /> Sold on the Duka marketplace</p>
       <p className="mt-1 text-caption text-ink-3">Stores that stock something like “{term}”. Prices are what the store charges; check before you commit.</p>
       <ul className="mt-3 flex flex-col gap-2">
         {products.map((p) => (

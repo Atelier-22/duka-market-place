@@ -33,7 +33,7 @@ export function Panel({
   return (
     <Card padding="lg" hover={false} tone={tone} className={className}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 className="flex items-center gap-2 font-display text-h3 font-medium text-brand-green-deep">
+        <h2 className="flex items-center gap-2 font-display text-h3 font-semibold text-brand-green-deep">
           {title}
           {count !== undefined && (
             <span className="rounded-full bg-line/70 px-2 py-0.5 font-sans text-caption font-semibold text-ink-2">
@@ -62,7 +62,7 @@ export function Empty({
 export function Field({ label, value, className = '' }: { label: string; value: ReactNode; className?: string }) {
   return (
     <div className={className}>
-      <p className="text-label font-semibold uppercase text-ink-3">{label}</p>
+      <p className="text-label font-semibold first-letter:uppercase text-ink-3">{label}</p>
       <div className="mt-1 text-body text-ink">{value ?? '—'}</div>
     </div>
   );
@@ -119,7 +119,7 @@ export function StatTile({
   const tile = (
     <Card padding="sm" hover={!!to} className={to ? 'h-full' : ''}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-label font-semibold uppercase text-ink-3">{label}</p>
+        <p className="text-label font-semibold first-letter:uppercase text-ink-3">{label}</p>
         {icon && <span className="shrink-0 text-brand-green [&>svg]:h-4 [&>svg]:w-4">{icon}</span>}
       </div>
       <p className={`mt-2 truncate font-display text-2xl font-semibold tracking-tight ${STAT_TONE[tone]}`}>
@@ -167,7 +167,7 @@ export function Th({
     <th
       scope="col"
       className={[
-        'whitespace-nowrap border-b border-line px-4 py-3 text-label font-semibold uppercase text-ink-3',
+        'whitespace-nowrap border-b border-line px-4 py-3 text-label font-semibold first-letter:uppercase text-ink-3',
         align === 'right' ? 'text-right' : 'text-left',
         className,
       ].join(' ')}

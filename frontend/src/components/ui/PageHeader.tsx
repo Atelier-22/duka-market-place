@@ -30,8 +30,8 @@ export function PageHeader({ title, subtitle, eyebrow, actions, back, backLabel 
       )}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          {eyebrow && <p className="mb-1 text-label font-semibold uppercase text-ink-3">{eyebrow}</p>}
-          <h1 className="font-display text-h1 font-medium text-brand-green-deep">{title}</h1>
+          {eyebrow && <p className="mb-1 text-label font-semibold first-letter:uppercase text-ink-3">{eyebrow}</p>}
+          <h1 className="font-display text-h1 font-semibold text-brand-green-deep">{title}</h1>
           {subtitle && <p className="mt-1 text-body text-ink-2">{subtitle}</p>}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -43,7 +43,7 @@ export function PageHeader({ title, subtitle, eyebrow, actions, back, backLabel 
 export function SectionHeader({ title, action, className = '' }: { title: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={`mb-3 flex items-baseline justify-between gap-4 ${className}`}>
-      <h2 className="font-display text-h3 font-medium text-brand-green-deep">{title}</h2>
+      <h2 className="font-display text-h3 font-semibold text-brand-green-deep">{title}</h2>
       {action}
     </div>
   );

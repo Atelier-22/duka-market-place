@@ -119,15 +119,15 @@ export function AdminKnowledgePage() {
                 </div>
                 <div className="grid gap-3 md:grid-cols-2">
                   <Card padding="lg">
-                    <h2 className="font-display text-h3 font-medium text-brand-green-deep">Knowledge base</h2>
+                    <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Knowledge base</h2>
                     <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                       {(['kinds', 'attributes', 'options', 'brands', 'kindAttributes'] as const).map((k) => (
-                        <div key={k} className="rounded-xl bg-surface-2 p-3"><dt className="text-caption uppercase text-ink-3">{k === 'kindAttributes' ? 'Kind rules' : k}</dt><dd className="mt-1 text-ink">{data[k]?.active ?? 0} active · {data[k]?.candidate ?? 0} candidates{data[k]?.rejected ? ` · ${data[k].rejected} rejected` : ''}</dd></div>
+                        <div key={k} className="rounded-xl bg-surface-2 p-3"><dt className="text-caption first-letter:uppercase text-ink-3">{k === 'kindAttributes' ? 'Kind rules' : k}</dt><dd className="mt-1 text-ink">{data[k]?.active ?? 0} active · {data[k]?.candidate ?? 0} candidates{data[k]?.rejected ? ` · ${data[k].rejected} rejected` : ''}</dd></div>
                       ))}
                     </dl>
                   </Card>
                   <Card padding="lg">
-                    <h2 className="font-display text-h3 font-medium text-brand-green-deep">How promotion works</h2>
+                    <h2 className="font-display text-h3 font-semibold text-brand-green-deep">How promotion works</h2>
                     <ul className="mt-3 flex flex-col gap-2 text-sm text-ink-2">
                       <li>A value (a size, a colour, a material) becomes a standard suggestion once <span className="font-medium text-ink">{data.rules.option.lowRisk.sellers} sellers</span> have used it in <span className="font-medium text-ink">{data.rules.option.lowRisk.observations} products</span> with confidence of at least {pct(data.rules.option.minConfidence)}. Less common attributes need {data.rules.option.other.sellers} sellers.</li>
                       <li>A new product kind is promoted after {data.rules.kind.sellers} sellers and {data.rules.kind.observations} products. A new attribute waits for {data.rules.attribute.sellers} sellers or your approval.</li>
@@ -149,7 +149,7 @@ export function AdminKnowledgePage() {
                   { title: 'New brands', entity: 'brand' as Entity, rows: data.brands, sub: (r: any) => r.categories ? `Seen in ${r.categories}` : '' },
                 ].map((section) => (
                   <Card key={section.title} padding="none">
-                    <div className="border-b border-line px-4 py-3"><h2 className="font-display text-h3 font-medium text-brand-green-deep">{section.title} <span className="text-sm font-normal text-ink-3">{section.rows.length}</span></h2></div>
+                    <div className="border-b border-line px-4 py-3"><h2 className="font-display text-h3 font-semibold text-brand-green-deep">{section.title} <span className="text-sm font-normal text-ink-3">{section.rows.length}</span></h2></div>
                     {section.rows.length === 0 ? <p className="p-4 text-sm text-ink-3">Nothing waiting.</p> : (
                       <ul className="divide-y divide-line">
                         {section.rows.map((r: any) => (
@@ -220,16 +220,16 @@ export function AdminKnowledgePage() {
         {explain && (
           <div className="flex flex-col gap-3 text-sm">
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-xl bg-surface-2 p-3"><p className="text-caption uppercase text-ink-3">Confidence</p><p className="text-lg font-semibold text-ink">{pct(explain.row.confidence)}</p></div>
-              <div className="rounded-xl bg-surface-2 p-3"><p className="text-caption uppercase text-ink-3">Status</p><p className="text-lg font-semibold text-ink">{explain.row.status}</p></div>
-              <div className="rounded-xl bg-surface-2 p-3"><p className="text-caption uppercase text-ink-3">Observed in</p><p className="text-lg font-semibold text-ink">{explain.summary?.products ?? 0} products</p></div>
-              <div className="rounded-xl bg-surface-2 p-3"><p className="text-caption uppercase text-ink-3">Sources</p><p className="text-lg font-semibold text-ink">{explain.summary?.sellers ?? 0} sellers</p></div>
+              <div className="rounded-xl bg-surface-2 p-3"><p className="text-caption first-letter:uppercase text-ink-3">Confidence</p><p className="text-lg font-semibold text-ink">{pct(explain.row.confidence)}</p></div>
+              <div className="rounded-xl bg-surface-2 p-3"><p className="text-caption first-letter:uppercase text-ink-3">Status</p><p className="text-lg font-semibold text-ink">{explain.row.status}</p></div>
+              <div className="rounded-xl bg-surface-2 p-3"><p className="text-caption first-letter:uppercase text-ink-3">Observed in</p><p className="text-lg font-semibold text-ink">{explain.summary?.products ?? 0} products</p></div>
+              <div className="rounded-xl bg-surface-2 p-3"><p className="text-caption first-letter:uppercase text-ink-3">Sources</p><p className="text-lg font-semibold text-ink">{explain.summary?.sellers ?? 0} sellers</p></div>
             </div>
             <p className="text-ink-2">Origin: {SOURCE_LABEL[explain.row.source] ?? explain.row.source}. {explain.summary?.first_observed_at ? `First seen ${formatDate(explain.summary.first_observed_at)}, last ${formatDate(explain.summary.last_observed_at)}.` : 'Not observed in any seller product yet.'}</p>
             {explain.sources?.length > 0 && <p className="text-ink-2">By source: {explain.sources.map((s: any) => `${SOURCE_LABEL[s.source] ?? s.source} ${s.n}`).join(' · ')}</p>}
-            {explain.values?.length > 0 && <div><p className="text-caption uppercase text-ink-3">Common values</p><p className="text-ink">{explain.values.map((v: any) => `${v.value} (${v.n})`).join(' · ')}</p></div>}
-            {explain.products?.length > 0 && <div><p className="text-caption uppercase text-ink-3">Example products</p><ul className="mt-1 flex flex-col gap-1">{explain.products.map((p: any) => <li key={p.id} className="text-ink">{p.name} <span className="text-ink-3">· {p.store_name} · {p.status}</span></li>)}</ul></div>}
-            {explain.history?.length > 0 && <div><p className="text-caption uppercase text-ink-3">History</p><ul className="mt-1 flex flex-col gap-1">{explain.history.map((h: any) => <li key={h.id} className="text-ink-2">{formatDate(h.created_at)} · {h.action} by {h.actor_type === 'system' ? 'rules' : 'admin'}{h.reason ? ` · ${h.reason}` : ''}</li>)}</ul></div>}
+            {explain.values?.length > 0 && <div><p className="text-caption first-letter:uppercase text-ink-3">Common values</p><p className="text-ink">{explain.values.map((v: any) => `${v.value} (${v.n})`).join(' · ')}</p></div>}
+            {explain.products?.length > 0 && <div><p className="text-caption first-letter:uppercase text-ink-3">Example products</p><ul className="mt-1 flex flex-col gap-1">{explain.products.map((p: any) => <li key={p.id} className="text-ink">{p.name} <span className="text-ink-3">· {p.store_name} · {p.status}</span></li>)}</ul></div>}
+            {explain.history?.length > 0 && <div><p className="text-caption first-letter:uppercase text-ink-3">History</p><ul className="mt-1 flex flex-col gap-1">{explain.history.map((h: any) => <li key={h.id} className="text-ink-2">{formatDate(h.created_at)} · {h.action} by {h.actor_type === 'system' ? 'rules' : 'admin'}{h.reason ? ` · ${h.reason}` : ''}</li>)}</ul></div>}
           </div>
         )}
       </Modal>

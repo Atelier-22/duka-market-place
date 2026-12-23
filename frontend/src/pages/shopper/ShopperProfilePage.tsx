@@ -80,7 +80,7 @@ export function ShopperProfilePage() {
               <ShoppingCart size={20} strokeWidth={1.75} />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="font-display text-h3 font-medium text-brand-green-deep">Need something yourself?</h2>
+              <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Need something yourself?</h2>
               <p className="mt-1 text-small text-ink-2">
                 The same account can post shopping requests. Switch to customer mode to have
                 someone else do the running around — you can switch back any time.

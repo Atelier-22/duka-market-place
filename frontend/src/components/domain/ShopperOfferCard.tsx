@@ -41,7 +41,7 @@ export function ShopperOfferCard({ offer, onAccept, accepting }: ShopperOfferCar
             onClick={() => setShowProfile(true)}
             className="flex max-w-full items-center gap-1.5 rounded-sm text-left focus-visible:outline-none focus-visible:shadow-focus"
           >
-            <span className="truncate font-display text-h3 font-medium text-brand-green-deep">{name}</span>
+            <span className="truncate font-display text-h3 font-semibold text-brand-green-deep">{name}</span>
             {verified && (
               <>
                 <BadgeCheck size={16} strokeWidth={2} className="shrink-0 text-brand-green-fresh" aria-hidden />

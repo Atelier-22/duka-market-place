@@ -46,7 +46,7 @@ function OrderRow({ order, onClick }: { order: Order; onClick: () => void }) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <p className="mb-2 text-label font-semibold uppercase text-ink-3">{title}</p>
+      <p className="mb-2 text-label font-semibold first-letter:uppercase text-ink-3">{title}</p>
       {children}
     </section>
   );

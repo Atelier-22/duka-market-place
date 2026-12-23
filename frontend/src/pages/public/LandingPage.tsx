@@ -68,8 +68,8 @@ const ICON_WELL = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-x
 function SectionIntro({ eyebrow, title, body }: { eyebrow: string; title: string; body: string }) {
   return (
     <div className="mx-auto max-w-xl text-center">
-      <p className="text-label font-semibold uppercase text-ink-3">{eyebrow}</p>
-      <h2 className="mt-2 font-display text-h2 font-medium text-brand-green-deep sm:text-h1">{title}</h2>
+      <p className="text-label font-semibold first-letter:uppercase text-ink-3">{eyebrow}</p>
+      <h2 className="mt-2 font-display text-h2 font-semibold text-brand-green-deep sm:text-h1">{title}</h2>
       <p className="mt-3 text-body text-ink-2">{body}</p>
     </div>
   );
@@ -122,7 +122,7 @@ export function LandingPage() {
               <MapPin size={14} strokeWidth={2} className="text-brand-green" aria-hidden="true" />
               Now live in towns across {BRAND.country}
             </p>
-            <h1 className="mt-5 max-w-lg font-display text-h1 font-medium text-brand-green-deep md:text-display">
+            <h1 className="mt-5 max-w-lg font-display text-h1 font-semibold text-brand-green-deep md:text-display">
               Tell us what you need. We&rsquo;ll find someone nearby to get it for you.
             </h1>
             <p className="mt-5 max-w-md text-body text-ink-2">
@@ -154,12 +154,12 @@ export function LandingPage() {
           >
             <Card padding="lg">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-label font-semibold uppercase text-ink-3">Active request</p>
+                <p className="text-label font-semibold first-letter:uppercase text-ink-3">Active request</p>
                 <span className="rounded-full bg-brand-green-mist px-2.5 py-1 text-caption font-semibold text-brand-green-deep">
                   Shopping
                 </span>
               </div>
-              <p className="mt-3 font-display text-h3 font-medium text-brand-green-deep">Black shoes, size 42</p>
+              <p className="mt-3 font-display text-h3 font-semibold text-brand-green-deep">Black shoes, size 42</p>
               <p className="mt-1 text-small text-ink-2">Owino Market · Budget 100,000 UGX</p>
 
               <div className="mt-5 flex items-center gap-3 border-t border-line pt-5">
@@ -213,12 +213,12 @@ export function LandingPage() {
             <li key={step.title} className="min-w-0">
               <Card className="h-full">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-green-mist font-display text-h3 font-medium text-brand-green-deep">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-green-mist font-display text-h3 font-semibold text-brand-green-deep">
                     {i + 1}
                   </span>
                   <step.icon size={20} strokeWidth={1.75} className="text-brand-green" aria-hidden="true" />
                 </div>
-                <h3 className="mt-4 font-display text-h3 font-medium text-brand-green-deep">{step.title}</h3>
+                <h3 className="mt-4 font-display text-h3 font-semibold text-brand-green-deep">{step.title}</h3>
                 <p className="mt-1.5 text-small text-ink-2">{step.body}</p>
               </Card>
             </li>
@@ -245,7 +245,7 @@ export function LandingPage() {
                   <uc.icon size={20} strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="font-display text-h3 font-medium text-brand-green-deep">{uc.title}</h3>
+                  <h3 className="font-display text-h3 font-semibold text-brand-green-deep">{uc.title}</h3>
                   <p className="mt-1 text-small text-ink-2">{uc.body}</p>
                 </div>
               </Card>
@@ -256,12 +256,12 @@ export function LandingPage() {
 
       <section className={SECTION}>
         <div className="surface-deep rounded-3xl px-6 py-10 sm:px-10 lg:px-14 lg:py-14">
-          <p className="text-label font-semibold uppercase text-white/60">Why people trust {BRAND.name}</p>
+          <p className="text-label font-semibold first-letter:uppercase text-white/60">Why people trust {BRAND.name}</p>
           <div className="mt-8 grid gap-8 md:grid-cols-3 md:gap-10">
             {TRUST.map((item) => (
               <div key={item.title} className="min-w-0">
                 <item.icon size={24} strokeWidth={1.5} className="text-brand-green-fresh" aria-hidden="true" />
-                <h3 className="mt-4 font-display text-h3 font-medium text-white">{item.title}</h3>
+                <h3 className="mt-4 font-display text-h3 font-semibold text-white">{item.title}</h3>
                 <p className="mt-2 text-small text-white/70">{item.body}</p>
               </div>
             ))}
@@ -272,8 +272,8 @@ export function LandingPage() {
       <section className={SECTION}>
         <Card padding="lg" className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
           <div className="min-w-0">
-            <p className="text-label font-semibold uppercase text-ink-3">For shoppers</p>
-            <h2 className="mt-2 font-display text-h2 font-medium text-brand-green-deep sm:text-h1">
+            <p className="text-label font-semibold first-letter:uppercase text-ink-3">For shoppers</p>
+            <h2 className="mt-2 font-display text-h2 font-semibold text-brand-green-deep sm:text-h1">
               Earn on your own schedule
             </h2>
             <p className="mt-3 text-body text-ink-2">
@@ -298,7 +298,7 @@ export function LandingPage() {
       </section>
 
       <section className="mx-auto mt-16 max-w-3xl px-4 text-center sm:px-6 lg:mt-24">
-        <h2 className="font-display text-h2 font-medium text-brand-green-deep sm:text-h1">
+        <h2 className="font-display text-h2 font-semibold text-brand-green-deep sm:text-h1">
           Ready to get something you can&rsquo;t go and get yourself?
         </h2>
         <p className="mt-3 text-body text-ink-2">

@@ -129,7 +129,7 @@ export function ActionNeededBanner({
         <Icon size={17} strokeWidth={2.25} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={`block text-label font-semibold uppercase ${tone.labelColor}`}>{tone.label}</span>
+        <span className={`block text-label font-semibold first-letter:uppercase ${tone.labelColor}`}>{tone.label}</span>
         <span className="block text-sm font-medium text-ink">{action.title}</span>
         {estimate && <span className="mt-0.5 block text-caption text-ink-3">{estimate}</span>}
       </span>

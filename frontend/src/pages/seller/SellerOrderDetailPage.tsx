@@ -15,6 +15,7 @@ import { SkeletonHeading, SkeletonRegion, SkeletonRows } from '../../components/
 import { useToast } from '../../components/ui/Toast';
 import { SellerOrder, SellerOrderEvent, SellerOrderItem, SellerOrderStatus } from '../../market/types';
 import { ORDER_STATUS_LABEL, formatUgx, timeAgo } from '../../market/format';
+import { ActionBar } from '../../components/ui/ActionBar';
 
 interface Detail {
   order: SellerOrder;
@@ -132,12 +133,12 @@ export function SellerOrderDetailPage() {
       </div>
 
       {(actions.length > 0 || canCancel) && (
-        <div className="fixed inset-x-0 bottom-[calc(var(--duka-nav-height,0px))] z-30 flex gap-2 border-t border-line bg-surface p-3 md:hidden" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
+        <ActionBar>
           {canCancel && <Button variant="tertiary" className="text-brand-red" onClick={() => setCancelOpen(true)} disabled={busy} aria-label="Cancel order"><X size={18} /></Button>}
           {(actions.length > 2 ? [actions[actions.length - 1], actions[0]] : [...actions].reverse()).map((a, i) => (
             <Button key={a.status} className="flex-1" variant={i === 0 ? 'primary' : 'secondary'} onClick={() => move(a.status)} disabled={busy}>{a.label}</Button>
           ))}
-        </div>
+        </ActionBar>
       )}
 
       <Modal open={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancel this order?">

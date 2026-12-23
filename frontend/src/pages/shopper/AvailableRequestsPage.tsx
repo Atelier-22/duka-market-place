@@ -133,11 +133,11 @@ export function AvailableRequestsPage() {
             <Card key={r.id} tone={freshIds.has(r.id) ? 'brand' : 'default'} className="flex flex-col">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-display text-h3 font-medium text-brand-green-deep">{r.title}</p>
-                  <p className="mt-1 text-caption uppercase tracking-wide text-ink-3">{SOURCING_LABEL[r.sourcing_type] ?? r.sourcing_type}</p>
+                  <p className="font-display text-h3 font-semibold text-brand-green-deep">{r.title}</p>
+                  <p className="mt-1 text-caption first-letter:uppercase text-ink-3">{SOURCING_LABEL[r.sourcing_type] ?? r.sourcing_type}</p>
                 </div>
                 {freshIds.has(r.id) && (
-                  <span className="shrink-0 rounded-full bg-brand-green px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">New</span>
+                  <span className="shrink-0 rounded-full bg-brand-green px-2 py-0.5 text-[11px] font-bold first-letter:uppercase text-white">New</span>
                 )}
               </div>
               {r.description && <p className="mt-2 line-clamp-2 text-small text-ink-2">{r.description}</p>}

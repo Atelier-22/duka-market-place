@@ -33,8 +33,8 @@ export function MarketplaceTeaser({ variant = 'landing', className = '' }: Tease
       <div className={className}>
         <Card padding="lg" className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-label font-semibold uppercase tracking-wide text-brand-green">Marketplace</p>
-            <h2 className="mt-1 font-display text-h2 font-medium text-brand-green-deep">Stores are opening on Duka</h2>
+            <p className="text-label font-semibold first-letter:uppercase text-brand-green">Marketplace</p>
+            <h2 className="mt-1 font-display text-h2 font-semibold text-brand-green-deep">Stores are opening on Duka</h2>
             <p className="mt-1 max-w-lg text-body text-ink-2">Soon you will be able to buy directly from local stores here. Have products to sell? Open your store today.</p>
           </div>
           <Link to={sellCta.to} className="shrink-0"><Button>{sellCta.label} <ArrowRight size={16} /></Button></Link>
@@ -47,7 +47,7 @@ export function MarketplaceTeaser({ variant = 'landing', className = '' }: Tease
     return (
       <section className={className}>
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-display text-h3 font-medium text-brand-green-deep"><StoreIcon size={18} /> Shop from local stores</h2>
+          <h2 className="flex items-center gap-2 font-display text-h3 font-semibold text-brand-green-deep"><StoreIcon size={18} /> Shop from local stores</h2>
           <Link to="/marketplace" className="text-sm font-medium text-brand-green">Marketplace</Link>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -61,8 +61,8 @@ export function MarketplaceTeaser({ variant = 'landing', className = '' }: Tease
     <div className={className}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-label font-semibold uppercase tracking-wide text-brand-green">Marketplace</p>
-          <h2 className="mt-2 font-display text-h2 font-medium text-brand-green-deep sm:text-h1">Or buy straight from a store</h2>
+          <p className="text-label font-semibold first-letter:uppercase text-brand-green">Marketplace</p>
+          <h2 className="mt-2 font-display text-h2 font-semibold text-brand-green-deep sm:text-h1">Or buy straight from a store</h2>
           <p className="mt-2 max-w-xl text-body text-ink-2">Local stores publish what they have in stock. Order it, follow the store, pay on delivery.</p>
         </div>
         <Link to="/marketplace"><Button variant="secondary">Browse everything <ArrowRight size={16} /></Button></Link>

@@ -10,12 +10,12 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export const fieldClasses = (error?: string, extra = '') =>
   [
-    'h-11 w-full rounded-lg border bg-surface text-[15px] text-ink placeholder:text-ink-3',
+    'h-11 w-full rounded-lg border-[1px] bg-surface text-[15px] text-ink placeholder:text-ink-3',
     'transition-[border-color,box-shadow,background-color] duration-150 ease-standard',
     'focus:outline-none disabled:bg-surface-2 disabled:text-ink-3',
     error
       ? 'border-brand-red focus:border-brand-red focus:shadow-[0_0_0_3px_rgb(var(--brand-red)/0.2)]'
-      : 'border-line hover:border-line-strong focus:border-brand-green focus:shadow-focus',
+      : 'border-line-strong hover:border-ink-3 focus:border-brand-green focus:shadow-focus',
     extra,
   ].join(' ');
 

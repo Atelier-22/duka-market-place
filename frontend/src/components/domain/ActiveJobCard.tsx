@@ -31,7 +31,7 @@ export function ActiveJobCard({ job, index, deciding, onDecide }: ActiveJobCardP
   return (
     <Card tone={needsAnswer ? 'warning' : 'default'} hover={false}>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-label font-semibold uppercase text-ink-3">
+        <p className="text-label font-semibold first-letter:uppercase text-ink-3">
           {needsAnswer ? `Job ${index} · waiting for your answer` : `Job ${index}`}
         </p>
         <StatusBadge status={job.status} />
@@ -40,7 +40,7 @@ export function ActiveJobCard({ job, index, deciding, onDecide }: ActiveJobCardP
       <div className="mt-3 flex items-center gap-3">
         <Avatar name={job.customer_name} src={job.customer_avatar} size={44} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-display text-h3 font-medium text-brand-green-deep">
+          <h3 className="truncate font-display text-h3 font-semibold text-brand-green-deep">
             {job.customer_name}
           </h3>
           <p className="truncate text-caption text-ink-3">

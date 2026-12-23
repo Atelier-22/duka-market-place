@@ -66,7 +66,7 @@ export function HeroCarousel() {
               aria-hidden={!isActive}
             >
               <slide.icon size={32} strokeWidth={1.5} className="text-brand-green-fresh" aria-hidden="true" />
-              <p className="mt-6 font-display text-h1 font-medium text-white md:text-display">{slide.title}</p>
+              <p className="mt-6 font-display text-h1 font-semibold text-white md:text-display">{slide.title}</p>
               <p className="mt-3 max-w-xl text-body text-white/75">{slide.caption}</p>
             </div>
           );

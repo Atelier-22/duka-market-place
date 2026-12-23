@@ -14,7 +14,7 @@ interface TabsProps<T extends string> {
 
 export function Tabs<T extends string>({ value, onChange, items, ariaLabel, className = '' }: TabsProps<T>) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className={`inline-flex max-w-full gap-1 rounded-xl border border-line bg-surface-2 p-1 ${className}`}>
+    <div role="tablist" aria-label={ariaLabel} className={`inline-flex max-w-full gap-1 rounded-full bg-ink/[0.07] p-1 ${className}`}>
       {items.map((item) => {
         const active = item.value === value;
         return (
@@ -25,7 +25,7 @@ export function Tabs<T extends string>({ value, onChange, items, ariaLabel, clas
             aria-selected={active}
             onClick={() => onChange(item.value)}
             className={[
-              'flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition-[background-color,color,box-shadow,transform] duration-150 ease-standard active:scale-[0.98]',
+              'flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-medium transition-[background-color,color,box-shadow,transform] duration-150 ease-standard active:scale-[0.98]',
               active ? 'bg-surface text-brand-green-deep shadow-card' : 'text-ink-2 hover:text-ink',
             ].join(' ')}
           >

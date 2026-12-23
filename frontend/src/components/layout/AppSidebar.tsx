@@ -43,8 +43,8 @@ export function AppSidebar({ items }: AppSidebarProps) {
   return (
     <aside
       className={[
-        'sticky flex shrink-0 flex-col transition-[width] duration-200 ease-standard',
-        collapsed ? 'w-14' : 'w-60',
+        'glass sticky flex shrink-0 flex-col rounded-[1.75rem] p-3 transition-[width] duration-200 ease-standard',
+        collapsed ? 'w-[4.25rem]' : 'w-64',
       ].join(' ')}
       style={{
         top: 'calc(var(--duka-topbar, 56px) + 2rem)',
@@ -66,11 +66,11 @@ export function AppSidebar({ items }: AppSidebarProps) {
               title={collapsed ? item.label : undefined}
               className={({ isActive }) =>
                 [
-                  'relative flex items-center rounded-lg text-sm font-medium transition-colors duration-150',
-                  collapsed ? 'h-10 w-10 justify-center' : 'w-full gap-3 px-3 py-2.5',
+                  'relative flex items-center rounded-2xl text-sm font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.98]',
+                  collapsed ? 'h-11 w-11 justify-center' : 'w-full gap-3 px-3 py-2.5',
                   isActive
                     ? 'bg-brand-green-mist text-brand-green-deep'
-                    : 'text-ink-2 hover:bg-surface-2 hover:text-ink',
+                    : 'text-ink-2 hover:bg-ink/5 hover:text-ink',
                 ].join(' ')
               }
             >
@@ -81,7 +81,7 @@ export function AppSidebar({ items }: AppSidebarProps) {
                   {count > 0 && (
                     <span
                       className={[
-                        'flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-red px-1 text-[10px] font-bold text-white',
+                        'flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-red px-1 text-[11px] font-bold text-white',
                         collapsed ? 'absolute -right-0.5 -top-0.5' : 'ml-auto',
                       ].join(' ')}
                     >
@@ -114,8 +114,8 @@ export function AppSidebar({ items }: AppSidebarProps) {
             title={collapsed ? 'Log out' : undefined}
             aria-label="Log out"
             className={[
-              'flex items-center rounded-lg text-sm font-medium text-brand-red transition-colors hover:bg-danger-soft/40',
-              collapsed ? 'h-10 w-10 justify-center' : 'gap-2.5 px-3 py-2',
+              'flex min-h-[44px] items-center rounded-2xl text-sm font-medium text-brand-red transition-[background-color,transform] hover:bg-danger-soft/40 active:scale-[0.98]',
+              collapsed ? 'h-11 w-11 justify-center' : 'gap-2.5 px-3 py-2',
             ].join(' ')}
           >
             <LogOut size={17} strokeWidth={1.8} className="shrink-0" />
@@ -127,7 +127,7 @@ export function AppSidebar({ items }: AppSidebarProps) {
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!collapsed}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-3 transition-[background-color,color,transform] hover:bg-ink/5 hover:text-ink active:scale-95"
           >
             {collapsed ? <PanelLeftOpen size={17} strokeWidth={1.8} /> : <PanelLeftClose size={17} strokeWidth={1.8} />}
           </button>

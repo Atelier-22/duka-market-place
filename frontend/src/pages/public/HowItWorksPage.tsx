@@ -27,8 +27,8 @@ export function HowItWorksPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-16">
       <header className="max-w-2xl">
-        <p className="text-label font-semibold uppercase text-ink-3">How it works</p>
-        <h1 className="mt-2 font-display text-display font-medium text-brand-green-deep">
+        <p className="text-label font-semibold first-letter:uppercase text-ink-3">How it works</p>
+        <h1 className="mt-2 font-display text-display font-semibold text-brand-green-deep">
           Seven steps, and you see every one of them
         </h1>
         <p className="mt-4 text-body text-ink-2">
@@ -42,13 +42,13 @@ export function HowItWorksPage() {
           {STEPS.map((step) => (
             <li key={step.n} className="flex gap-4 border-b border-line p-5 last:border-b-0 sm:gap-5 sm:p-6">
               <span
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-green-mist font-display text-h3 font-medium text-brand-green-deep"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-green-mist font-display text-h3 font-semibold text-brand-green-deep"
                 aria-hidden="true"
               >
                 {step.n}
               </span>
               <div className="min-w-0">
-                <h2 className="font-display text-h3 font-medium text-brand-green-deep">{step.title}</h2>
+                <h2 className="font-display text-h3 font-semibold text-brand-green-deep">{step.title}</h2>
                 <p className="mt-1 text-body text-ink-2">{step.body}</p>
               </div>
             </li>
@@ -57,13 +57,13 @@ export function HowItWorksPage() {
       </Card>
 
       <section className="mt-12">
-        <h2 className="font-display text-h2 font-medium text-brand-green-deep">What you can always count on</h2>
+        <h2 className="font-display text-h2 font-semibold text-brand-green-deep">What you can always count on</h2>
         <ul className="mt-5 grid gap-4 sm:grid-cols-3">
           {GUARANTEES.map((g) => (
             <li key={g.title} className="min-w-0">
               <Card className="h-full">
                 <g.icon size={20} strokeWidth={1.75} className="text-brand-green" aria-hidden="true" />
-                <h3 className="mt-3 font-display text-h3 font-medium text-brand-green-deep">{g.title}</h3>
+                <h3 className="mt-3 font-display text-h3 font-semibold text-brand-green-deep">{g.title}</h3>
                 <p className="mt-1.5 text-small text-ink-2">{g.body}</p>
               </Card>
             </li>
@@ -74,7 +74,7 @@ export function HowItWorksPage() {
       <section className="mt-12 border-t border-line pt-10">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h2 className="font-display text-h2 font-medium text-brand-green-deep">Ready to try it?</h2>
+            <h2 className="font-display text-h2 font-semibold text-brand-green-deep">Ready to try it?</h2>
             <p className="mt-1 text-body text-ink-2">Your first request takes about a minute.</p>
           </div>
           <Button size="lg" fullWidth className="shrink-0 sm:w-auto" onClick={() => navigate('/register?role=customer')}>

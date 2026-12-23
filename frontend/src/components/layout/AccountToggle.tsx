@@ -54,7 +54,7 @@ export function AccountToggle() {
 
   return (
     <div className="surface-2 mt-4 rounded-xl p-3">
-      <p className="px-1 text-label font-semibold uppercase text-ink-3">
+      <p className="px-1 text-label font-semibold first-letter:uppercase text-ink-3">
         Switch account
       </p>
 

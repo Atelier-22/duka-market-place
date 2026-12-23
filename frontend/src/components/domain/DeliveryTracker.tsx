@@ -49,8 +49,8 @@ export function DeliveryTracker({
     <Card padding="lg" hover={false} className="mt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-label font-semibold uppercase text-ink-3">Live tracking</p>
-          <h3 className="mt-1 font-display text-h3 font-medium text-brand-green-deep">
+          <p className="text-label font-semibold first-letter:uppercase text-ink-3">Live tracking</p>
+          <h3 className="mt-1 font-display text-h3 font-semibold text-brand-green-deep">
             {tracking.isNearby
               ? 'Your shopper is almost there'
               : tracking.shopper
@@ -87,7 +87,7 @@ export function DeliveryTracker({
           {remaining > 0 ? (
             <div className="min-w-0">
               <p className="text-caption text-ink-3">Arriving in about</p>
-              <p className="font-display text-h2 font-medium tabular-nums text-brand-green-deep">
+              <p className="font-display text-h2 font-semibold tabular-nums text-brand-green-deep">
                 {remaining} <span className="text-body font-medium text-ink-2">min</span>
               </p>
             </div>

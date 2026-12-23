@@ -100,7 +100,7 @@ export function CustomerDashboardPage() {
                 <Users size={17} strokeWidth={2.25} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-label font-semibold uppercase text-warning">Your turn</span>
+                <span className="block text-label font-semibold first-letter:uppercase text-warning">Your turn</span>
                 <span className="block text-sm font-medium text-ink">
                   {withOffers.length === 1
                     ? `Offers are in for "${withOffers[0].title}"`
@@ -129,12 +129,12 @@ export function CustomerDashboardPage() {
       {activeOrder && (
         <Card tone={isYourTurn(activeOrder.status, 'customer') ? 'warning' : 'success'} padding="lg">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-label font-semibold uppercase text-ink-3">
+            <p className="text-label font-semibold first-letter:uppercase text-ink-3">
               {live.length > 1 ? `Active order · ${live.length} in flight` : 'Active order'}
             </p>
             <StatusBadge status={activeOrder.status} />
           </div>
-          <p className="mt-2 font-display text-h3 font-medium text-brand-green-deep">
+          <p className="mt-2 font-display text-h3 font-semibold text-brand-green-deep">
             Order #{activeOrder.id.slice(0, 8)}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">

@@ -79,7 +79,7 @@ function linkFor(item: ActivityItem): string | null {
 
 const RESULT_ROW =
   'flex w-full items-center gap-3 border-b border-line px-4 py-2.5 text-left transition-colors last:border-0 hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none';
-const RESULT_GROUP = 'border-b border-line bg-surface-2 px-4 py-2 text-label font-semibold uppercase text-ink-3';
+const RESULT_GROUP = 'border-b border-line bg-surface-2 px-4 py-2 text-label font-semibold first-letter:uppercase text-ink-3';
 
 function GlobalSearch() {
   const navigate = useNavigate();
@@ -172,7 +172,7 @@ function GlobalSearch() {
                     <span className="block truncate text-sm font-medium text-brand-green-deep">{u.full_name}</span>
                     <span className="block truncate text-caption text-ink-3">{u.phone}{u.email ? ` · ${u.email}` : ''}</span>
                   </span>
-                  <span className="shrink-0 text-label font-semibold uppercase text-ink-3">{u.role}</span>
+                  <span className="shrink-0 text-label font-semibold first-letter:uppercase text-ink-3">{u.role}</span>
                 </button>
               ))}
             </>
@@ -197,7 +197,7 @@ function GlobalSearch() {
                       {o.customer_name} → {o.shopper_name ?? 'unassigned'}
                     </span>
                   </span>
-                  <span className="shrink-0 text-label font-semibold uppercase text-ink-3">{o.status.replace(/_/g, ' ')}</span>
+                  <span className="shrink-0 text-label font-semibold first-letter:uppercase text-ink-3">{o.status.replace(/_/g, ' ')}</span>
                 </button>
               ))}
             </>
@@ -277,7 +277,7 @@ export function AdminOverviewPage() {
 
         <Card padding="lg" hover={false}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="flex items-center gap-2 text-label font-semibold uppercase text-ink-3">
+            <p className="flex items-center gap-2 text-label font-semibold first-letter:uppercase text-ink-3">
               <Radio size={14} strokeWidth={2} className="text-brand-green-fresh" />
               In motion now
             </p>

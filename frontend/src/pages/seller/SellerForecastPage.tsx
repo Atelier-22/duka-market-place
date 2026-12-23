@@ -75,7 +75,7 @@ export function SellerForecastPage() {
           </Card>
 
           <Card padding="none" className="mt-4">
-            <div className="hidden grid-cols-[1fr_90px_90px_100px_110px] gap-3 border-b border-line px-4 py-2 text-label font-semibold uppercase text-ink-3 md:grid"><span>Product</span><span className="text-right">Per day</span><span className="text-right">In stock</span><span className="text-right">Days left</span><span className="text-right">Restock</span></div>
+            <div className="hidden grid-cols-[1fr_90px_90px_100px_110px] gap-3 border-b border-line px-4 py-2 text-label font-semibold first-letter:uppercase text-ink-3 md:grid"><span>Product</span><span className="text-right">Per day</span><span className="text-right">In stock</span><span className="text-right">Days left</span><span className="text-right">Restock</span></div>
             <ul className="divide-y divide-line">
               {data.products.map((p: any) => (
                 <li key={p.id} className="grid grid-cols-[1fr_auto] items-center gap-2 p-3 md:grid-cols-[1fr_90px_90px_100px_110px] md:gap-3">

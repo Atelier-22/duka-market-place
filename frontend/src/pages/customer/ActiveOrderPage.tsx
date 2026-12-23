@@ -259,7 +259,7 @@ export function ActiveOrderPage() {
 
           {items.length > 0 && (
             <Card hover={false}>
-              <p className="mb-2 text-label font-semibold uppercase text-ink-3">What your shopper found</p>
+              <p className="mb-2 text-label font-semibold first-letter:uppercase text-ink-3">What your shopper found</p>
               <div className="flex flex-col gap-2">
                 {items.map((it) => (
                   <div key={it.id} className="flex items-center gap-3 rounded-lg bg-surface-2 p-2">

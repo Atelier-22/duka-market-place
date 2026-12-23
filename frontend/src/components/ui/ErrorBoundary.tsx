@@ -28,8 +28,8 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="flex min-h-screen items-center justify-center bg-page px-6">
         <div className="max-w-md text-center">
-          <p className="text-label font-semibold uppercase tracking-wide text-brand-green">Something went wrong</p>
-          <h1 className="mt-2 font-display text-h1 font-medium text-brand-green-deep">Duka hit a snag on this screen.</h1>
+          <p className="text-label font-semibold first-letter:uppercase text-brand-green">Something went wrong</p>
+          <h1 className="mt-2 font-display text-h1 font-semibold text-brand-green-deep">Duka hit a snag on this screen.</h1>
           <p className="mt-4 text-body text-ink-2">
             Your requests and orders are safe. Reload the page to carry on, and if it keeps happening, tell us at the help page.
           </p>

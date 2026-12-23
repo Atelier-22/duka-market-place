@@ -67,8 +67,8 @@ export function SellPage() {
       <section className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 lg:pt-20">
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div>
-            <p className="text-label font-semibold uppercase tracking-wide text-brand-green">Sell on Duka</p>
-            <h1 className="mt-2 font-display text-h1 font-medium text-brand-green-deep md:text-display">
+            <p className="text-label font-semibold first-letter:uppercase text-brand-green">Sell on Duka</p>
+            <h1 className="mt-2 font-display text-h1 font-semibold text-brand-green-deep md:text-display">
               Your shop, open to everyone on Duka.
             </h1>
             <p className="mt-5 max-w-lg text-body text-ink-2">
@@ -80,7 +80,7 @@ export function SellPage() {
             </div>
             <p className="mt-4 text-caption text-ink-3">{user && user.role !== 'seller' ? 'Your seller account links to this one. Switch between them any time.' : 'Free to open. No listing fees.'}</p>
           </div>
-          <Card padding="lg" className="bg-brand-green-deep text-white">
+          <Card padding="lg" deep>
             <div className="flex items-center gap-3">
               <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10"><StoreIcon size={22} /></span>
               <div><p className="font-display text-lg font-semibold">Your storefront</p><p className="text-sm text-white/70">dukashoppers.com/store/your-name</p></div>
@@ -95,7 +95,7 @@ export function SellPage() {
       </section>
 
       <section className="mx-auto mt-16 max-w-6xl px-4 sm:px-6 lg:mt-24">
-        <h2 className="font-display text-h2 font-medium text-brand-green-deep sm:text-h1">How it works</h2>
+        <h2 className="font-display text-h2 font-semibold text-brand-green-deep sm:text-h1">How it works</h2>
         <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s, i) => (
             <li key={s.title}>
@@ -110,7 +110,7 @@ export function SellPage() {
       </section>
 
       <section className="mx-auto mt-16 max-w-6xl px-4 sm:px-6 lg:mt-24">
-        <h2 className="font-display text-h2 font-medium text-brand-green-deep sm:text-h1">Built for running a business</h2>
+        <h2 className="font-display text-h2 font-semibold text-brand-green-deep sm:text-h1">Built for running a business</h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => (
             <Card key={f.title} padding="lg">
@@ -124,7 +124,7 @@ export function SellPage() {
 
       <section className="mx-auto mt-16 max-w-3xl px-4 text-center sm:px-6 lg:mt-24">
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand-green-mist text-brand-green-deep"><Truck size={22} /></span>
-        <h2 className="mt-4 font-display text-h2 font-medium text-brand-green-deep sm:text-h1">Ready when you are</h2>
+        <h2 className="mt-4 font-display text-h2 font-semibold text-brand-green-deep sm:text-h1">Ready when you are</h2>
         <p className="mt-3 text-body text-ink-2">Set up in about five minutes. Publish your first product today.</p>
         <div className="mt-6 flex justify-center">{cta}</div>
       </section>

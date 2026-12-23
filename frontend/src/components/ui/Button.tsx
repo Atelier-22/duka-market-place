@@ -23,7 +23,7 @@ const LEGACY: Partial<Record<ButtonVariant, ButtonVariant>> = {
 
 const VARIANT: Record<string, string> = {
   primary:
-    'bg-brand-green text-white shadow-card hover:bg-brand-green-deep focus-visible:shadow-focus',
+    'bg-brand-green text-white shadow-card hover:brightness-90 focus-visible:shadow-focus',
   secondary:
     'bg-surface text-brand-green-deep border border-line hover:border-line-strong hover:bg-surface-2 focus-visible:shadow-focus',
   tertiary:
@@ -35,9 +35,9 @@ const VARIANT: Record<string, string> = {
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: 'h-9 px-3.5 text-sm gap-1.5',
+  sm: "relative h-9 px-4 text-sm gap-1.5 after:absolute after:-inset-1 after:content-['']",
   md: 'h-11 px-5 text-[15px] gap-2',
-  lg: 'h-12 px-6 text-base gap-2',
+  lg: 'h-[50px] px-6 text-base gap-2',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -52,7 +52,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-busy={loading || undefined}
       disabled={disabled || loading}
       className={[
-        'inline-flex select-none items-center justify-center whitespace-nowrap rounded-lg font-semibold',
+        'inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-semibold',
         'transition-[background-color,border-color,color,box-shadow,transform,filter] duration-150 ease-standard',
         'active:scale-[0.98] focus-visible:outline-none',
         'disabled:pointer-events-none disabled:opacity-50',

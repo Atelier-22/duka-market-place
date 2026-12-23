@@ -237,7 +237,7 @@ export function ShoppingWorkflowPage() {
       {broadcasting && (
         <Card id="route-map" padding="lg" hover={false} className="mt-6">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-label font-semibold uppercase text-ink-3">Your route</p>
+            <p className="text-label font-semibold first-letter:uppercase text-ink-3">Your route</p>
             <span className={`flex items-center gap-1.5 text-xs font-medium ${sharing ? 'text-brand-green-fresh' : 'text-brand-red'}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${sharing ? 'bg-brand-green-fresh' : 'bg-brand-red'}`} />
               {sharing ? 'Sharing location' : 'Location off'}
@@ -270,7 +270,7 @@ export function ShoppingWorkflowPage() {
 
           {delivery && (delivery.delivery_instructions || delivery.delivery_handoff) && (
             <div className="mt-3 rounded-xl bg-surface-2 px-4 py-3">
-              <p className="text-label font-semibold uppercase text-ink-3">At the door</p>
+              <p className="text-label font-semibold first-letter:uppercase text-ink-3">At the door</p>
               <p className="mt-1 text-sm text-ink-2">
                 {HANDOFF_LABEL[delivery.delivery_handoff] ?? delivery.delivery_handoff}
                 {' · '}

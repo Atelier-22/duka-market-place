@@ -24,7 +24,7 @@ export function ShopperSummaryCard({ shopper, onMessage }: { shopper: OrderShopp
 
   return (
     <Card hover={false}>
-      <p className="text-label font-semibold uppercase text-ink-3">Your shopper</p>
+      <p className="text-label font-semibold first-letter:uppercase text-ink-3">Your shopper</p>
 
       <div className="mt-3 flex items-center gap-3">
         <button
@@ -42,7 +42,7 @@ export function ShopperSummaryCard({ shopper, onMessage }: { shopper: OrderShopp
             onClick={() => setShowProfile(true)}
             className="flex max-w-full items-center gap-1.5 rounded-sm text-left focus-visible:outline-none focus-visible:shadow-focus"
           >
-            <span className="truncate font-display text-h3 font-medium text-brand-green-deep">
+            <span className="truncate font-display text-h3 font-semibold text-brand-green-deep">
               {shopper.full_name}
             </span>
             {verified && (

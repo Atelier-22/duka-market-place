@@ -26,8 +26,8 @@ export function LegalDoc({
   return (
     <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-16">
       <header className="max-w-prose">
-        <p className="text-label font-semibold uppercase text-ink-3">Legal</p>
-        <h1 className="mt-2 font-display text-display font-medium text-brand-green-deep">{title}</h1>
+        <p className="text-label font-semibold first-letter:uppercase text-ink-3">Legal</p>
+        <h1 className="mt-2 font-display text-display font-semibold text-brand-green-deep">{title}</h1>
         <p className="mt-3 text-small text-ink-3">Last updated {updated}</p>
         {intro && <p className="mt-5 text-body text-ink-2">{intro}</p>}
       </header>
@@ -53,7 +53,7 @@ export function Clause({ heading, children, level = 2 }: { heading: string; chil
   const Heading = level === 3 ? 'h3' : 'h2';
   return (
     <section>
-      <Heading className={`font-display font-medium text-brand-green-deep ${level === 3 ? 'text-h3' : 'text-h2'}`}>
+      <Heading className={`font-display font-semibold text-brand-green-deep ${level === 3 ? 'text-h3' : 'text-h2'}`}>
         {heading}
       </Heading>
       <div className="mt-3 flex flex-col gap-3 text-body text-ink-2 [&_strong]:font-semibold [&_strong]:text-ink">
@@ -68,7 +68,7 @@ export function Pending({ children }: { children: ReactNode }) {
     <div role="note" className="flex gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3.5">
       <Info size={18} strokeWidth={2} className="mt-0.5 shrink-0 text-ink-3" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="text-label font-semibold uppercase text-ink-3">Pending review</p>
+        <p className="text-label font-semibold first-letter:uppercase text-ink-3">Pending review</p>
         <p className="mt-1 text-small text-ink-2">{children}</p>
       </div>
     </div>

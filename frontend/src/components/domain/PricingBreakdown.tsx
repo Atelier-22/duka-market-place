@@ -39,7 +39,7 @@ export function PricingBreakdown({
 
   return (
     <div className="surface-2 rounded-xl p-4">
-      <p className="text-label font-semibold uppercase text-ink-3">Price breakdown</p>
+      <p className="text-label font-semibold first-letter:uppercase text-ink-3">Price breakdown</p>
       <dl className="mt-3 flex flex-col gap-2.5">
         {rows.map((row) => (
           <div key={row.label} className="flex items-baseline justify-between gap-3 text-small">

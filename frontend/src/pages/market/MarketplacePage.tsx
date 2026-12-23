@@ -121,9 +121,9 @@ export function MarketplacePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-4 sm:px-6">
-      <div className="rounded-3xl bg-brand-green-deep px-5 py-6 text-white sm:px-8 sm:py-8">
-        <p className="text-label font-semibold uppercase tracking-wide text-brand-green-fresh">Marketplace</p>
-        <h1 className="mt-1 font-display text-h1 font-medium sm:text-display">Shop from local stores</h1>
+      <div className="surface-deep rounded-3xl px-5 py-6 sm:px-8 sm:py-8">
+        <p className="text-label font-semibold first-letter:uppercase text-brand-green-fresh">Marketplace</p>
+        <h1 className="mt-1 font-display text-h1 font-semibold sm:text-display">Shop from local stores</h1>
         <p className="mt-2 max-w-xl text-body text-white/80">Real stores, real stock, delivered to your door. Pay on delivery.</p>
         <form onSubmit={submit} className="mt-5 flex gap-2">
           <label className="relative flex-1">
@@ -165,7 +165,7 @@ export function MarketplacePage() {
         <>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-h3 font-medium text-brand-green-deep">
+              <h2 className="font-display text-h3 font-semibold text-brand-green-deep">
                 {q ? `Results for “${q}”` : kind || brand || (category ? categoryLabel(category) : 'Products')}
               </h2>
               {results && <p className="text-small text-ink-3">{results.total} product{results.total === 1 ? '' : 's'}{results.usedKnowledge && results.interpretation && results.interpretation.matched.length > 0 ? ` · understood as ${results.interpretation.matched.map((m) => `${m.type === 'kind' || m.type === 'brand' || m.type === 'colour' ? '' : `${m.type.replace(/-/g, ' ')} `}${m.as}`).join(' · ')}` : ''}</p>}
@@ -187,7 +187,7 @@ export function MarketplacePage() {
             <div className="mt-3 flex flex-col gap-2">
               {facets.filter((f) => !params.get(`attr_${f.key}`)).slice(0, 4).map((f) => (
                 <div key={f.key} className="flex items-center gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  <span className="shrink-0 text-caption font-semibold uppercase text-ink-3">{f.name}</span>
+                  <span className="shrink-0 text-caption font-semibold first-letter:uppercase text-ink-3">{f.name}</span>
                   {f.values.map((v) => (
                     <button key={v.value} type="button" onClick={() => update({ [`attr_${f.key}`]: v.value })} className="flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-ink-2 hover:border-line-strong">
                       {v.hex && <span className="h-3.5 w-3.5 rounded-full border border-black/10" style={{ background: v.hex }} aria-hidden />}{v.value} <span className="text-ink-3">{v.count}</span>
@@ -288,8 +288,8 @@ export function MarketplacePage() {
           <section className="mt-10 rounded-3xl bg-brand-green-mist p-5 sm:p-8">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="flex items-center gap-2 text-label font-semibold uppercase tracking-wide text-brand-green"><Tag size={14} /> For businesses</p>
-                <h2 className="mt-1 font-display text-h2 font-medium text-brand-green-deep">Have products to sell?</h2>
+                <p className="flex items-center gap-2 text-label font-semibold first-letter:uppercase text-brand-green"><Tag size={14} /> For businesses</p>
+                <h2 className="mt-1 font-display text-h2 font-semibold text-brand-green-deep">Have products to sell?</h2>
                 <p className="mt-1 max-w-lg text-body text-ink-2">Open a store, publish your stock and reach customers and shoppers across Duka. It takes about five minutes.</p>
               </div>
               <Link to={sellerCta.to} className="shrink-0"><Button size="lg">{sellerCta.label} <ArrowRight size={16} /></Button></Link>

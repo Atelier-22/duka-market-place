@@ -41,7 +41,7 @@ export function ComparePage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-4 sm:px-6">
       <Link to="/marketplace" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-green"><ArrowLeft size={16} /> Marketplace</Link>
-      <h1 className="mt-2 font-display text-h1 font-medium text-brand-green-deep">Compare</h1>
+      <h1 className="mt-2 font-display text-h1 font-semibold text-brand-green-deep">Compare</h1>
       <p className="mt-1 text-sm text-ink-3">Side by side, on the details the stores filled in.</p>
       {loading || !data ? (
         <SkeletonRegion label="Loading comparison" className="mt-6"><SkeletonTable rows={6} cols={3} /></SkeletonRegion>
@@ -52,7 +52,7 @@ export function ComparePage() {
           <table className="w-full min-w-[520px] text-sm">
             <thead>
               <tr className="border-b border-line align-top">
-                <th className="w-40 p-3 text-left text-label font-semibold uppercase text-ink-3">Product</th>
+                <th className="w-40 p-3 text-left text-label font-semibold first-letter:uppercase text-ink-3">Product</th>
                 {data.products.map((p) => (
                   <th key={p.id} className="p-3 text-left">
                     <div className="relative">

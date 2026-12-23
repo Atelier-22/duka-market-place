@@ -20,6 +20,7 @@ import { VerifiedBadge } from '../../components/market/VerifiedBadge';
 import { useCart } from '../../market/cart';
 import { PublicProduct, PublicProductDetail } from '../../market/types';
 import { categoryLabel, conditionLabel, formatUgx, timeAgo } from '../../market/format';
+import { ActionBar } from '../../components/ui/ActionBar';
 
 export function ProductPage() {
   const { id = '' } = useParams();
@@ -209,8 +210,8 @@ export function ProductPage() {
         <PhotoCarousel images={product.images} alt={product.name} onOpen={(i) => setLightbox(i)} />
 
         <div>
-          <p className="text-label font-semibold uppercase tracking-wide text-ink-3">{product.brand || categoryLabel(product.category)}{product.model ? ` · ${product.model}` : ''}</p>
-          <h1 className="mt-1 font-display text-h2 font-medium text-brand-green-deep sm:text-h1">{product.name}</h1>
+          <p className="text-label font-semibold first-letter:uppercase text-ink-3">{product.brand || categoryLabel(product.category)}{product.model ? ` · ${product.model}` : ''}</p>
+          <h1 className="mt-1 font-display text-h2 font-semibold text-brand-green-deep sm:text-h1">{product.name}</h1>
           {product.ratingCount > 0 && (
             <p className="mt-2 flex items-center gap-2 text-sm text-ink-2">
               <RatingStars value={product.ratingAvg} /> {product.ratingAvg.toFixed(1)} · {product.ratingCount} review{product.ratingCount === 1 ? '' : 's'}
@@ -294,7 +295,7 @@ export function ProductPage() {
                 {store.logoUrl ? <img src={store.logoUrl} alt="" className="h-full w-full object-cover" /> : <StoreIcon size={22} />}
               </Link>
               <div className="min-w-0 flex-1">
-                <p className="text-label font-semibold uppercase text-ink-3">Sold by</p>
+                <p className="text-label font-semibold first-letter:uppercase text-ink-3">Sold by</p>
                 <Link to={`/store/${store.slug}`} className="block truncate font-medium text-ink hover:text-brand-green">{store.name}</Link>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-3">
                   {store.isVerified && <VerifiedBadge size="sm" />}
@@ -334,11 +335,11 @@ export function ProductPage() {
 
       <div className="mt-10 grid gap-6 md:grid-cols-3">
         <Card padding="lg" className="md:col-span-2">
-          <h2 className="font-display text-h3 font-medium text-brand-green-deep">Description</h2>
+          <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Description</h2>
           <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-2">{product.description || 'No description provided.'}</p>
         </Card>
         <Card padding="lg">
-          <h2 className="font-display text-h3 font-medium text-brand-green-deep">Details</h2>
+          <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Details</h2>
           <dl className="mt-3 flex flex-col gap-2 text-sm">
             <div className="flex justify-between gap-3"><dt className="text-ink-3">Condition</dt><dd className="text-ink">{conditionLabel(product.condition)}</dd></div>
             {product.brand && <div className="flex justify-between gap-3"><dt className="text-ink-3">Brand</dt><dd className="text-ink">{product.brand}</dd></div>}
@@ -347,7 +348,7 @@ export function ProductPage() {
               <div key={`${a.key}-${i}`} className="flex justify-between gap-3"><dt className="text-ink-3">{a.name}</dt><dd className="text-right text-ink">{a.value}{a.unit && !a.value.toLowerCase().includes(a.unit.toLowerCase()) ? ` ${a.unit}` : ''}</dd></div>
             ))}
             {(product.verifiedSpecs ?? []).map((s) => (
-              <div key={`verified-${s.key}`} className="flex justify-between gap-3"><dt className="text-ink-3">{s.label}</dt><dd className="flex items-center justify-end gap-1.5 text-right text-ink">{s.value}<span className="rounded-full bg-brand-green-mist px-1.5 py-0.5 text-[10px] font-semibold uppercase text-brand-green-deep" title="From Duka's verified product data">Verified</span></dd></div>
+              <div key={`verified-${s.key}`} className="flex justify-between gap-3"><dt className="text-ink-3">{s.label}</dt><dd className="flex items-center justify-end gap-1.5 text-right text-ink">{s.value}<span className="rounded-full bg-brand-green-mist px-1.5 py-0.5 text-[11px] font-semibold first-letter:uppercase text-brand-green-deep" title="From Duka's verified product data">Verified</span></dd></div>
             ))}
           </dl>
           {data!.related.length > 0 && (
@@ -357,7 +358,7 @@ export function ProductPage() {
       </div>
 
       <section className="mt-10">
-        <h2 className="font-display text-h3 font-medium text-brand-green-deep">Reviews</h2>
+        <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Reviews</h2>
         {product.reviews.length === 0 ? (
           <p className="mt-2 text-sm text-ink-3">No reviews yet. Buyers can review after their order is complete.</p>
         ) : (
@@ -380,25 +381,23 @@ export function ProductPage() {
 
       {data!.related.length > 0 && (
         <section className="mt-10">
-          <h2 className="font-display text-h3 font-medium text-brand-green-deep">More like this</h2>
+          <h2 className="font-display text-h3 font-semibold text-brand-green-deep">More like this</h2>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {data!.related.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
         </section>
       )}
 
-      <div className="fixed inset-x-0 bottom-[var(--duka-nav-height,0px)] z-30 border-t border-line bg-surface p-3 md:hidden" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
-        <div className="mx-auto flex max-w-6xl items-center gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-caption text-ink-3">{product.name}</p>
-            <p className="font-display text-lg font-semibold text-brand-green-deep">{formatUgx(price * qty)}</p>
-          </div>
-          {fulfilment === 'shopper' && <Button size="lg" variant="secondary" onClick={askShopper} aria-label="Ask a shopper"><Users size={18} /></Button>}
-          <Button size="lg" onClick={addToCart} disabled={!canBuy} className="ml-auto flex-1">
-            {added ? <><Check size={18} /> Added</> : <><ShoppingCart size={18} /> Add to cart</>}
-          </Button>
+      <ActionBar>
+        <div className="min-w-0">
+          <p className="truncate text-caption text-ink-3">{product.name}</p>
+          <p className="font-display text-lg font-semibold text-brand-green-deep">{formatUgx(price * qty)}</p>
         </div>
-      </div>
+        {fulfilment === 'shopper' && <Button size="lg" variant="secondary" onClick={askShopper} aria-label="Ask a shopper"><Users size={18} /></Button>}
+        <Button size="lg" onClick={addToCart} disabled={!canBuy} className="ml-auto flex-1">
+          {added ? <><Check size={18} /> Added</> : <><ShoppingCart size={18} /> Add to cart</>}
+        </Button>
+      </ActionBar>
 
       {lightbox !== null && product.images[lightbox] && (
         <ImageLightbox src={product.images[lightbox]} alt={product.name} caption={`${product.name} · photo ${lightbox + 1} of ${product.images.length}`} onClose={() => setLightbox(null)} />

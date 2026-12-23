@@ -77,7 +77,7 @@ export function AdminFeesPage() {
       </section>
 
       <Card padding="lg" hover={false} className="mt-6">
-        <h2 className="font-display text-h3 font-medium text-brand-green-deep">Add a fee rule</h2>
+        <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Add a fee rule</h2>
         <div className="mt-4 flex flex-col gap-4">
           <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} />
           <Select label="Type" value={feeType} onChange={(e) => setFeeType(e.target.value)}>

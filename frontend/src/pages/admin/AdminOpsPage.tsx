@@ -123,7 +123,7 @@ export function AdminOpsPage() {
 
       {tab === 'announce' && (
         <Card padding="lg" hover={false} className="max-w-3xl">
-          <h2 className="flex items-center gap-2 font-display text-h3 font-medium text-brand-green-deep">
+          <h2 className="flex items-center gap-2 font-display text-h3 font-semibold text-brand-green-deep">
             <Megaphone size={18} strokeWidth={1.75} className="text-brand-green" /> Send an announcement
           </h2>
           <p className="mt-1 text-small text-ink-2">
@@ -155,7 +155,7 @@ export function AdminOpsPage() {
       {tab === 'places' && (
         <div className="flex flex-col gap-5">
           <Card padding="lg" hover={false} className="max-w-3xl">
-            <h2 className="flex items-center gap-2 font-display text-h3 font-medium text-brand-green-deep">
+            <h2 className="flex items-center gap-2 font-display text-h3 font-semibold text-brand-green-deep">
               <MapPin size={18} strokeWidth={1.75} className="text-brand-green" /> Add a market or shop
             </h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">

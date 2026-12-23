@@ -79,7 +79,7 @@ export function SellerVerificationPanel() {
 
       {data.records.length > 0 && (
         <Card padding="lg">
-          <p className="text-label font-semibold uppercase text-ink-3">Submissions</p>
+          <p className="text-label font-semibold first-letter:uppercase text-ink-3">Submissions</p>
           <ul className="mt-2 divide-y divide-line">
             {data.records.map((r) => (
               <li key={r.id} className="flex items-start justify-between gap-3 py-2.5 text-sm"><span><span className="block text-ink">{r.business_name}{r.registration_number ? ` · ${r.registration_number}` : ''}</span><span className="block text-caption text-ink-3">{timeAgo(r.created_at)}{r.review_note ? ` · ${r.review_note}` : ''}</span></span><StatusBadge status={r.status} /></li>

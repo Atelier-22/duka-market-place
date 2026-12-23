@@ -19,8 +19,8 @@ export function NotFoundPage() {
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
-      <p className="text-label font-semibold uppercase tracking-wide text-brand-green">404</p>
-      <h1 className="mt-2 font-display text-display font-medium text-brand-green-deep">
+      <p className="text-label font-semibold first-letter:uppercase text-brand-green">404</p>
+      <h1 className="mt-2 font-display text-display font-semibold text-brand-green-deep">
         We looked, but this page isn&rsquo;t here.
       </h1>
       <p className="mt-4 max-w-xl text-body text-ink-2">

@@ -44,7 +44,7 @@ export function PublicFooter() {
           </div>
           {COLUMNS.map((col) => (
             <div key={col.title}>
-              <p className="text-label font-semibold uppercase text-white/45">{col.title}</p>
+              <p className="text-label font-semibold first-letter:uppercase text-white/45">{col.title}</p>
               <div className="mt-3 flex flex-col gap-2.5 text-sm text-white/75">
                 {col.links.map((l) => (
                   <Link key={l.to} to={l.to} className="transition-colors hover:text-white">{l.label}</Link>

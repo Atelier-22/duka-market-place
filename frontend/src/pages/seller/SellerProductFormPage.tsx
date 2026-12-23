@@ -19,6 +19,7 @@ import { BrandHit, DISCONTINUED_NOTE, KindHit, OptionHit, SearchGroup, SearchHit
 import { Search, RotateCcw } from 'lucide-react';
 import { CategoryOptions } from '../../components/market/CategoryOptions';
 import { formatUgx } from '../../market/format';
+import { ActionBar } from '../../components/ui/ActionBar';
 
 interface Version { value: string; priceUgx: string }
 interface Colour { name: string; hex: string }
@@ -448,10 +449,6 @@ export function SellerProductFormPage() {
     }
   }
 
-  if (loading) return <SkeletonRegion label="Loading product" className="pb-10"><SkeletonHeading /><div className="mt-6"><SkeletonRows count={5} /></div></SkeletonRegion>;
-
-  const basePrice = Number(form.salePriceUgx) || Number(form.priceUgx) || 0;
-  const typeLabel = versionType.trim() || 'Version';
   const [isPhone, setIsPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches);
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 639px)');
@@ -460,6 +457,11 @@ export function SellerProductFormPage() {
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, []);
+
+  if (loading) return <SkeletonRegion label="Loading product" className="pb-10"><SkeletonHeading /><div className="mt-6"><SkeletonRows count={5} /></div></SkeletonRegion>;
+
+  const basePrice = Number(form.salePriceUgx) || Number(form.priceUgx) || 0;
+  const typeLabel = versionType.trim() || 'Version';
   const hiddenIdentity = showIdentity ? [] : [
     !resolved.traits.brand && !form.brand.trim() ? 'brand' : null,
     !resolved.traits.model && !form.model.trim() ? 'model' : null,
@@ -492,7 +494,7 @@ export function SellerProductFormPage() {
       <form onSubmit={(e) => save(e, false)} noValidate className="grid gap-4 md:grid-cols-[1fr_300px]">
         <div className="flex flex-col gap-4">
           <Card padding="lg">
-            <h2 className="font-display text-h3 font-medium text-brand-green-deep">Basics</h2>
+            <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Basics</h2>
             <div className="mt-4 flex flex-col gap-4">
               <div className="relative">
                 <Input id="field-name" label="Product name" placeholder={namePlaceholder} value={form.name} onChange={(e) => { nameTyped.current = true; set('name', e.target.value); }} onFocus={() => { if (nameMatches.length) setNameOpen(true); }} onBlur={() => setTimeout(() => setNameOpen(false), 150)} onKeyDown={(e) => { if (e.key === 'Escape') setNameOpen(false); if (e.key === 'Enter' && nameOpen && nameMatches[0]?.products[0]) { e.preventDefault(); pickProduct(nameMatches[0].products[0]); } }} error={errors.name} maxLength={200} autoComplete="off" role="combobox" aria-expanded={nameOpen} aria-controls="product-name-matches" hint={picked && pickedStillApplies ? `Using Duka's record for the ${picked.displayName}.` : 'Pick a match and Duka fills in what it knows, or keep typing your own.'} trailing={<button type="button" onMouseDown={(e) => e.preventDefault()} onClick={searchNow} aria-label="Search Duka's catalogue" className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 hover:bg-surface-2 hover:text-brand-green"><Search size={18} /></button>} />
@@ -503,29 +505,29 @@ export function SellerProductFormPage() {
                   <div id="product-name-matches" role="listbox" aria-label="Matching products" data-testid="product-name-matches" className="absolute left-0 right-0 z-30 mt-1 max-h-80 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-raised">
                     {nameMatches.map((group) => (
                       <div key={group.category}>
-                        <p className="flex items-center justify-between px-3 pb-1 pt-2 text-caption font-semibold uppercase text-ink-3"><span>{group.label}{group.products.length ? ` · ${group.products.length}` : ''}</span>{group.products.length > 6 && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setExpandedGroups((g) => ({ ...g, [group.category]: !g[group.category] }))} className="normal-case text-brand-green">{expandedGroups[group.category] ? 'Show fewer' : `Show all ${group.products.length}`}</button>}</p>
+                        <p className="flex items-center justify-between px-3 pb-1 pt-2 text-caption font-semibold first-letter:uppercase text-ink-3"><span>{group.label}{group.products.length ? ` · ${group.products.length}` : ''}</span>{group.products.length > 6 && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setExpandedGroups((g) => ({ ...g, [group.category]: !g[group.category] }))} className="normal-case text-brand-green">{expandedGroups[group.category] ? 'Show fewer' : `Show all ${group.products.length}`}</button>}</p>
                         {(group.brands ?? []).map((hit) => (
                           <button key={`brand-${hit.category}`} type="button" role="option" aria-selected={false} onMouseDown={(e) => e.preventDefault()} onClick={() => pickBrand(hit)} className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-surface-2">
                             <span className="min-w-0"><span className="block truncate font-medium">Any {hit.brand} {group.label.toLowerCase()}</span><span className="block text-caption text-ink-3">{hit.kinds.length ? hit.kinds.join(' · ') : 'Sets the brand and category'}</span></span>
-                            <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase text-ink-3">Brand</span>
+                            <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold first-letter:uppercase text-ink-3">Brand</span>
                           </button>
                         ))}
                         {(group.options ?? []).slice(0, expandedGroups[group.category] ? 30 : 5).map((hit) => (
                           <button key={`option-${hit.attributeKey}-${hit.value}`} type="button" role="option" aria-selected={false} onMouseDown={(e) => e.preventDefault()} onClick={() => pickOption(hit)} className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-surface-2">
                             <span className="min-w-0"><span className="block truncate font-medium">{hit.value}{hit.group ? <span className="font-normal text-ink-3"> · {hit.group}</span> : null}</span><span className="block text-caption text-ink-3">{hit.kind} · sets the {hit.attributeName.toLowerCase()}{hit.groupKey ? ` and ${hit.groupKey}` : ''}</span></span>
-                            <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase text-ink-3">{hit.attributeName}</span>
+                            <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold first-letter:uppercase text-ink-3">{hit.attributeName}</span>
                           </button>
                         ))}
                         {(group.kinds ?? []).slice(0, expandedGroups[group.category] ? 40 : 4).map((hit) => (
                           <button key={`kind-${hit.id}`} type="button" role="option" aria-selected={form.subcategory === hit.name && form.category === hit.category} onMouseDown={(e) => e.preventDefault()} onClick={() => pickKind(hit)} className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-surface-2">
                             <span className="min-w-0"><span className="block truncate font-medium">{hit.name}</span><span className="block text-caption text-ink-3">{hit.versionType ? `Sizes as ${hit.versionType.toLowerCase()} · ` : ''}Any brand. Sets the category and kind.</span></span>
-                            <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase text-ink-3">Type</span>
+                            <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold first-letter:uppercase text-ink-3">Type</span>
                           </button>
                         ))}
                         {(expandedGroups[group.category] ? group.products : group.products.slice(0, 6)).map((hit) => (
                           <button key={hit.id} type="button" role="option" aria-selected={picked?.id === hit.id} onMouseDown={(e) => e.preventDefault()} onClick={() => pickProduct(hit)} className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-surface-2">
                             <span className="min-w-0"><span className="block truncate font-medium">{hit.displayName}</span><span className="block text-caption text-ink-3">{[hit.kind, hit.releasedOn ? hit.releasedOn.slice(0, 4) : null, hit.specCount ? `${hit.specCount} details` : null, hit.colourCount ? `${hit.colourCount} colours` : null].filter(Boolean).join(' · ')}</span></span>
-                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${hit.lifecycle === 'current' ? 'bg-brand-green-mist text-brand-green-deep' : hit.lifecycle === 'discontinued' ? 'bg-surface-2 text-ink-3' : 'bg-surface-2 text-ink-3'}`}>{hit.lifecycle === 'current' ? 'Current' : hit.lifecycle === 'discontinued' ? 'No longer made' : 'Seller-listed'}</span>
+                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold first-letter:uppercase ${hit.lifecycle === 'current' ? 'bg-brand-green-mist text-brand-green-deep' : hit.lifecycle === 'discontinued' ? 'bg-surface-2 text-ink-3' : 'bg-surface-2 text-ink-3'}`}>{hit.lifecycle === 'current' ? 'Current' : hit.lifecycle === 'discontinued' ? 'No longer made' : 'Seller-listed'}</span>
                           </button>
                         ))}
                       </div>
@@ -571,7 +573,7 @@ export function SellerProductFormPage() {
 
           {canonicalState !== 'idle' && (
             <Card padding="lg" data-testid="canonical-card">
-              <h2 className="flex items-center gap-2 font-display text-h3 font-medium text-brand-green-deep"><Sparkles size={18} /> {canonicalState === 'loading' ? 'Checking what Duka knows…' : canonical?.product ? `Duka knows the ${canonical.product.displayName}` : 'Duka does not know this product yet'}</h2>
+              <h2 className="flex items-center gap-2 font-display text-h3 font-semibold text-brand-green-deep"><Sparkles size={18} /> {canonicalState === 'loading' ? 'Checking what Duka knows…' : canonical?.product ? `Duka knows the ${canonical.product.displayName}` : 'Duka does not know this product yet'}</h2>
               {canonicalState === 'known' && canonical?.product && (canonical.product.releasedOn || officialOptions.length > 0 || (officialVariants?.colours.length ?? 0) > 0) && (
                 <p className="mt-1 text-small text-ink-2">
                   {[canonical.product.releasedOn ? `Released ${canonical.product.releasedOn.slice(0, 4)}` : null, officialOptions.length ? `${officialOptionLabel?.toLowerCase()}: ${officialOptions.join(', ')}` : null, officialVariants?.colours.length ? `${officialVariants.colours.length} official colours` : null].filter(Boolean).join(' · ')}
@@ -605,15 +607,15 @@ export function SellerProductFormPage() {
           )}
 
           <Card padding="lg" id="field-photos">
-            <h2 className="font-display text-h3 font-medium text-brand-green-deep">Photos</h2>
+            <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Photos</h2>
             <p className="mt-1 text-small text-ink-3">Up to 8. The first one is the cover. Buyers swipe through them.</p>
             <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
               {images.map((url, i) => (
                 <div key={url + i} className="relative aspect-square overflow-hidden rounded-xl bg-surface-2">
                   <img src={url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
-                  {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-brand-green px-2 py-0.5 text-[10px] font-semibold text-white">Cover</span>}
+                  {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-brand-green px-2 py-0.5 text-[11px] font-semibold text-white">Cover</span>}
                   <button type="button" onClick={() => setImages((im) => im.filter((_, j) => j !== i))} className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-ink/70 text-white" aria-label="Remove photo"><X size={14} /></button>
-                  {i > 0 && <button type="button" onClick={() => setImages((im) => [im[i], ...im.filter((_, j) => j !== i)])} className="absolute bottom-1.5 left-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-[10px] font-medium text-white">Make cover</button>}
+                  {i > 0 && <button type="button" onClick={() => setImages((im) => [im[i], ...im.filter((_, j) => j !== i)])} className="absolute bottom-1.5 left-1.5 rounded-full bg-ink/70 px-2 py-0.5 text-[11px] font-medium text-white">Make cover</button>}
                 </div>
               ))}
               {images.length < 8 && <ImageUpload folder="products" onChange={(url) => setImages((im) => [...im, url])} />}
@@ -621,7 +623,7 @@ export function SellerProductFormPage() {
           </Card>
 
           <Card padding="lg" id="field-versions">
-            <h2 className="font-display text-h3 font-medium text-brand-green-deep">Versions</h2>
+            <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Versions</h2>
             <p className="mt-1 text-small text-ink-3">{versionHint(entry.key)}</p>
             {resolved.versions.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -655,13 +657,13 @@ export function SellerProductFormPage() {
           )}
           {(resolved.traits.colours || showColours || colours.length > 0) && (
           <Card padding="lg" data-testid="colours-card">
-            <h2 className="flex items-center gap-2 font-display text-h3 font-medium text-brand-green-deep"><Palette size={18} /> Colours</h2>
+            <h2 className="flex items-center gap-2 font-display text-h3 font-semibold text-brand-green-deep"><Palette size={18} /> Colours</h2>
             <p className="mt-1 text-small text-ink-3">If it comes in colours, tap them. Buyers pick one and see how many of that colour you have. Skip this for things without a colour.</p>
             {resolved.colours.length > 0 && (
               <>
-                <p className="mt-3 text-caption font-semibold uppercase text-ink-3">{resolved.colourTitle}</p>
+                <p className="mt-3 text-caption font-semibold first-letter:uppercase text-ink-3">{resolved.colourTitle}</p>
                 <div className="mt-1.5 flex flex-wrap gap-2">{colourChips(resolved.colours)}</div>
-                <p className="mt-3 text-caption font-semibold uppercase text-ink-3">More colours</p>
+                <p className="mt-3 text-caption font-semibold first-letter:uppercase text-ink-3">More colours</p>
               </>
             )}
             <div className="mt-1.5 flex flex-wrap gap-2">{colourChips(resolved.palette)}</div>
@@ -689,7 +691,7 @@ export function SellerProductFormPage() {
 
           {hasOptions && (
             <Card padding="lg" id="field-options">
-              <h2 className="font-display text-h3 font-medium text-brand-green-deep">How many of each</h2>
+              <h2 className="font-display text-h3 font-semibold text-brand-green-deep">How many of each</h2>
               <p className="mt-1 text-small text-ink-3">{versions.length && colours.length ? 'Enter the stock for every version in every colour. A 0 shows as sold out.' : versions.length ? 'Enter the stock for each version.' : 'Enter the stock for each colour.'}</p>
               {isPhone && (
               <div className="mt-3 flex flex-col gap-3" data-testid="stock-stack">
@@ -716,7 +718,7 @@ export function SellerProductFormPage() {
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full min-w-[320px] text-sm">
                   <thead>
-                    <tr className="text-left text-label uppercase text-ink-3">
+                    <tr className="text-left text-label first-letter:uppercase text-ink-3">
                       <th className="py-2 pr-3 font-semibold">{versions.length ? typeLabel : ''}</th>
                       {colsFor.map((c) => {
                         const colour = colours.find((x) => x.name === c);
@@ -748,7 +750,7 @@ export function SellerProductFormPage() {
               )}
               {errors.options && <p className="mt-2 text-small text-brand-red">{errors.options}</p>}
               <div className="mt-3 rounded-xl bg-surface-2 p-3 text-sm">
-                <p className="text-caption font-semibold uppercase text-ink-3">Buyers will see</p>
+                <p className="text-caption font-semibold first-letter:uppercase text-ink-3">Buyers will see</p>
                 {versions.length > 0 && <p className="mt-1 text-ink">Choose {typeLabel.toLowerCase()}: {versions.filter((v) => v.value.trim()).map((v) => `${v.value} (${formatUgx(v.priceUgx.trim() ? Number(v.priceUgx) : basePrice)})`).join(' · ') || 'name the versions above'}</p>}
                 {colours.length > 0 && <p className="mt-1 text-ink">Then choose a colour: {colours.map((c) => c.name).join(' · ')}, each showing how many are left.</p>}
                 {totalStock === 0 && <p className="mt-1 text-caption text-brand-red">Everything is at 0 right now, so nothing can be bought until you enter stock.</p>}
@@ -758,7 +760,7 @@ export function SellerProductFormPage() {
 
           <Card padding="lg" id="field-details">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-h3 font-medium text-brand-green-deep">Details</h2>
+              <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Details</h2>
               <span className="flex items-center gap-2 text-caption text-ink-2" data-testid="listing-quality"><span className="h-1.5 w-24 overflow-hidden rounded-full bg-surface-2"><span className="block h-full rounded-full bg-brand-green transition-[width]" style={{ width: `${Math.round((qualityDone / Math.max(1, qualityTotal)) * 100)}%` }} /></span>{qualityDone}/{qualityTotal} complete</span>
             </div>
             <p className="mt-1 text-small text-ink-3">The facts buyers look for on {(subEntry?.name ?? entry.label).toLowerCase()}. Tap one to fill it in. Photos, a description and a price count too.</p>
@@ -812,14 +814,14 @@ export function SellerProductFormPage() {
 
         <div className="flex flex-col gap-4 md:sticky md:top-20 md:self-start">
           <Card padding="lg">
-            <h2 className="font-display text-h3 font-medium text-brand-green-deep">Price</h2>
+            <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Price</h2>
             <div className="mt-3 flex flex-col gap-3">
               <Input id="field-price" label="Price (UGX)" type="number" inputMode="numeric" min={100} value={form.priceUgx} onChange={(e) => set('priceUgx', e.target.value)} error={errors.priceUgx} hint={versions.length ? 'Used for any version without its own price.' : undefined} />
               <Input id="field-sale-price" label="Sale price (optional)" type="number" inputMode="numeric" min={100} value={form.salePriceUgx} onChange={(e) => set('salePriceUgx', e.target.value)} error={errors.salePriceUgx} hint={form.salePriceUgx && !errors.salePriceUgx && Number(form.priceUgx) > 0 ? `${Math.round(((Number(form.priceUgx) - Number(form.salePriceUgx)) / Number(form.priceUgx)) * 100)}% off, shows ${formatUgx(form.salePriceUgx)}` : undefined} />
             </div>
           </Card>
           <Card padding="lg">
-            <h2 className="font-display text-h3 font-medium text-brand-green-deep">Stock</h2>
+            <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Stock</h2>
             <div className="mt-3 flex flex-col gap-3">
               {hasOptions ? (
                 <p className="rounded-xl bg-surface-2 p-3 text-sm text-ink-2">Counted per version and colour above. Total: <span className="font-semibold text-ink">{totalStock}</span></p>
@@ -830,7 +832,7 @@ export function SellerProductFormPage() {
             </div>
           </Card>
           <Card padding="lg">
-            <h2 className="font-display text-h3 font-medium text-brand-green-deep">Delivery and visibility</h2>
+            <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Delivery and visibility</h2>
             <div className="mt-3 flex flex-col gap-3">
               <Textarea label="Delivery note (optional)" placeholder="Same-day in Kampala, 2 days upcountry" value={form.deliveryInfo} onChange={(e) => set('deliveryInfo', e.target.value)} rows={2} maxLength={500} />
               <label className="flex min-h-[44px] items-center gap-2.5 text-sm text-ink"><input type="checkbox" checked={form.isFeatured} onChange={(e) => set('isFeatured', e.target.checked)} className="h-4 w-4 rounded border-line-strong accent-brand-green" /> Feature on my storefront</label>
@@ -842,10 +844,10 @@ export function SellerProductFormPage() {
           </div>
         </div>
 
-        <div className="fixed inset-x-0 bottom-[var(--duka-nav-height,0px)] z-30 flex gap-2 border-t border-line bg-surface p-3 md:hidden" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
+        <ActionBar>
           <Button type="submit" variant="secondary" className="flex-1" disabled={saving}><Save size={16} /> {status === 'published' ? 'Save' : 'Draft'}</Button>
           {status !== 'published' && <Button type="button" className="flex-1" disabled={saving} onClick={(e) => save(e as unknown as FormEvent, true)}><Eye size={16} /> Publish</Button>}
-        </div>
+        </ActionBar>
       </form>
     </div>
   );

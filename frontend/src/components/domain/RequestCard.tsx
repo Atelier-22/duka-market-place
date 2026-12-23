@@ -26,8 +26,8 @@ export function RequestCard({ request, onClick }: RequestCardProps) {
     <Card onClick={onClick} hover={!!onClick} tone={offersIn ? 'warning' : 'default'}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-h3 font-medium text-brand-green-deep">{request.title}</h3>
-          <p className="mt-1 text-caption uppercase tracking-wide text-ink-3">
+          <h3 className="font-display text-h3 font-semibold text-brand-green-deep">{request.title}</h3>
+          <p className="mt-1 text-caption first-letter:uppercase text-ink-3">
             {SOURCING_LABEL[request.sourcing_type]}
           </p>
         </div>

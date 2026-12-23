@@ -33,8 +33,8 @@ export function BecomeShopperPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:py-16">
       <header className="max-w-2xl">
-        <p className="text-label font-semibold uppercase text-ink-3">For shoppers</p>
-        <h1 className="mt-2 font-display text-display font-medium text-brand-green-deep">
+        <p className="text-label font-semibold first-letter:uppercase text-ink-3">For shoppers</p>
+        <h1 className="mt-2 font-display text-display font-semibold text-brand-green-deep">
           Earn money as a local shopper
         </h1>
         <p className="mt-4 text-body text-ink-2">
@@ -52,7 +52,7 @@ export function BecomeShopperPage() {
       </header>
 
       <section className="mt-14">
-        <h2 className="font-display text-h2 font-medium text-brand-green-deep">What you get</h2>
+        <h2 className="font-display text-h2 font-semibold text-brand-green-deep">What you get</h2>
         <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {BENEFITS.map((b) => (
             <li key={b.title} className="min-w-0">
@@ -60,7 +60,7 @@ export function BecomeShopperPage() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-green-mist text-brand-green-deep">
                   <b.icon size={20} strokeWidth={1.75} aria-hidden="true" />
                 </span>
-                <h3 className="mt-4 font-display text-h3 font-medium text-brand-green-deep">{b.title}</h3>
+                <h3 className="mt-4 font-display text-h3 font-semibold text-brand-green-deep">{b.title}</h3>
                 <p className="mt-1.5 text-small text-ink-2">{b.body}</p>
               </Card>
             </li>
@@ -70,7 +70,7 @@ export function BecomeShopperPage() {
 
       <section className="mt-14 grid gap-4 lg:grid-cols-[3fr_2fr]">
         <Card padding="lg" className="min-w-0">
-          <h2 className="font-display text-h2 font-medium text-brand-green-deep">How shoppers get paid</h2>
+          <h2 className="font-display text-h2 font-semibold text-brand-green-deep">How shoppers get paid</h2>
           <p className="mt-3 text-body text-ink-2">
             Every order shows the exact item price, your shopping fee, and the delivery fee, all
             recorded before the customer approves the purchase. Once an order is completed, your
@@ -79,7 +79,7 @@ export function BecomeShopperPage() {
             earnings never depend on it.
           </p>
           <dl className="mt-5 rounded-xl border border-line bg-surface-2 p-4 text-small">
-            <p className="text-label font-semibold uppercase text-ink-3">Example order</p>
+            <p className="text-label font-semibold first-letter:uppercase text-ink-3">Example order</p>
             {EXAMPLE_ORDER.map((line) => (
               <div key={line.label} className="mt-2 flex items-baseline justify-between gap-4">
                 <dt className="text-ink-2">{line.label}</dt>
@@ -95,7 +95,7 @@ export function BecomeShopperPage() {
         </Card>
 
         <Card padding="lg" className="min-w-0">
-          <h2 className="font-display text-h2 font-medium text-brand-green-deep">What you need</h2>
+          <h2 className="font-display text-h2 font-semibold text-brand-green-deep">What you need</h2>
           <ul className="mt-4 flex flex-col gap-3">
             {REQUIREMENTS.map((r) => (
               <li key={r} className="flex gap-3 text-body text-ink-2">
@@ -115,7 +115,7 @@ export function BecomeShopperPage() {
       <section className="mt-14 border-t border-line pt-10">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h2 className="font-display text-h2 font-medium text-brand-green-deep">
+            <h2 className="font-display text-h2 font-semibold text-brand-green-deep">
               Start with the markets you already know
             </h2>
             <p className="mt-1 text-body text-ink-2">Sign up, verify your ID, and accept your first request.</p>

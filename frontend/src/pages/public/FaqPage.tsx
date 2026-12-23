@@ -43,8 +43,8 @@ export function FaqPage() {
 
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-16">
       <header className="max-w-2xl">
-        <p className="text-label font-semibold uppercase text-ink-3">Help</p>
-        <h1 className="mt-2 font-display text-display font-medium text-brand-green-deep">Help &amp; FAQ</h1>
+        <p className="text-label font-semibold first-letter:uppercase text-ink-3">Help</p>
+        <h1 className="mt-2 font-display text-display font-semibold text-brand-green-deep">Help &amp; FAQ</h1>
         <p className="mt-4 text-body text-ink-2">
           Answers to the questions we hear most often. If yours is not here, email us and a person
           will reply.
@@ -56,7 +56,7 @@ export function FaqPage() {
           const headingId = `faq-${slug(cat)}`;
           return (
             <section key={cat} aria-labelledby={headingId}>
-              <h2 id={headingId} className="mb-3 text-label font-semibold uppercase text-ink-3">{cat}</h2>
+              <h2 id={headingId} className="mb-3 text-label font-semibold first-letter:uppercase text-ink-3">{cat}</h2>
               <Card padding="none" className="overflow-hidden">
                 {FAQS.filter((f) => f.category === cat).map((faq) => {
                   const idx = FAQS.indexOf(faq);

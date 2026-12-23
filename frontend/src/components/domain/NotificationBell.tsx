@@ -4,9 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, BellOff, Check, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { BoneText, SkeletonRegion } from '../ui/Skeleton';
+import { useRefraction } from '../../lib/refraction';
 import { internalPath } from '../../utils/safePath';
 
 interface Notification {
@@ -45,6 +45,7 @@ export function NotificationBell() {
 
   const sheetRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRefraction<HTMLDivElement>(open && !isMobile);
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
@@ -130,7 +131,7 @@ export function NotificationBell() {
 
   const header = (
     <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
-      <p className="font-display text-h3 font-medium text-brand-green-deep">Notifications</p>
+      <p className="font-display text-h3 font-semibold text-brand-green-deep">Notifications</p>
       <span className="flex items-center gap-1">
         {unread > 0 && (
           <Button variant="tertiary" size="sm" onClick={handleReadAll}>
@@ -142,7 +143,7 @@ export function NotificationBell() {
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Close notifications"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
           >
             <X size={18} strokeWidth={2} />
           </button>
@@ -184,7 +185,7 @@ export function NotificationBell() {
                 <button
                   type="button"
                   onClick={() => handleClick(n)}
-                  className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-2 active:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-none"
+                  className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-ink/5 active:bg-ink/10 focus-visible:bg-ink/5 focus-visible:outline-none"
                 >
                   <span
                     aria-hidden
@@ -215,13 +216,13 @@ export function NotificationBell() {
         onClick={toggle}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
         aria-expanded={open}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-brand-green-deep transition-[background-color,border-color,transform] duration-150 ease-standard hover:border-line-strong hover:bg-surface-2 active:scale-95 focus-visible:outline-none focus-visible:shadow-focus"
+        className="relative flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-[background-color,color,transform] duration-150 ease-standard hover:bg-ink/5 hover:text-ink active:scale-95 focus-visible:outline-none focus-visible:shadow-focus"
       >
-        <Bell size={18} strokeWidth={1.75} />
+        <Bell size={20} strokeWidth={1.8} />
         {unread > 0 && (
           <span
             aria-hidden
-            className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-red px-1 text-[10px] font-bold leading-none text-white ring-2 ring-surface"
+            className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-red px-1 text-[11px] font-bold leading-none text-white"
           >
             {unread > 9 ? '9+' : unread}
           </span>
@@ -230,32 +231,29 @@ export function NotificationBell() {
 
       {open && isMobile && createPortal(
         <div className="fixed inset-0 z-[70] flex items-end" role="dialog" aria-modal="true" aria-label="Notifications">
-          <div className="absolute inset-0 animate-fade-in bg-brand-ink/45" onClick={() => setOpen(false)} aria-hidden />
+          <div className="absolute inset-0 animate-fade-in bg-[rgb(var(--overlay-bg)_/_0.3)]" onClick={() => setOpen(false)} aria-hidden />
           <div ref={sheetRef} className="relative w-full animate-sheet-up">
-            <Card
-              elevated
-              padding="none"
-              className="overflow-hidden rounded-b-none rounded-t-3xl"
+            <div
+              className="glass overflow-hidden rounded-t-[2rem]"
               style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
             >
               <span aria-hidden className="mx-auto mt-2.5 block h-1 w-10 rounded-full bg-line-strong" />
               {header}
               {list}
-            </Card>
+            </div>
           </div>
         </div>,
         document.body
       )}
 
       {open && !isMobile && (
-        <Card
-          elevated
-          padding="none"
-          className="absolute right-0 z-30 mt-2 w-80 origin-top-right animate-scale-in overflow-hidden"
+        <div
+          ref={popoverRef}
+          className="glass absolute right-0 z-30 mt-2 w-96 origin-top-right animate-glass-in overflow-hidden rounded-[1.75rem]"
         >
           {header}
           {list}
-        </Card>
+        </div>
       )}
     </div>
   );

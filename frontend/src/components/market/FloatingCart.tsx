@@ -2,15 +2,19 @@ import { Link, useLocation } from 'react-router-dom';
 import { ShoppingCart } from 'lucide-react';
 import { useCart } from '../../market/cart';
 import { formatUgx } from '../../market/format';
+import { useRefraction } from '../../lib/refraction';
 
 export function FloatingCart() {
   const { count, subtotal } = useCart();
   const { pathname } = useLocation();
-  if (count === 0 || pathname === '/cart' || pathname === '/checkout' || pathname.startsWith('/product/')) return null;
+  const hidden = count === 0 || pathname === '/cart' || pathname === '/checkout' || pathname.startsWith('/product/');
+  const ref = useRefraction<HTMLAnchorElement>(!hidden);
+  if (hidden) return null;
   return (
     <Link
+      ref={ref}
       to="/cart"
-      className="fixed bottom-5 right-4 z-30 flex items-center gap-2 rounded-full bg-brand-green-deep px-4 py-3 text-sm font-semibold text-white shadow-raised transition-transform active:scale-95"
+      className="glass glass-tinted fixed right-4 z-30 flex min-h-[50px] items-center gap-2 rounded-full px-5 py-3 text-[15px] font-semibold text-white transition-transform active:scale-95"
       style={{ bottom: 'calc(20px + env(safe-area-inset-bottom))' }}
       aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}
     >

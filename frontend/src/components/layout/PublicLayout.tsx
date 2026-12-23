@@ -6,7 +6,7 @@ import { PublicFooter } from './PublicFooter';
 export function PublicLayout() {
   const location = useLocation();
   return (
-    <div className="flex min-h-screen flex-col bg-page">
+    <div className="flex min-h-screen flex-col">
       <a href="#main" className="skip-link">Skip to content</a>
       <PublicNavbar />
       <main id="main" className="flex-1">

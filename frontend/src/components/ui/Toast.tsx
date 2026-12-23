@@ -46,15 +46,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={t.id}
               role="status"
-              className="surface pointer-events-auto flex w-full max-w-sm animate-fade-up items-start gap-3 rounded-xl px-4 py-3 text-sm font-medium text-ink shadow-raised"
+              className="glass pointer-events-auto flex w-full max-w-sm animate-glass-in items-center gap-3 rounded-3xl py-2 pl-4 pr-2 text-sm font-medium text-ink"
             >
-              <Icon size={18} strokeWidth={2} className={`mt-px shrink-0 ${color}`} aria-hidden />
+              <Icon size={18} strokeWidth={2} className={`shrink-0 ${color}`} aria-hidden />
               <span className="min-w-0 flex-1">{t.message}</span>
               <button
                 type="button"
                 onClick={() => dismiss(t.id)}
                 aria-label="Dismiss"
-                className="-mr-1 -mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-3 transition-transform hover:bg-ink/5 hover:text-ink active:scale-95"
               >
                 <X size={15} strokeWidth={2} />
               </button>

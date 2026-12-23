@@ -90,7 +90,7 @@ export function AdminAnalyticsPage() {
 
         <Card padding="lg" hover={false} className="mt-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-h3 font-medium text-brand-green-deep">Orders per day</h2>
+            <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Orders per day</h2>
             <span className="text-caption text-ink-3">last {days} days</span>
           </div>
           <div className="mt-5 flex h-40 items-end gap-[3px] overflow-x-auto">

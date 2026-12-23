@@ -256,17 +256,17 @@ export function DataQualityCard() {
   if (!data) return null;
   return (
     <Card padding="lg">
-      <h2 className="font-display text-h3 font-medium text-brand-green-deep">Product data quality</h2>
+      <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Product data quality</h2>
       {data.totals && (
         <p className="mt-2 text-sm text-ink-2">{data.totals.products} known products · {data.totals.verified} verified specs · {data.totals.pending} pending · {data.totals.conflicts} in conflict · {data.totals.pending_corrections} corrections waiting · {data.totals.auto_promoted} promoted by seller agreement. Research: {data.totals.research_done} done, {data.totals.research_skipped} skipped, {data.totals.research_failed} failed{data.researchConfigured ? '' : ' (web research is off: no TAVILY_API_KEY)'}.</p>
       )}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div>
-          <p className="text-caption font-semibold uppercase text-ink-3">Most corrected fields</p>
+          <p className="text-caption font-semibold first-letter:uppercase text-ink-3">Most corrected fields</p>
           {data.fields.length === 0 ? <p className="mt-1 text-sm text-ink-3">No corrections yet.</p> : <ul className="mt-1 flex flex-col gap-1 text-sm text-ink">{data.fields.map((f: any) => <li key={f.attribute_key}>{f.label} <span className="text-ink-3">· {f.corrections} corrections from {f.sellers} sellers, {f.approved} approved</span></li>)}</ul>}
         </div>
         <div>
-          <p className="text-caption font-semibold uppercase text-ink-3">Most corrected categories</p>
+          <p className="text-caption font-semibold first-letter:uppercase text-ink-3">Most corrected categories</p>
           {data.categories.length === 0 ? <p className="mt-1 text-sm text-ink-3">No corrections yet.</p> : <ul className="mt-1 flex flex-col gap-1 text-sm text-ink">{data.categories.map((c: any) => <li key={c.category}>{categoryLabel(c.category)} <span className="text-ink-3">· {c.corrections} corrections on {c.products} products</span></li>)}</ul>}
         </div>
       </div>

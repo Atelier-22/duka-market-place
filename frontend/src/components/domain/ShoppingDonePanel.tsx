@@ -16,7 +16,7 @@ interface ShoppingDonePanelProps {
 }
 
 const SECTION = 'mt-5 border-t border-line pt-4';
-const HEADING = 'flex items-center gap-2 font-display text-h3 font-medium text-brand-green-deep';
+const HEADING = 'flex items-center gap-2 font-display text-h3 font-semibold text-brand-green-deep';
 
 export function ShoppingDonePanel({
   orderId, shoppingDoneAt, deliveryStartedAt, deliveryDeferredTo,

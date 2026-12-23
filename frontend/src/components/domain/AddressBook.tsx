@@ -204,7 +204,7 @@ export function AddressBook() {
 
       {draft ? (
         <form onSubmit={save} className="mt-4 flex flex-col gap-3 rounded-xl border border-line p-4">
-          <h3 className="font-display text-h3 font-medium text-brand-green-deep">
+          <h3 className="font-display text-h3 font-semibold text-brand-green-deep">
             {draft.id ? 'Edit address' : 'New address'}
           </h3>
           <Input

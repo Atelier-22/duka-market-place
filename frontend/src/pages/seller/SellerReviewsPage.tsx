@@ -52,7 +52,7 @@ export function SellerReviewsPage() {
                 {r.bought && <p className="mt-0.5 text-caption text-ink-3">Bought: {r.bought}</p>}
                 {r.comment && <p className="mt-1.5 text-sm text-ink-2">{r.comment}</p>}
                 {r.reply ? (
-                  <div className="mt-2 rounded-xl bg-surface-2 p-3 text-sm"><p className="text-caption font-semibold uppercase text-ink-3">Your reply · {timeAgo(r.replied_at)}</p><p className="mt-0.5 text-ink-2">{r.reply}</p></div>
+                  <div className="mt-2 rounded-xl bg-surface-2 p-3 text-sm"><p className="text-caption font-semibold first-letter:uppercase text-ink-3">Your reply · {timeAgo(r.replied_at)}</p><p className="mt-0.5 text-ink-2">{r.reply}</p></div>
                 ) : replying === r.id ? (
                   <div className="mt-2"><Textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} maxLength={1000} placeholder="Thank them, or explain what happened." autoFocus /><div className="mt-2 flex gap-2"><Button size="sm" onClick={() => send(r.id)} disabled={reply.trim().length === 0}>Post reply</Button><Button size="sm" variant="tertiary" onClick={() => { setReplying(null); setReply(''); }}>Cancel</Button></div></div>
                 ) : (

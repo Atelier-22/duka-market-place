@@ -63,7 +63,7 @@ export function ShopperOrdersPage() {
 
   const section = (title: string, list: Order[]) => list.length > 0 && (
     <section>
-      <p className="mb-2 text-label font-semibold uppercase text-ink-3">{title}</p>
+      <p className="mb-2 text-label font-semibold first-letter:uppercase text-ink-3">{title}</p>
       <div className="flex flex-col gap-3">
         {list.map((o) => <JobRow key={o.id} order={o} onClick={() => navigate(`/shopper/orders/${o.id}`)} />)}
       </div>

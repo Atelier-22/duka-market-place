@@ -6,31 +6,23 @@ import { useConversations } from '../../hooks/useConversations';
 import { NavStyle, useNavStyle } from '../../hooks/useNavStyle';
 import { AccountToggle } from './AccountToggle';
 import { useSignOut } from '../../hooks/useSignOut';
+import { useRefraction } from '../../lib/refraction';
 import {
-  ACTIVE_RISE,
-  ACTIVE_SCALE,
-  INACTIVE_SCALE,
-  INDICATOR_SIZE,
-  INDICATOR_TOP,
+  INDICATOR_INSET,
   NAVIGATION_SPRING,
   NAV_BAR_HEIGHT,
   NAV_COLOR_DURATION,
   NAV_ICON_BOX,
   NAV_LABEL_GAP,
   NAV_LABEL_HEIGHT,
-  NAV_PAD_BOTTOM,
-  NAV_TINT_DURATION,
   springTransition,
 } from '../../config/motion';
-
-export type NavTint = 'fresh' | 'green' | 'deep' | 'yellow' | 'red' | 'ink';
 
 export interface NavItem {
   to: string;
   label: string;
   icon: LucideIcon;
   badge?: 'messages';
-  tint?: NavTint;
 }
 
 interface MobileNavProps {
@@ -38,15 +30,6 @@ interface MobileNavProps {
 }
 
 const TAB_COUNT = 5;
-
-const TINT_VAR: Record<NavTint, string> = {
-  fresh: 'var(--brand-green-fresh)',
-  green: 'var(--brand-green)',
-  deep: 'var(--brand-green-deep)',
-  yellow: 'var(--brand-yellow)',
-  red: 'var(--brand-red)',
-  ink: 'var(--brand-ink)',
-};
 
 function isActivePath(to: string, pathname: string): boolean {
   if (to.split('/').length <= 2) return pathname === to;
@@ -58,20 +41,13 @@ interface SlotProps {
   label: string;
   count: number;
   isActive: boolean;
-  ready: boolean;
-  spring: { easing: string; duration: number };
 }
 
-function Slot({ icon: Icon, label, count, isActive, ready, spring }: SlotProps) {
+function Slot({ icon: Icon, label, count, isActive }: SlotProps) {
   const iconStyle: CSSProperties = {
     width: NAV_ICON_BOX,
     height: NAV_ICON_BOX,
-    transform: isActive
-      ? `translate3d(0, ${-ACTIVE_RISE}px, 0) scale(${ACTIVE_SCALE})`
-      : `translate3d(0, 0, 0) scale(${INACTIVE_SCALE})`,
-    transition: ready
-      ? `transform ${spring.duration}ms ${spring.easing}, color ${NAV_COLOR_DURATION}ms ease`
-      : 'none',
+    transition: `color ${NAV_COLOR_DURATION}ms ease`,
   };
 
   return (
@@ -110,12 +86,12 @@ export function MobileNav({ items }: MobileNavProps) {
 
   const tabIndex = tabs.findIndex((i) => isActivePath(i.to, location.pathname));
   const activeIndex = tabIndex >= 0 ? tabIndex : overflowActive ? tabs.length : -1;
-  const activeItem = tabIndex >= 0 ? tabs[tabIndex] : null;
 
   const spring = springTransition(NAVIGATION_SPRING);
 
-  const barRef = useRef<HTMLDivElement>(null);
+  const barRef = useRefraction<HTMLDivElement>();
   const slotRefs = useRef<(HTMLElement | null)[]>([]);
+  const [slotWidth, setSlotWidth] = useState(0);
   const [centers, setCenters] = useState<number[]>([]);
   const [ready, setReady] = useState(false);
 
@@ -123,6 +99,7 @@ export function MobileNav({ items }: MobileNavProps) {
     const bar = barRef.current;
     if (!bar) return;
     const measure = () => {
+      setSlotWidth(slotRefs.current[0]?.offsetWidth ?? 0);
       const next = slotRefs.current
         .slice(0, slotCount)
         .map((el) => (el ? el.offsetLeft + el.offsetWidth / 2 : 0));
@@ -156,26 +133,21 @@ export function MobileNav({ items }: MobileNavProps) {
   }
 
   const hasTarget = activeIndex >= 0 && centers[activeIndex] !== undefined;
-  const indicatorX = hasTarget ? centers[activeIndex] - INDICATOR_SIZE / 2 : 0;
+  const indicatorX = hasTarget ? centers[activeIndex] - slotWidth / 2 : 0;
 
   const indicatorStyle: CSSProperties = {
-    width: INDICATOR_SIZE,
-    height: INDICATOR_SIZE,
-    top: INDICATOR_TOP,
+    width: slotWidth,
+    top: INDICATOR_INSET,
+    bottom: INDICATOR_INSET,
     transform: `translate3d(${indicatorX}px, 0, 0)`,
     opacity: hasTarget ? 1 : 0,
     transition: ready
-      ? `transform ${spring.duration}ms ${spring.easing}, opacity ${NAV_COLOR_DURATION}ms ease, box-shadow ${NAV_TINT_DURATION}ms ease`
+      ? `transform ${spring.duration}ms ${spring.easing}, opacity ${NAV_COLOR_DURATION}ms ease`
       : 'none',
   };
 
-  const barStyle = {
-    height: NAV_BAR_HEIGHT,
-    '--nav-tint': TINT_VAR[activeItem?.tint ?? 'fresh'],
-    transition: `background-color ${NAV_TINT_DURATION}ms ease, box-shadow ${NAV_TINT_DURATION}ms ease`,
-  } as CSSProperties;
-
-  const slotStyle: CSSProperties = { paddingBottom: NAV_PAD_BOTTOM, gap: NAV_LABEL_GAP };
+  const barStyle: CSSProperties = { height: NAV_BAR_HEIGHT, paddingInline: INDICATOR_INSET };
+  const slotStyle: CSSProperties = { gap: NAV_LABEL_GAP };
 
   return (
     <>
@@ -190,7 +162,7 @@ export function MobileNav({ items }: MobileNavProps) {
       >
         <div
           ref={barRef}
-          className={`duka-nav ${navStyle === 'dark' ? 'duka-nav--dark' : ''}`}
+          className={`glass duka-nav ${navStyle === 'dark' ? 'glass-dark duka-nav--dark' : ''}`}
           style={barStyle}
         >
           <span aria-hidden className="duka-nav__indicator" style={indicatorStyle} />
@@ -210,8 +182,6 @@ export function MobileNav({ items }: MobileNavProps) {
                   label={item.label}
                   count={badgeFor(item)}
                   isActive={isActive}
-                  ready={ready}
-                  spring={spring}
                 />
               )}
             </NavLink>
@@ -232,8 +202,6 @@ export function MobileNav({ items }: MobileNavProps) {
                 label="More"
                 count={0}
                 isActive={overflowActive}
-                ready={ready}
-                spring={spring}
               />
             </button>
           )}
@@ -242,7 +210,7 @@ export function MobileNav({ items }: MobileNavProps) {
 
       {menuOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end bg-brand-ink/40 lg:hidden"
+          className="fixed inset-0 z-50 flex items-end bg-[rgb(var(--overlay-bg)_/_0.3)] p-3 lg:hidden"
           onClick={() => setMenuOpen(false)}
           role="dialog"
           aria-modal="true"
@@ -250,9 +218,10 @@ export function MobileNav({ items }: MobileNavProps) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="surface max-h-[85vh] w-full animate-fade-up overflow-y-auto rounded-t-2xl p-5"
-            style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
+            className="glass w-full animate-sheet-up overflow-hidden rounded-[2rem]"
+            style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
           >
+            <div className="max-h-[80dvh] overflow-y-auto overscroll-contain p-5">
             <div className="mb-4 flex items-center justify-between">
               <div className="min-w-0">
                 <p className="truncate font-medium text-ink">{user?.fullName}</p>
@@ -261,7 +230,7 @@ export function MobileNav({ items }: MobileNavProps) {
               <button
                 onClick={() => setMenuOpen(false)}
                 aria-label="Close menu"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-3 transition-transform hover:bg-brand-green-mist active:scale-95"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink/5 text-ink-3 transition-transform hover:bg-ink/10 active:scale-95"
               >
                 <X size={18} strokeWidth={2} />
               </button>
@@ -277,17 +246,17 @@ export function MobileNav({ items }: MobileNavProps) {
                     to={item.to}
                     className={({ isActive }) =>
                       [
-                        'flex items-center gap-2.5 rounded-xl px-3 py-3 text-sm font-medium transition-[background-color,transform] active:scale-[0.97]',
+                        'flex items-center gap-2.5 rounded-2xl px-3 py-3 text-sm font-medium transition-[background-color,transform] active:scale-[0.97]',
                         isActive
                           ? 'bg-brand-green text-white'
-                          : 'bg-surface-2 text-ink-2',
+                          : 'bg-ink/5 text-ink-2',
                       ].join(' ')
                     }
                   >
                     <Icon size={18} strokeWidth={1.75} className="shrink-0" />
                     <span className="truncate">{item.label}</span>
                     {count > 0 && (
-                      <span className="ml-auto flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-red px-1 text-[10px] font-bold text-white">
+                      <span className="ml-auto flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-red px-1 text-[11px] font-bold text-white">
                         {count > 9 ? '9+' : count}
                       </span>
                     )}
@@ -305,6 +274,7 @@ export function MobileNav({ items }: MobileNavProps) {
             >
               <LogOut size={18} strokeWidth={1.9} /> Log out
             </button>
+            </div>
           </div>
         </div>
       )}

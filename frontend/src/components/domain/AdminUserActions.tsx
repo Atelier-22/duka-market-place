@@ -74,7 +74,7 @@ export function AdminUserActions({ userId, name, role, isActive, onChanged }: Ad
 
   return (
     <Card padding="lg" hover={false} tone="danger">
-      <h2 className="font-display text-h3 font-medium text-brand-green-deep">Admin actions</h2>
+      <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Admin actions</h2>
       <p className="mt-1 text-small text-ink-2">
         Every one of these is recorded against your name in the audit log.
       </p>
@@ -109,7 +109,7 @@ export function AdminUserActions({ userId, name, role, isActive, onChanged }: Ad
 
       {temporary && (
         <div className="mt-5 rounded-xl border border-line bg-surface-2 p-4">
-          <p className="text-label font-semibold uppercase text-ink-3">
+          <p className="text-label font-semibold first-letter:uppercase text-ink-3">
             Temporary password — shown once
           </p>
           <p className="mt-1.5 select-all font-mono text-h3 font-semibold text-brand-green-deep">{temporary}</p>

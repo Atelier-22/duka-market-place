@@ -5,11 +5,11 @@ import { AppShell } from './AppShell';
 import { NavItem } from './MobileNav';
 
 const ITEMS: NavItem[] = [
-  { to: '/seller', label: 'Home', icon: Home, tint: 'fresh' },
-  { to: '/seller/products', label: 'Products', icon: Package, tint: 'green' },
-  { to: '/seller/orders', label: 'Orders', icon: Boxes, tint: 'yellow' },
-  { to: '/seller/inventory', label: 'Stock', icon: PackagePlus, tint: 'deep' },
-  { to: '/seller/analytics', label: 'Analytics', icon: ChartLine, tint: 'ink' },
+  { to: '/seller', label: 'Home', icon: Home },
+  { to: '/seller/products', label: 'Products', icon: Package },
+  { to: '/seller/orders', label: 'Orders', icon: Boxes },
+  { to: '/seller/inventory', label: 'Stock', icon: PackagePlus },
+  { to: '/seller/analytics', label: 'Analytics', icon: ChartLine },
   { to: '/seller/customers', label: 'Customers', icon: Users },
   { to: '/seller/store', label: 'Store', icon: Store },
   { to: '/seller/reviews', label: 'Reviews', icon: Star },

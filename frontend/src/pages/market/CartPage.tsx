@@ -8,6 +8,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { useCart } from '../../market/cart';
 import { formatUgx } from '../../market/format';
+import { ActionBar } from '../../components/ui/ActionBar';
 
 export function CartPage() {
   usePageMeta({ title: 'Your cart', noindex: true });
@@ -67,7 +68,7 @@ export function CartPage() {
 
           <div className="md:sticky md:top-20 md:self-start">
             <Card padding="lg">
-              <h2 className="font-display text-h3 font-medium text-brand-green-deep">Summary</h2>
+              <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Summary</h2>
               <dl className="mt-3 flex flex-col gap-2 text-sm">
                 <div className="flex justify-between"><dt className="text-ink-2">Items</dt><dd className="text-ink">{formatUgx(cart.subtotal)}</dd></div>
                 <div className="flex justify-between"><dt className="text-ink-2">Delivery</dt><dd className="text-ink-3">{cart.byStore.every((g) => g.fulfilment !== 'delivery') ? 'None, you collect' : 'Set by each store at checkout'}</dd></div>
@@ -80,12 +81,10 @@ export function CartPage() {
       )}
 
       {cart.lines.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(var(--duka-nav-height,0px))] z-30 border-t border-line bg-surface p-3 md:hidden" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
-          <div className="flex items-center gap-3">
-            <div><p className="text-caption text-ink-3">Items</p><p className="font-display text-lg font-semibold text-brand-green-deep">{formatUgx(cart.subtotal)}</p></div>
-            <Button size="lg" className="ml-auto flex-1" onClick={checkout}>Check out <ArrowRight size={16} /></Button>
-          </div>
-        </div>
+        <ActionBar>
+          <div><p className="text-caption text-ink-3">Items</p><p className="font-display text-lg font-semibold text-brand-green-deep">{formatUgx(cart.subtotal)}</p></div>
+          <Button size="lg" className="ml-auto flex-1" onClick={checkout}>Check out <ArrowRight size={16} /></Button>
+        </ActionBar>
       )}
     </div>
   );

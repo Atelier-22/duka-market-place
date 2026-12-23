@@ -127,7 +127,7 @@ export function RequestDetailsPage() {
       )}
 
       <Card padding="lg" hover={false}>
-        <p className="text-label font-semibold uppercase text-ink-3">
+        <p className="text-label font-semibold first-letter:uppercase text-ink-3">
           Posted {new Date(request.created_at).toLocaleDateString('en-UG', { day: 'numeric', month: 'long' })}
         </p>
         {request.description && <p className="mt-3 text-body text-ink-2">{request.description}</p>}
@@ -143,7 +143,7 @@ export function RequestDetailsPage() {
         </div>
         {items.length > 0 && (
           <div className="mt-4 border-t border-line pt-4">
-            <p className="text-label font-semibold uppercase text-ink-3">Items</p>
+            <p className="text-label font-semibold first-letter:uppercase text-ink-3">Items</p>
             <ul className="mt-2 flex flex-col gap-1 text-sm text-ink-2">
               {items.map((it) => <li key={it.id}>• {it.quantity}× {it.name}</li>)}
             </ul>
@@ -164,7 +164,7 @@ export function RequestDetailsPage() {
 
       {!assigned && !cancelled && (
         <div className="mt-8">
-          <h2 className="mb-3 font-display text-h3 font-medium text-brand-green-deep">
+          <h2 className="mb-3 font-display text-h3 font-semibold text-brand-green-deep">
             Shopper offers {offers.length > 0 && `(${offers.length})`}
           </h2>
           {offers.length === 0 ? (

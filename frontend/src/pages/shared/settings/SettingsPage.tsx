@@ -317,7 +317,7 @@ export function SettingsPage() {
                 const Icon = g.icon;
                 return isMobile ? (
                   <Card key={g.id} padding="none">
-                    <p className="flex items-center gap-2 px-4 pb-1 pt-3 text-label font-semibold uppercase text-ink-3">
+                    <p className="flex items-center gap-2 px-4 pb-1 pt-3 text-label font-semibold first-letter:uppercase text-ink-3">
                       <Icon size={14} strokeWidth={2} /> {groupLabel(g, role)}
                     </p>
                     <div className="flex flex-col">
@@ -328,7 +328,7 @@ export function SettingsPage() {
                   </Card>
                 ) : (
                   <div key={g.id} className="mb-4">
-                    <p className="flex items-center gap-2 px-3 pb-1 text-label font-semibold uppercase text-ink-3">
+                    <p className="flex items-center gap-2 px-3 pb-1 text-label font-semibold first-letter:uppercase text-ink-3">
                       <Icon size={13} strokeWidth={2} /> {groupLabel(g, role)}
                     </p>
                     <nav className="flex flex-col gap-0.5">

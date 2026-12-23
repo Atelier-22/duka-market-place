@@ -1,12 +1,12 @@
 # Duka design system
 
-Duka's interface is **simple because it is precisely designed**: solid surfaces, hairline borders, one quiet shadow, generous whitespace, a strong type scale, and small purposeful motion. No glassmorphism, no blur, no translucent panels, no decorative gradients.
+Duka's interface is **simple because it is precisely designed**: solid content, Liquid Glass controls floating above it, hairline separators, one quiet shadow, generous whitespace, a strong type scale, and small purposeful motion.
 
 Everything below lives in code: tokens in `frontend/src/index.css` and `frontend/tailwind.config.js`, motion in `frontend/src/config/motion.ts`, primitives in `frontend/src/components/ui/`.
 
 ## Principles
 
-1. **Solid, not glassy.** Every surface is opaque. Never use `backdrop-filter`, `bg-white/60`-style translucency for panels, or gradient backgrounds. (`surface-deep` and the auth stage are the only strong colour fields.)
+1. **Glass on controls, never on content.** Bars, the tab bar, the sidebar, menus, sheets, toasts and `ActionBar` use `.glass` from `frontend/src/styles/glass.css`. Cards, forms, tables and chat stay opaque. Never write `backdrop-filter` by hand: `.glass` carries the solid fallbacks for Reduce Transparency, Increase Contrast, forced colours and browsers without blur. `useRefraction` adds the edge bend in Chromium only; Safari and Firefox keep the blur and rim.
 2. **Tokens, never hex.** Colours go through the CSS variables so the 16 accents and dark mode keep working. `text-brand-green`, not `#137A4C`.
 3. **One container.** `Card` is the container. Do not nest cards in cards; use `surface-2` wells or borders inside a card instead.
 4. **Hierarchy through type and space**, not through borders and shadows. Prefer whitespace over dividers.
@@ -34,7 +34,7 @@ Accents (`[data-accent]`) only remap the `brand-green*` triplets and `--app-bg`;
 
 ## Typography
 
-Fraunces for display and headings (`font-display`), Inter for everything else.
+The system font (San Francisco on Apple devices, Inter elsewhere) for everything. Fraunces is only for the Duka wordmark (`font-brand`).
 
 | Class | Size / leading | Use |
 |---|---|---|

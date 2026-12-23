@@ -65,7 +65,7 @@ export function AdminCustomerDetailPage() {
         </div>
         {addresses.length > 0 && (
           <div className="mt-5 border-t border-line pt-4">
-            <p className="text-label font-semibold uppercase text-ink-3">Addresses</p>
+            <p className="text-label font-semibold first-letter:uppercase text-ink-3">Addresses</p>
             <ul className="mt-2 flex flex-col gap-1">
               {addresses.map((a: any) => (
                 <li key={a.id} className="text-sm text-ink-2">
@@ -90,7 +90,7 @@ export function AdminCustomerDetailPage() {
                   <span className="block truncate text-sm font-medium text-ink">{d.reason}</span>
                   <span className="block text-caption text-ink-3">Order #{d.order_id.slice(0, 8)} · {formatDate(d.created_at)}</span>
                 </span>
-                <span className="shrink-0 text-label font-semibold uppercase text-brand-red">{d.status.replace(/_/g, ' ')}</span>
+                <span className="shrink-0 text-label font-semibold first-letter:uppercase text-brand-red">{d.status.replace(/_/g, ' ')}</span>
               </Link>
             ))}
           </div>

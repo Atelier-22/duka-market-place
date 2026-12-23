@@ -35,7 +35,7 @@ export function Modal({ open, onClose, title, description, children, maxWidth = 
 
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4">
-      <div className="absolute inset-0 animate-fade-in bg-brand-ink/45" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 animate-fade-in bg-[rgb(var(--overlay-bg)_/_0.3)]" onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
         tabIndex={-1}
@@ -43,8 +43,8 @@ export function Modal({ open, onClose, title, description, children, maxWidth = 
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         className={[
-          'surface relative flex w-full flex-col overflow-hidden rounded-t-3xl shadow-modal outline-none',
-          'max-h-[92dvh] animate-sheet-up sm:max-h-[86vh] sm:animate-scale-in sm:rounded-2xl',
+          'glass flex w-full flex-col overflow-hidden rounded-t-[2rem] outline-none',
+          'max-h-[92dvh] animate-sheet-up sm:max-h-[86vh] sm:animate-glass-in sm:rounded-[2rem]',
           maxWidth,
         ].join(' ')}
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
@@ -53,7 +53,7 @@ export function Modal({ open, onClose, title, description, children, maxWidth = 
         <div className="flex items-start justify-between gap-4 px-5 pt-4 sm:px-6 sm:pt-5">
           <div className="min-w-0">
             {title && (
-              <h3 id={titleId} className="font-display text-h3 font-medium text-brand-green-deep">
+              <h3 id={titleId} className="font-display text-h3 font-semibold text-brand-green-deep">
                 {title}
               </h3>
             )}
@@ -63,7 +63,7 @@ export function Modal({ open, onClose, title, description, children, maxWidth = 
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="-mr-2 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
+            className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink/5 text-ink-3 transition-[background-color,color,transform] hover:bg-ink/10 hover:text-ink active:scale-95 focus-visible:outline-none focus-visible:shadow-focus"
           >
             <X size={18} strokeWidth={2} />
           </button>

@@ -117,7 +117,7 @@ export function AdminOrderDetailPage() {
       <Panel title="Parties">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <p className="text-label font-semibold uppercase text-ink-3">Customer</p>
+            <p className="text-label font-semibold first-letter:uppercase text-ink-3">Customer</p>
             {order.customer_id ? (
               <Link to={`/admin/customers/${order.customer_id}`} className="mt-1 block text-body font-medium text-brand-green-deep hover:underline">
                 {order.customer_name}
@@ -126,7 +126,7 @@ export function AdminOrderDetailPage() {
             <p className="text-caption text-ink-3">{order.customer_phone}</p>
           </div>
           <div>
-            <p className="text-label font-semibold uppercase text-ink-3">Shopper</p>
+            <p className="text-label font-semibold first-letter:uppercase text-ink-3">Shopper</p>
             {order.shopper_id ? (
               <Link to={`/admin/shoppers/${order.shopper_id}`} className="mt-1 block text-body font-medium text-brand-green-deep hover:underline">
                 {order.shopper_name}
@@ -281,7 +281,7 @@ export function AdminOrderDetailPage() {
               <div key={d.id} className="rounded-xl border border-brand-red/25 bg-danger-soft/30 px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-medium text-ink">{d.reason}</p>
-                  <span className="text-label font-semibold uppercase text-brand-red">{d.status.replace(/_/g, ' ')}</span>
+                  <span className="text-label font-semibold first-letter:uppercase text-brand-red">{d.status.replace(/_/g, ' ')}</span>
                 </div>
                 <p className="mt-1 whitespace-pre-line text-caption text-ink-2">{d.description}</p>
                 <p className="mt-1 text-caption text-ink-3">{formatDate(d.created_at)}</p>

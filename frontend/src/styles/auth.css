@@ -24,7 +24,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   border-radius: 999px;
   background: rgb(var(--brand-green-deep) / 0.92);
@@ -89,7 +89,7 @@
   transition: opacity var(--content-out) var(--content-ease), transform var(--content-out) var(--content-ease);
 }
 .auth__welcome-title {
-  font-family: 'Fraunces', serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
   font-size: clamp(1.8rem, 1.1rem + 1.9vw, 2.6rem);
   font-weight: 600;
   line-height: 1.05;
@@ -113,10 +113,8 @@
   border: 1.5px solid rgb(255 255 255 / 0.55);
   border-radius: 999px;
   color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: 15px;
+  font-weight: 600;
   transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
 }
 .auth__ghost:hover {
@@ -186,7 +184,7 @@
 
 .auth__title {
   margin-top: 10px;
-  font-family: 'Fraunces', serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
   font-size: clamp(1.55rem, 1.2rem + 1.1vw, 2rem);
   font-weight: 600;
   line-height: 1.12;
@@ -232,9 +230,6 @@
 }
 .auth__submit {
   border-radius: 999px;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  font-size: 13px;
 }
 
 .auth__meta {

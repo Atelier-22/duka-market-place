@@ -21,7 +21,7 @@ const COMPOSER_MAX_PX = 160;
 
 const ICON_BASE =
   'flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[background-color,border-color,color,transform,opacity] duration-150 ease-standard active:scale-[0.96] focus-visible:outline-none focus-visible:shadow-focus disabled:pointer-events-none disabled:opacity-50';
-const ICON_PRIMARY = `${ICON_BASE} bg-brand-green text-white shadow-card hover:bg-brand-green-deep`;
+const ICON_PRIMARY = `${ICON_BASE} bg-brand-green text-white shadow-card hover:brightness-90`;
 const ICON_SECONDARY = `${ICON_BASE} border border-line bg-surface text-brand-green-deep hover:border-line-strong hover:bg-surface-2`;
 const ICON_TERTIARY = `${ICON_BASE} text-ink-2 hover:bg-surface-2 hover:text-brand-green-deep`;
 const ICON_DANGER = `${ICON_BASE} border border-brand-red/30 bg-surface text-brand-red hover:bg-danger-soft`;

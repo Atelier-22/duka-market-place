@@ -13,6 +13,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../components/ui/Toast';
 import { useCart } from '../../market/cart';
 import { formatUgx } from '../../market/format';
+import { ActionBar } from '../../components/ui/ActionBar';
 
 interface Address { id: string; label: string; line1: string; city: string; landmark: string | null; is_default: boolean }
 
@@ -87,7 +88,7 @@ export function CheckoutPage() {
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
         <div className="text-center">
           <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-green-mist text-brand-green"><CheckCircle2 size={34} strokeWidth={1.8} /></span>
-          <h1 className="mt-4 font-display text-h1 font-medium text-brand-green-deep">Order placed</h1>
+          <h1 className="mt-4 font-display text-h1 font-semibold text-brand-green-deep">Order placed</h1>
           <p className="mt-2 text-body text-ink-2">{placed.length === 1 ? 'The store will confirm shortly.' : `${placed.length} stores will each confirm separately.`}</p>
         </div>
         <div className="mt-6 flex flex-col gap-3">
@@ -127,7 +128,7 @@ export function CheckoutPage() {
         <div className="flex flex-col gap-4">
           {needsAddress ? (
             <Card padding="lg">
-              <h2 className="flex items-center gap-2 font-display text-h3 font-medium text-brand-green-deep"><MapPin size={18} /> Deliver to</h2>
+              <h2 className="flex items-center gap-2 font-display text-h3 font-semibold text-brand-green-deep"><MapPin size={18} /> Deliver to</h2>
               {addresses === null ? (
                 <p className="mt-2 text-sm text-ink-3">Loading your addresses…</p>
               ) : (
@@ -155,13 +156,13 @@ export function CheckoutPage() {
             </Card>
           ) : (
             <Card padding="lg">
-              <h2 className="flex items-center gap-2 font-display text-h3 font-medium text-brand-green-deep"><StoreIcon size={18} /> Collect in person</h2>
+              <h2 className="flex items-center gap-2 font-display text-h3 font-semibold text-brand-green-deep"><StoreIcon size={18} /> Collect in person</h2>
               <p className="mt-2 text-sm text-ink-2">Nothing in this order is delivered. You collect from each store and pay there.</p>
             </Card>
           )}
 
           <Card padding="lg">
-            <h2 className="font-display text-h3 font-medium text-brand-green-deep">Items</h2>
+            <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Items</h2>
             {cart.byStore.map((g) => (
               <div key={g.storeId} className="mt-3 border-t border-line pt-3 first:mt-2">
                 <div className="flex items-center justify-between gap-3 text-sm">
@@ -184,7 +185,7 @@ export function CheckoutPage() {
 
         <div className="md:sticky md:top-20 md:self-start">
           <Card padding="lg">
-            <h2 className="font-display text-h3 font-medium text-brand-green-deep">{needsAddress ? 'To pay on delivery' : 'To pay at the store'}</h2>
+            <h2 className="font-display text-h3 font-semibold text-brand-green-deep">{needsAddress ? 'To pay on delivery' : 'To pay at the store'}</h2>
             <dl className="mt-3 flex flex-col gap-2 text-sm">
               <div className="flex justify-between"><dt className="text-ink-2">Items</dt><dd>{formatUgx(cart.subtotal)}</dd></div>
               <div className="flex justify-between"><dt className="text-ink-2">Delivery</dt><dd>{deliveryTotal ? formatUgx(deliveryTotal) : 'None'}</dd></div>
@@ -196,12 +197,10 @@ export function CheckoutPage() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[var(--duka-nav-height,0px)] z-30 border-t border-line bg-surface p-3 md:hidden" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom))' }}>
-        <div className="flex items-center gap-3">
-          <div><p className="text-caption text-ink-3">{needsAddress ? 'Pay on delivery' : 'Pay at the store'}</p><p className="font-display text-lg font-semibold text-brand-green-deep">{formatUgx(total)}</p></div>
-          <Button size="lg" className="ml-auto flex-1" onClick={placeOrder} disabled={!canPlace}>{placing ? 'Placing…' : 'Place order'}</Button>
-        </div>
-      </div>
+      <ActionBar>
+        <div><p className="text-caption text-ink-3">{needsAddress ? 'Pay on delivery' : 'Pay at the store'}</p><p className="font-display text-lg font-semibold text-brand-green-deep">{formatUgx(total)}</p></div>
+        <Button size="lg" className="ml-auto flex-1" onClick={placeOrder} disabled={!canPlace}>{placing ? 'Placing…' : 'Place order'}</Button>
+      </ActionBar>
     </div>
   );
 }

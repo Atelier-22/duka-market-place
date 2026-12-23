@@ -1,6 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {
@@ -55,8 +56,9 @@ export default {
         },
       },
       fontFamily: {
-        display: ['"Fraunces"', 'serif'],
-        sans: ['"Inter"', 'system-ui', 'sans-serif'],
+        brand: ['"Fraunces"', 'serif'],
+        display: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'system-ui', 'sans-serif'],
+        sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Inter"', 'system-ui', 'sans-serif'],
       },
       fontSize: {
         display: ['2.25rem', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
@@ -66,7 +68,7 @@ export default {
         body: ['0.9375rem', { lineHeight: '1.5' }],
         small: ['0.8125rem', { lineHeight: '1.45' }],
         caption: ['0.75rem', { lineHeight: '1.4' }],
-        label: ['0.6875rem', { lineHeight: '1.2', letterSpacing: '0.08em' }],
+        label: ['0.8125rem', { lineHeight: '1.3' }],
       },
       borderRadius: {
         sm: '6px',
@@ -74,11 +76,14 @@ export default {
         md: '10px',
         lg: '12px',
         xl: '14px',
-        '2xl': '16px',
-        '3xl': '20px',
+        '2xl': '20px',
+        '3xl': '28px',
         // Legacy names kept so old call sites land on the new scale.
         xl2: '16px',
         xl3: '20px',
+      },
+      borderWidth: {
+        DEFAULT: '0.5px',
       },
       boxShadow: {
         card: '0 1px 2px rgb(var(--shadow-ink) / 0.04), 0 1px 3px rgb(var(--shadow-ink) / 0.05)',
@@ -107,6 +112,10 @@ export default {
           '0%': { opacity: '0', transform: 'scale(0.96)' },
           '100%': { opacity: '1', transform: 'scale(1)' },
         },
+        'glass-in': {
+          '0%': { transform: 'translateY(6px) scale(0.94)' },
+          '100%': { transform: 'translateY(0) scale(1)' },
+        },
         'sheet-up': {
           '0%': { transform: 'translateY(100%)' },
           '100%': { transform: 'translateY(0)' },
@@ -124,6 +133,7 @@ export default {
         'fade-up': 'fade-up 0.32s cubic-bezier(0.16, 1, 0.3, 1) both',
         'fade-in': 'fade-in 0.2s ease-out both',
         'scale-in': 'scale-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'glass-in': 'glass-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards',
         'sheet-up': 'sheet-up 0.32s cubic-bezier(0.16, 1, 0.3, 1) both',
         shimmer: 'shimmer 1.8s linear infinite',
         float: 'float 6s ease-in-out infinite',

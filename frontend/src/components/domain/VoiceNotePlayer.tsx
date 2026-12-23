@@ -77,7 +77,7 @@ export function VoiceNotePlayer({ src, durationMs, tone }: VoiceNotePlayerProps)
   const own = tone === 'own';
   const buttonClass = own
     ? 'bg-white/25 text-white hover:bg-white/35'
-    : 'bg-brand-green text-white hover:bg-brand-green-deep';
+    : 'bg-brand-green text-white hover:brightness-90';
   const playedBar = own ? 'bg-white' : 'bg-brand-green';
   const unplayedBar = own ? 'bg-white/35' : 'bg-line-strong';
   const metaText = own ? 'text-white/70' : 'text-ink-3';

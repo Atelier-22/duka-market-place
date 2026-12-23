@@ -36,9 +36,9 @@ export function AppShell({ items, roleLabel, maxWidth = 'max-w-6xl' }: AppShellP
   const pageKey = segments.slice(0, depth).join('/');
 
   return (
-    <div className="min-h-screen bg-page" style={{ ['--duka-topbar' as string]: `${Math.round(barHeight)}px` }}>
+    <div className="min-h-screen" style={{ ['--duka-topbar' as string]: `${Math.round(barHeight)}px` }}>
       <a href="#main" className="skip-link">Skip to content</a>
-      <div ref={barRef}>
+      <div ref={barRef} className="sticky top-0 z-40">
         <AppTopBar roleLabel={roleLabel} />
       </div>
       <MobileNav items={items} />

@@ -39,7 +39,7 @@ export function BarChart({ points, height = 140, format = (v) => String(v), aria
       </div>
       <div className="mt-1 flex gap-[3px]">
         {points.map((p, i) => (
-          <span key={`${p.label}-l-${i}`} className="flex-1 truncate text-center text-[10px] text-ink-3">
+          <span key={`${p.label}-l-${i}`} className="flex-1 truncate text-center text-[11px] text-ink-3">
             {i % step === 0 ? p.label : ''}
           </span>
         ))}
