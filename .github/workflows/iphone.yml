@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -20,7 +20,7 @@ jobs:
           node-version: 24
       - name: Xcode
         run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          sudo xcode-select -s /Applications/Xcode_26.6.app
           xcodebuild -version
       - name: Web app
         working-directory: frontend
@@ -50,3 +50,66 @@ jobs:
           name: Duka-unsigned-ipa
           path: iphone/ios/App/Duka-v*.ipa
           retention-days: 14
+  look:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Simulator
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          mkdir shots
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() if '26-5' in k for x in v if x['name']=='iPhone 17'][0])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+      - name: Icon
+        continue-on-error: true
+        run: |
+          TOOL=$(find /Applications/Xcode_26.6.app/Contents/Applications -name ictool -type f | head -1)
+          for R in Default Dark ClearDark TintedDark; do
+            "$TOOL" iphone/ios/App/App/AppIcon.icon --export-image --output-file "shots/icon-$R.png" --platform iOS --rendition "$R" --width 512 --height 512 --scale 1 || true
+          done
+      - name: Web app
+        working-directory: frontend
+        run: |
+          npm ci
+          VITE_API_URL=https://api.dukashoppers.com/api npm run build
+      - name: Build
+        working-directory: iphone
+        run: |
+          npm ci
+          npx cap sync ios
+          cd ios/App
+          xcodebuild -quiet -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+      - name: Screens
+        run: |
+          APP=com.dukashoppers.app
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" iphone/ios/App/build/Build/Products/Release-iphonesimulator/App.app
+          shot() {
+            xcrun simctl launch --terminate-running-process "$UDID" $APP "${@:2}"
+            sleep 14
+            xcrun simctl io "$UDID" screenshot "shots/$1.png"
+          }
+          shot warmup
+          shot home
+          cp "$(xcrun simctl get_app_container "$UDID" $APP data)/Documents/check.txt" shots/check.txt || true
+          shot home-scrolled -dukaScroll 330
+          shot home-end -dukaScroll 1100
+          shot search -dukaPath /marketplace
+          shot orders -dukaPath /app/orders
+          shot results -dukaPath "/marketplace?category=phones" -dukaScroll 160
+          shot login -dukaPath /login
+          xcrun simctl terminate "$UDID" $APP
+          sleep 3
+          xcrun simctl io "$UDID" screenshot shots/springboard.png
+          sips -Z 1100 shots/*.png >/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Duka-screens
+          path: shots
+          retention-days: 7

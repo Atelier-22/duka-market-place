@@ -14,6 +14,8 @@ import { ProductCard } from '../../components/market/ProductCard';
 import { StoreCard } from '../../components/market/StoreCard';
 import { PublicProduct, PublicStore } from '../../market/types';
 import { categoryLabel } from '../../market/format';
+import { CategoryTiles } from '../../components/app/CategoryTiles';
+import { isNativeApp } from '../../lib/native';
 import { FilterFacet, Interpretation, fetchFilters } from '../../market/knowledge';
 
 interface HomeData {
@@ -121,6 +123,22 @@ export function MarketplacePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-4 sm:px-6">
+      {isNativeApp ? (
+        <header className="app-heading">
+          <h1 className="app-title pt-1.5">Search</h1>
+          <form onSubmit={submit} role="search" className="app-search mt-4 -mr-[7.25rem]">
+            <Search size={19} strokeWidth={2.1} aria-hidden />
+            <input
+              type="search"
+              enterKeyHint="search"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Phones, shoes, stores"
+              aria-label="Search products and stores"
+            />
+          </form>
+        </header>
+      ) : (
       <div className="surface-deep rounded-3xl px-5 py-6 sm:px-8 sm:py-8">
         <p className="text-label font-semibold first-letter:uppercase text-brand-green-fresh">Marketplace</p>
         <h1 className="mt-1 font-display text-h1 font-semibold sm:text-display">Shop from local stores</h1>
@@ -140,8 +158,16 @@ export function MarketplacePage() {
           <Button type="submit" size="lg" className="shrink-0 !bg-brand-green-fresh !text-brand-green-deep">Search</Button>
         </form>
       </div>
+      )}
 
-      <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {isNativeApp && !browsing && home && home.categories.length > 0 && (
+        <section className="mt-7">
+          <h2 className="app-section">Browse</h2>
+          <CategoryTiles categories={home.categories} />
+        </section>
+      )}
+
+      {(!isNativeApp || browsing) && <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
           onClick={() => update({ category: null, q: null })}
@@ -159,7 +185,7 @@ export function MarketplacePage() {
             {categoryLabel(c.category)} <span className="text-ink-3">{c.products}</span>
           </button>
         ))}
-      </div>
+      </div>}
 
       {browsing ? (
         <>
@@ -285,7 +311,7 @@ export function MarketplacePage() {
             </section>
           )}
 
-          <section className="mt-10 rounded-3xl bg-brand-green-mist p-5 sm:p-8">
+          {!isNativeApp && <section className="mt-10 rounded-3xl bg-brand-green-mist p-5 sm:p-8">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="flex items-center gap-2 text-label font-semibold first-letter:uppercase text-brand-green"><Tag size={14} /> For businesses</p>
@@ -294,7 +320,7 @@ export function MarketplacePage() {
               </div>
               <Link to={sellerCta.to} className="shrink-0"><Button size="lg">{sellerCta.label} <ArrowRight size={16} /></Button></Link>
             </div>
-          </section>
+          </section>}
         </>
       )}
     </div>

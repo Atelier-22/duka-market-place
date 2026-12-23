@@ -8,6 +8,8 @@ import { EmptyState } from '../ui/EmptyState';
 import { BoneText, SkeletonRegion } from '../ui/Skeleton';
 import { useRefraction } from '../../lib/refraction';
 import { internalPath } from '../../utils/safePath';
+import { isNativeApp } from '../../lib/native';
+import { useShellEvent } from '../../lib/shell';
 
 interface Notification {
   id: string;
@@ -32,7 +34,7 @@ function timeAgo(iso: string): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
-export function NotificationBell() {
+export function NotificationBell({ onUnread }: { onUnread?: (count: number) => void }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Notification[]>([]);
@@ -112,6 +114,10 @@ export function NotificationBell() {
     setOpen(next);
     if (next) loadAll();
   }
+
+  useShellEvent('bell', toggle);
+
+  useEffect(() => { onUnread?.(unread); }, [unread, onUnread]);
 
   async function handleClick(n: Notification) {
     setOpen(false);
@@ -210,7 +216,7 @@ export function NotificationBell() {
 
   return (
     <div className="relative" ref={wrapRef}>
-      <button
+      {!isNativeApp && <button
         ref={buttonRef}
         type="button"
         onClick={toggle}
@@ -227,7 +233,7 @@ export function NotificationBell() {
             {unread > 9 ? '9+' : unread}
           </span>
         )}
-      </button>
+      </button>}
 
       {open && isMobile && createPortal(
         <div className="fixed inset-0 z-[70] flex items-end" role="dialog" aria-modal="true" aria-label="Notifications">

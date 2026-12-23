@@ -5,6 +5,7 @@ import { ShopperLayout } from './ShopperLayout';
 import { SellerLayout } from './SellerLayout';
 import { SkeletonAppShell } from '../ui/Skeleton';
 import { FloatingCart } from '../market/FloatingCart';
+import { isNativeApp } from '../../lib/native';
 
 export function MarketLayout() {
   const { user, isLoading } = useAuth();
@@ -15,7 +16,7 @@ export function MarketLayout() {
   return (
     <>
       <PublicLayout />
-      <FloatingCart />
+      {!isNativeApp && <FloatingCart />}
     </>
   );
 }

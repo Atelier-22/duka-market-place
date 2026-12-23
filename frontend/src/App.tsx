@@ -15,6 +15,9 @@ import { SkeletonAppShell } from './components/ui/Skeleton';
 
 import { LandingPage } from './pages/public/LandingPage';
 import { NotFoundPage } from './pages/public/NotFoundPage';
+import { isNativeApp } from './lib/native';
+import { useAuth } from './context/AuthContext';
+import { homeFor } from './utils/home';
 
 const HowItWorksPage = lazy(() => import('./pages/public/HowItWorksPage').then((m) => ({ default: m.HowItWorksPage })));
 const BecomeShopperPage = lazy(() => import('./pages/public/BecomeShopperPage').then((m) => ({ default: m.BecomeShopperPage })));
@@ -93,6 +96,15 @@ const AdminSellerDetailPage = lazy(() => import('./pages/admin/AdminSellerDetail
 const AdminSellerProductsPage = lazy(() => import('./pages/admin/AdminSellerProductsPage').then((m) => ({ default: m.AdminSellerProductsPage })));
 const AdminKnowledgePage = lazy(() => import('./pages/admin/AdminKnowledgePage').then((m) => ({ default: m.AdminKnowledgePage })));
 
+const AppHomePage = lazy(() => import('./pages/app/AppHomePage').then((m) => ({ default: m.AppHomePage })));
+
+function NativeHome() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return null;
+  if (user && user.role !== 'customer') return <Navigate to={homeFor(user.role)} replace />;
+  return <AppHomePage />;
+}
+
 export default function App() {
   return (
     <ToastProvider>
@@ -103,7 +115,7 @@ export default function App() {
       <Routes>
 
         <Route element={<PublicLayout />}>
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/" element={isNativeApp ? <NativeHome /> : <LandingPage />} />
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/become-a-shopper" element={<BecomeShopperPage />} />
           <Route path="/about" element={<AboutPage />} />
@@ -130,7 +142,7 @@ export default function App() {
 
         <Route element={<ProtectedRoute allow={['customer']} />}>
           <Route element={<CustomerLayout />}>
-            <Route path="/app" element={<CustomerDashboardPage />} />
+            <Route path="/app" element={isNativeApp ? <AppHomePage /> : <CustomerDashboardPage />} />
             <Route path="/app/requests/new" element={<CreateRequestPage />} />
             <Route path="/app/requests" element={<Navigate to="/app/orders?view=requests" replace />} />
             <Route path="/app/account" element={<Navigate to="/app/settings" replace />} />

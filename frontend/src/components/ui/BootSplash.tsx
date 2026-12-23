@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { DukaMark } from './DukaLogo';
 import { BRAND } from '../../config/brand';
+import { isNativeApp } from '../../lib/native';
 
-const SHOW_MS = 5000;
+const SHOW_MS = isNativeApp ? 900 : 5000;
 const FADE_MS = 420;
 
 export function BootSplash() {

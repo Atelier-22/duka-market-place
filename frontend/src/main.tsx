@@ -9,10 +9,13 @@ import { CartProvider } from './market/cart';
 import { BootSplash } from './components/ui/BootSplash';
 import { restoreTransparency } from './lib/transparency';
 import { startNativeShell } from './lib/native';
+import { startShell } from './lib/shell';
 import './index.css';
+import './styles/app.css';
 
 restoreTransparency();
 startNativeShell();
+startShell();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

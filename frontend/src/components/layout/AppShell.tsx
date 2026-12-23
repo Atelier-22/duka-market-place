@@ -7,6 +7,8 @@ import { UnreadReminder } from '../domain/UnreadReminder';
 import { MobileNav, NavItem } from './MobileNav';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { Suspense } from 'react';
+import { NativeFrame } from '../app/NativeFrame';
+import { isNativeApp } from '../../lib/native';
 import { SkeletonHeading, SkeletonRegion, SkeletonRows } from '../ui/Skeleton';
 
 interface AppShellProps {
@@ -34,6 +36,17 @@ export function AppShell({ items, roleLabel, maxWidth = 'max-w-6xl' }: AppShellP
   const segments = location.pathname.split('/');
   const depth = segments.includes('settings') ? 3 : 4;
   const pageKey = segments.slice(0, depth).join('/');
+
+  if (isNativeApp) {
+    return (
+      <NativeFrame items={items}>
+        <MobileNav items={items} />
+        <LocationPrompt />
+        <UnreadReminder />
+        <Outlet />
+      </NativeFrame>
+    );
+  }
 
   return (
     <div className="min-h-screen" style={{ ['--duka-topbar' as string]: `${Math.round(barHeight)}px` }}>

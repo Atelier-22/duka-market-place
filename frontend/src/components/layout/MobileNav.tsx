@@ -7,6 +7,8 @@ import { NavStyle, useNavStyle } from '../../hooks/useNavStyle';
 import { AccountToggle } from './AccountToggle';
 import { useSignOut } from '../../hooks/useSignOut';
 import { useRefraction } from '../../lib/refraction';
+import { isNativeApp } from '../../lib/native';
+import { useShellEvent } from '../../lib/shell';
 import {
   INDICATOR_INSET,
   NAVIGATION_SPRING,
@@ -29,7 +31,7 @@ interface MobileNavProps {
   items: NavItem[];
 }
 
-const TAB_COUNT = 5;
+const TAB_COUNT = isNativeApp ? 4 : 5;
 
 function isActivePath(to: string, pathname: string): boolean {
   if (to.split('/').length <= 2) return pathname === to;
@@ -119,6 +121,8 @@ export function MobileNav({ items }: MobileNavProps) {
     return () => cancelAnimationFrame(id);
   }, [centers, ready]);
 
+  useShellEvent('more', () => setMenuOpen(true));
+
   useEffect(() => setMenuOpen(false), [location.pathname]);
 
   useEffect(() => {
@@ -151,7 +155,7 @@ export function MobileNav({ items }: MobileNavProps) {
 
   return (
     <>
-      <nav
+      {!isNativeApp && <nav
         className="fixed z-40 lg:hidden"
         style={{
           left: '0.75rem',
@@ -206,7 +210,7 @@ export function MobileNav({ items }: MobileNavProps) {
             </button>
           )}
         </div>
-      </nav>
+      </nav>}
 
       {menuOpen && (
         <div

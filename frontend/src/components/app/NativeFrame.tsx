@@ -1,0 +1,126 @@
+import { ReactNode, Suspense, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { NavItem } from '../layout/MobileNav';
+import { NotificationBell } from '../domain/NotificationBell';
+import { SkeletonHeading, SkeletonRegion, SkeletonRows } from '../ui/Skeleton';
+import { useAuth } from '../../context/AuthContext';
+import { useConversations } from '../../hooks/useConversations';
+import { useCart } from '../../market/cart';
+import { setShell, ShellAction, ShellTab, useShellEvent } from '../../lib/shell';
+
+interface NativeTab extends ShellTab { to: string }
+
+const SYMBOLS: Record<string, string> = {
+  Home: 'house.fill',
+  Orders: 'shippingbox.fill',
+  Chats: 'bubble.left.and.bubble.right.fill',
+  Account: 'person.crop.circle.fill',
+  Jobs: 'map.fill',
+  'My jobs': 'bag.fill',
+  Products: 'tag.fill',
+  Stock: 'archivebox.fill',
+  Overview: 'house.fill',
+  Customers: 'person.2.fill',
+  Shoppers: 'figure.walk',
+  Sellers: 'storefront.fill',
+};
+
+const BUYER_TABS: NativeTab[] = [
+  { id: 'home', to: '/', label: 'Home', symbol: 'house.fill' },
+  { id: 'orders', to: '/app/orders', label: 'Orders', symbol: 'shippingbox.fill' },
+  { id: 'chats', to: '/app/messages', label: 'Chats', symbol: 'bubble.left.and.bubble.right.fill' },
+  { id: 'account', to: '/app/settings', label: 'Account', symbol: 'person.crop.circle.fill' },
+  { id: 'search', to: '/marketplace', label: 'Search', symbol: 'magnifyingglass' },
+];
+
+const DIRECT_TABS = 4;
+
+function staffTabs(items: NavItem[]): NativeTab[] {
+  const direct = items.slice(0, DIRECT_TABS).map((item) => ({
+    id: item.to,
+    to: item.to,
+    label: item.label,
+    symbol: SYMBOLS[item.label] ?? 'square.grid.2x2.fill',
+  }));
+  return [...direct, { id: 'more', to: '', label: 'More', symbol: 'ellipsis' }];
+}
+
+function matches(to: string, pathname: string) {
+  if (to === '/') return pathname === '/' || pathname === '/app';
+  if (to.split('/').length <= 2) return pathname === to;
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
+
+function TabEvent({ tab, onSelect }: { tab: NativeTab; onSelect: (tab: NativeTab) => void }) {
+  useShellEvent(tab.id, () => onSelect(tab));
+  return null;
+}
+
+export function NativeFrame({ items = [], children }: { items?: NavItem[]; children: ReactNode }) {
+  const { user } = useAuth();
+  const { count } = useCart();
+  const { totalUnread } = useConversations(!!user);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [unread, setUnread] = useState(0);
+  const lastTab = useRef<string | null>(null);
+
+  const buyer = !user || user.role === 'customer';
+  const tabs = buyer ? BUYER_TABS : staffTabs(items);
+  const active = tabs.find((tab) => tab.to && matches(tab.to, location.pathname));
+  if (active) lastTab.current = active.id;
+  const atRoot = tabs.some((tab) => tab.to === location.pathname) || location.pathname === '/app';
+  const selected = lastTab.current ?? tabs[0].id;
+  const showCart = buyer || user?.role === 'shopper';
+  const checkingOut = location.pathname === '/checkout';
+
+  useEffect(() => {
+    const actions: ShellAction[] = [];
+    if (showCart && location.pathname !== '/cart' && !checkingOut) actions.push({ id: 'cart', label: 'Cart', symbol: 'cart', badge: count });
+    if (user) actions.push({ id: 'bell', label: 'Notifications', symbol: 'bell', badge: unread });
+    setShell({
+      tabs: checkingOut ? [] : tabs.map(({ id, label, symbol, to }) => ({
+        id, label, symbol, badge: to.endsWith('/messages') ? totalUnread : 0,
+      })),
+      selected,
+      back: !atRoot,
+      actions,
+    });
+  }, [tabs, selected, atRoot, count, unread, totalUnread, user, showCart, checkingOut, location.pathname]);
+
+  useEffect(() => () => setShell({ tabs: [], actions: [], back: false, selected: null }), []);
+
+  useShellEvent('cart', () => navigate('/cart'));
+  useShellEvent('back', () => {
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate(active?.to || tabs[0].to, { replace: true });
+  });
+
+  function select(tab: NativeTab) {
+    if (!tab.to) return;
+    if (tab.to === location.pathname && !location.search) window.scrollTo({ top: 0, behavior: 'smooth' });
+    else navigate(tab.to);
+  }
+
+  return (
+    <div className="native-frame">
+      <span aria-hidden className="native-edge" />
+      {tabs.map((tab) => <TabEvent key={tab.id} tab={tab} onSelect={select} />)}
+      {user && <NotificationBell onUnread={setUnread} />}
+      <main id="main" className="app-main native-main">
+        <div key={location.pathname} className="page-enter">
+          <Suspense
+            fallback={(
+              <SkeletonRegion label="Loading page">
+                <SkeletonHeading />
+                <div className="mt-6"><SkeletonRows count={4} /></div>
+              </SkeletonRegion>
+            )}
+          >
+            {children}
+          </Suspense>
+        </div>
+      </main>
+    </div>
+  );
+}
