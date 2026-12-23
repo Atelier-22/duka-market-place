@@ -2,16 +2,10 @@ import { useEffect, useState } from 'react';
 import { DukaMark } from './DukaLogo';
 import { BRAND } from '../../config/brand';
 
-import { DukaIntro, installed } from './DukaIntro';
-
 const SHOW_MS = 5000;
 const FADE_MS = 420;
 
 export function BootSplash() {
-  return installed ? <DukaIntro /> : <WebSplash />;
-}
-
-function WebSplash() {
   const [phase, setPhase] = useState<'shown' | 'leaving' | 'done'>(() =>
     typeof navigator !== 'undefined' && navigator.webdriver ? 'done' : 'shown'
   );
