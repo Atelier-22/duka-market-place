@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS feed_hidden_stores (
 );
 ALTER TABLE user_reports ADD COLUMN IF NOT EXISTS post_id UUID REFERENCES feed_posts(id) ON DELETE SET NULL;
 ALTER TABLE user_reports ADD COLUMN IF NOT EXISTS comment_id UUID REFERENCES feed_comments(id) ON DELETE SET NULL;
+ALTER TABLE feed_posts ADD COLUMN IF NOT EXISTS views INT NOT NULL DEFAULT 0;
 `;
 
 export async function ensureFeedTables(): Promise<void> {

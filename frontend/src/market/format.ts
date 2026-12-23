@@ -46,3 +46,10 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   cancelled: 'Cancelled',
   refunded: 'Refunded',
 };
+
+export function shortCount(n: number): string {
+  if (n < 1000) return String(n);
+  const [size, unit] = n < 1_000_000 ? [1000, 'K'] : [1_000_000, 'M'];
+  const short = Math.floor((n / Number(size)) * 10) / 10;
+  return `${short >= 100 ? Math.floor(short) : short}${unit}`;
+}

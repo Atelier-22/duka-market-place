@@ -11,6 +11,7 @@ export interface FeedPost {
   following: boolean;
   likes: number;
   comments: number;
+  views?: number;
   store: FeedStore;
   media: FeedMedia[];
   product: { id: string; name: string; priceUgx: number; inStock: boolean } | null;

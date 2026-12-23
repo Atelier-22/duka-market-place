@@ -28,7 +28,7 @@ function viewerOf(req: Request): string {
 }
 
 const POSTS = `
-  SELECT p.id, p.kind, p.caption, p.created_at, p.author_id = $1 AS mine,
+  SELECT p.id, p.kind, p.caption, p.created_at, p.views, p.author_id = $1 AS mine,
          json_build_object('id', s.id, 'name', s.name, 'slug', s.slug, 'logoUrl', s.logo_url, 'phone', s.contact_phone, 'city', s.city,
                            'isVerified', sp.verification_status = 'verified') AS store,
          (SELECT json_agg(json_build_object('kind', m.kind, 'url', m.url, 'posterUrl', m.poster_url, 'width', m.width, 'height', m.height) ORDER BY m.position)
@@ -51,12 +51,13 @@ const POSTS = `
 const idOf = (req: Request) => z.object({ id: z.string().uuid() }).parse(req.params).id;
 
 export async function list(req: Request, res: Response) {
-  const { seed, offset } = z.object({
+  const { seed, offset, video } = z.object({
+    video: z.literal('1').optional(),
     seed: z.string().regex(/^[a-z0-9]{1,16}$/i).default('0'),
     offset: z.coerce.number().int().min(0).max(5000).default(0),
   }).parse(req.query);
   const posts = await query(
-    `SELECT * FROM (${POSTS} AND p.kind = 'post') q
+    `SELECT * FROM (${POSTS} AND p.kind = 'post'${video ? " AND EXISTS (SELECT 1 FROM feed_media v WHERE v.post_id = p.id AND v.kind = 'video')" : ''}) q
       ORDER BY extract(epoch FROM q.created_at) / 86400 + (CASE WHEN q.following THEN 1.5 ELSE 0 END)
              + ('x' || substr(md5(q.id::text || $2), 1, 6))::bit(24)::int / 16777216.0 * 4 DESC, q.id
       LIMIT ${PAGE + 1} OFFSET $3`,
@@ -197,6 +198,11 @@ export async function seen(req: Request, res: Response) {
   const post = await reachable(req);
   await query('INSERT INTO feed_story_views (post_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [post.id, req.user!.id]);
   res.json({ seen: true });
+}
+
+export async function view(req: Request, res: Response) {
+  await query("UPDATE feed_posts SET views = views + 1 WHERE id = $1 AND kind = 'post'", [idOf(req)]);
+  res.json({ viewed: true });
 }
 
 const COMMENTS = `

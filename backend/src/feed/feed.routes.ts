@@ -2,7 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import * as feed from './feed.controller';
 import { requireAuth, requireRole } from '../middleware/auth';
-import { limits } from '../middleware/rateLimit';
+import { limits, rateLimit } from '../middleware/rateLimit';
 import { asyncHandler } from '../middleware/errorHandler';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: feed.MAX_MEDIA_BYTES, files: 1 } });
@@ -12,6 +12,7 @@ router.get('/', asyncHandler(feed.list));
 router.get('/stories', asyncHandler(feed.stories));
 router.get('/posts/:id', asyncHandler(feed.one));
 router.get('/posts/:id/comments', asyncHandler(feed.comments));
+router.post('/posts/:id/view', rateLimit('feed-view', { windowMs: 60_000, max: 120 }), rateLimit('feed-view-post', { windowMs: 3_600_000, max: 20, key: (req) => `${req.ip}:${req.params.id}` }), asyncHandler(feed.view));
 
 router.use(requireAuth);
 router.post('/media', requireRole('seller'), limits.feedMedia, upload.single('file'), asyncHandler(feed.uploadMedia));
