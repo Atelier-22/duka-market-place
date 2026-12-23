@@ -1,3 +1,4 @@
+import { publicOrigin } from '../../lib/native';
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Camera, Mail, MapPin, MessageCircle, Phone, Search, Share2, Star, Store as StoreIcon, Truck, Users } from 'lucide-react';
@@ -106,7 +107,7 @@ export function StorePage() {
 
   function share(e: FormEvent) {
     e.preventDefault();
-    const url = `${window.location.origin}/store/${store.slug}`;
+    const url = `${publicOrigin}/store/${store.slug}`;
     if (navigator.share) navigator.share({ title: store.name, url }).catch(() => undefined);
     else navigator.clipboard?.writeText(url).then(() => push('Link copied', 'success')).catch(() => undefined);
   }

@@ -375,7 +375,7 @@ export function SettingsPage() {
                   <LogOut size={18} strokeWidth={1.9} /> Log out
                 </button>
                 {isMobile && (
-                  <p className="mt-4 text-center text-[11px] text-ink-3">Duka · signed in as {user?.phone}</p>
+                  <p className="mt-4 text-center text-[11px] text-ink-3">Duka{import.meta.env.VITE_APP_VERSION ? ` ${import.meta.env.VITE_APP_VERSION}` : ''} · signed in as {user?.phone}</p>
                 )}
               </div>
             </div>

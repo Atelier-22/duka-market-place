@@ -8,9 +8,11 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { CartProvider } from './market/cart';
 import { BootSplash } from './components/ui/BootSplash';
 import { restoreTransparency } from './lib/transparency';
+import { startNativeShell } from './lib/native';
 import './index.css';
 
 restoreTransparency();
+startNativeShell();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

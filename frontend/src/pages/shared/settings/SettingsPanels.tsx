@@ -1,3 +1,4 @@
+import { shareFile } from '../../../lib/native';
 import { ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -633,10 +634,12 @@ export function PrivacyPanel() {
     try {
       const res = await api.get('/settings/export');
       const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
+      const filename = `duka-data-${new Date().toISOString().slice(0, 10)}.json`;
+      if (await shareFile(blob, filename)) return;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `duka-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();

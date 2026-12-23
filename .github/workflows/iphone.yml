@@ -1,0 +1,52 @@
+name: iPhone app
+on:
+  workflow_dispatch:
+  push:
+    branches: [liquid-glass]
+    paths: ['iphone/**', 'frontend/**', '.github/workflows/iphone.yml']
+permissions:
+  contents: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          xcodebuild -version
+      - name: Web app
+        working-directory: frontend
+        run: |
+          VERSION=$(tr -d '[:space:]' < ../iphone/version.txt)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          npm ci
+          VITE_API_URL=https://api.dukashoppers.com/api VITE_APP_VERSION="$VERSION" npm run build
+      - name: Capacitor
+        working-directory: iphone
+        run: |
+          npm ci
+          npx cap sync ios
+      - name: Build
+        working-directory: iphone/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${{ github.run_number }}" build
+      - name: Package
+        working-directory: iphone/ios/App
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry "Duka-v$VERSION.ipa" Payload
+          ls -lh *.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Duka-unsigned-ipa
+          path: iphone/ios/App/Duka-v*.ipa
+          retention-days: 14

@@ -1,9 +1,12 @@
+import { shareFile } from '../lib/native';
+
 export async function downloadUrl(url: string, filename?: string): Promise<void> {
   const name = filename ?? filenameFromUrl(url);
   try {
     const response = await fetch(url, { mode: 'cors' });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const blob = await response.blob();
+    if (await shareFile(blob, name)) return;
     const objectUrl = URL.createObjectURL(blob);
     triggerDownload(objectUrl, name);
 
