@@ -136,6 +136,11 @@ async function searchWithKnowledge(q: string, interpretation: Interpretation, ba
   if (interpretation.brand) structured.brand = interpretation.brand;
   if (Object.keys(interpretation.attributes).length) structured.attributes = { ...(base.attributes ?? {}), ...interpretation.attributes };
   const hasStructure = Object.keys(structured).length > 0;
+  const line = interpretation.matched.find((m) => m.type === 'brand' && m.phrase !== m.as.toLowerCase())?.phrase;
+  if (line) {
+    const named = await listPublicProducts({ ...base, ...structured, q: [line, interpretation.text].filter(Boolean).join(' ') });
+    if (named.total > 0) return { ...named, usedKnowledge: true };
+  }
   if (hasStructure) {
     const smart = await listPublicProducts({ ...base, ...structured, q: interpretation.text || undefined });
     if (smart.total > 0) return { ...smart, usedKnowledge: true };
