@@ -49,7 +49,7 @@ export function CanonicalProductsTab() {
 
   return (
     <div>
-      {!researchConfigured && <p className="mb-3 rounded-xl bg-surface-2 p-3 text-sm text-ink-2">Web research is off: no TAVILY_API_KEY on the server. Specs come from admins and from what sellers enter, which still flows through review.</p>}
+      {!researchConfigured && <p className="mb-3 rounded-xl bg-surface-2 p-3 text-sm text-ink-2">Web research is off: no ANTHROPIC_API_KEY on the server. Specs come from admins and from what sellers enter, which still flows through review.</p>}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <label className="relative flex-1"><span className="sr-only">Search products</span><Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Brand or model" className="h-11 w-full rounded-xl border border-line bg-surface pl-10 pr-3 text-sm outline-none focus:border-brand-green focus:shadow-focus" /></label>
         <label className="flex min-h-[44px] items-center gap-2.5 text-sm text-ink"><input type="checkbox" checked={review} onChange={(e) => setReview(e.target.checked)} className="h-4 w-4 rounded border-line-strong accent-brand-green" /> Needs review only</label>
@@ -115,7 +115,7 @@ export function CanonicalProductDialog({ id, onClose }: { id: string; onClose: (
             <span>·</span><span>{data.product.listing_count} listing{data.product.listing_count === 1 ? '' : 's'}</span><span>·</span>
             <span>{data.product.researched_at ? `Researched ${formatDate(data.product.researched_at)}` : 'Not researched'}</span>
             <Button size="sm" variant="secondary" disabled={busy || !data.researchConfigured} onClick={() => run('Research queued', () => api.post(`/admin/knowledge/products/${id}/research`))}>Research now</Button>
-            {!data.researchConfigured && <span>(research is off: no TAVILY_API_KEY)</span>}
+            {!data.researchConfigured && <span>(research is off: no ANTHROPIC_API_KEY)</span>}
           </div>
 
           {data.corrections.filter((c: any) => c.status === 'pending').length > 0 && (

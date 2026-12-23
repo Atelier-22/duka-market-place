@@ -1,5 +1,6 @@
 import { query, queryOne } from '../db/pool';
 import { CanonicalProductRow, recordSource } from './canonical';
+import { researchWithClaude } from './claudeResearch';
 
 export interface ExtractedSpec { key: string; label: string; value: string; unit: string | null }
 
@@ -137,22 +138,38 @@ async function tavilySearch(apiKey: string, q: string, includeDomains?: string[]
   }
 }
 
+const NOT_CONFIGURED = 'ANTHROPIC_API_KEY or TAVILY_API_KEY is not configured';
+
+function researchProvider(): { name: 'claude' | 'tavily'; apiKey: string } | null {
+  const claude = (process.env.ANTHROPIC_API_KEY ?? '').trim();
+  if (claude) return { name: 'claude', apiKey: claude };
+  const tavily = (process.env.TAVILY_API_KEY ?? '').trim();
+  return tavily ? { name: 'tavily', apiKey: tavily } : null;
+}
+
+function dailyLimit(): number {
+  const value = Number(process.env.RESEARCH_DAILY_LIMIT ?? 50);
+  return Number.isFinite(value) && value >= 0 ? value : 50;
+}
+
 export async function enqueueResearch(product: CanonicalProductRow, requestedBy: string | null): Promise<{ id: string; status: string }> {
   const open = await queryOne<{ id: string; status: string }>(`SELECT id, status FROM research_jobs WHERE product_id = $1 AND status IN ('queued', 'running') ORDER BY created_at DESC LIMIT 1`, [product.id]);
   if (open) return open;
   const recent = await queryOne<{ id: string; status: string }>(`SELECT id, status FROM research_jobs WHERE product_id = $1 AND status = 'done' AND finished_at > now() - interval '90 days' ORDER BY created_at DESC LIMIT 1`, [product.id]);
   if (recent) return recent;
-  const apiKey = (process.env.TAVILY_API_KEY ?? '').trim();
-  if (!apiKey) {
+  const provider = researchProvider();
+  const used = await queryOne<{ n: number }>(`SELECT count(*)::int AS n FROM research_jobs WHERE status <> 'skipped' AND created_at > now() - interval '24 hours'`);
+  const blocked = !provider ? NOT_CONFIGURED : (used?.n ?? 0) >= dailyLimit() ? 'Daily research limit reached' : null;
+  if (!provider || blocked) {
     const skipped = await queryOne<{ id: string; status: string }>(
-      `INSERT INTO research_jobs (product_id, status, query, error, requested_by, finished_at) VALUES ($1, 'skipped', $2, 'TAVILY_API_KEY is not configured', $3, now()) RETURNING id, status`,
-      [product.id, `${product.brand} ${product.model} specifications`, requestedBy]
+      `INSERT INTO research_jobs (product_id, status, query, error, requested_by, finished_at) VALUES ($1, 'skipped', $2, $4, $3, now()) RETURNING id, status`,
+      [product.id, `${product.brand} ${product.model} specifications`, requestedBy, blocked]
     );
     return skipped!;
   }
   const job = await queryOne<{ id: string; status: string }>(
-    `INSERT INTO research_jobs (product_id, status, query, requested_by) VALUES ($1, 'queued', $2, $3) RETURNING id, status`,
-    [product.id, `${product.brand} ${product.model} specifications`, requestedBy]
+    `INSERT INTO research_jobs (product_id, status, query, requested_by, provider) VALUES ($1, 'queued', $2, $3, $4) RETURNING id, status`,
+    [product.id, `${product.brand} ${product.model} specifications`, requestedBy, provider.name]
   );
   return job!;
 }
@@ -162,13 +179,24 @@ export async function runResearch(jobId: string): Promise<void> {
   if (!job || job.status !== 'queued') return;
   const product = await queryOne<CanonicalProductRow>(`SELECT * FROM canonical_products WHERE id = $1`, [job.product_id]);
   if (!product) return;
-  const apiKey = (process.env.TAVILY_API_KEY ?? '').trim();
-  if (!apiKey) {
-    await query(`UPDATE research_jobs SET status = 'skipped', error = 'TAVILY_API_KEY is not configured', finished_at = now() WHERE id = $1`, [jobId]);
+  const provider = researchProvider();
+  if (!provider) {
+    await query(`UPDATE research_jobs SET status = 'skipped', error = $2, finished_at = now() WHERE id = $1`, [jobId, NOT_CONFIGURED]);
     return;
   }
-  await query(`UPDATE research_jobs SET status = 'running', started_at = now() WHERE id = $1`, [jobId]);
+  const { apiKey } = provider;
+  await query(`UPDATE research_jobs SET status = 'running', provider = $2, started_at = now() WHERE id = $1`, [jobId, provider.name]);
   try {
+    if (provider.name === 'claude') {
+      const found = await researchWithClaude(apiKey, product);
+      for (const spec of found.specs) {
+        const tier = trustTier(spec.url, product.brand_slug);
+        await recordSource(product.id, spec.key, spec.label, spec.value, spec.unit, { type: tier.type, tier: tier.tier, url: spec.url, title: spec.title });
+      }
+      await query(`UPDATE research_jobs SET status = 'done', results_count = $2, specs_found = $3, finished_at = now() WHERE id = $1`, [jobId, found.pages, found.specs.length]);
+      await query(`UPDATE canonical_products SET researched_at = now(), updated_at = now() WHERE id = $1`, [product.id]);
+      return;
+    }
     const results = new Map<string, TavilyResult>();
     for (const r of await tavilySearch(apiKey, job.query)) results.set(r.url, r);
     const domains = MANUFACTURERS[product.brand_slug];
@@ -201,5 +229,5 @@ export async function latestJob(productId: string) {
 }
 
 export function researchConfigured(): boolean {
-  return Boolean((process.env.TAVILY_API_KEY ?? '').trim());
+  return researchProvider() !== null;
 }
