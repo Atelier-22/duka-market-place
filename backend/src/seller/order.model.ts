@@ -1,3 +1,4 @@
+import { samePerson } from '../accounts/phone';
 import { query, queryOne } from '../db/pool';
 import { ApiError } from '../middleware/errorHandler';
 import { Tx, txOne, txQuery, withTransaction } from './db';
@@ -190,6 +191,7 @@ export async function placeOrders(input: {
 
     const created: SellerOrderRow[] = [];
     for (const [storeId, lines] of byStore) {
+      if (await samePerson(lines[0].sellerId, input.customer.id, tx)) throw new ApiError(403, 'You cannot buy from your own store');
       for (const line of lines) await moveStock(tx, line, 'reserve', input.customer.id);
       const subtotal = lines.reduce((sum, l) => sum + l.unitPriceUgx * l.quantity, 0);
       const delivers = lines[0].fulfilment === 'delivery';
@@ -396,6 +398,7 @@ export async function reviewOrder(input: {
   const order = await findOrder(input.orderId);
   if (!order) throw new ApiError(404, 'Order not found');
   if (order.customer_id !== input.authorId) throw new ApiError(403, 'Only the buyer can review this order');
+  if (await samePerson(order.seller_id, input.authorId)) throw new ApiError(403, 'You cannot review your own store');
   if (order.status !== 'completed') throw new ApiError(409, 'You can review once the order is completed');
 
   const items = await orderItems(order.id);

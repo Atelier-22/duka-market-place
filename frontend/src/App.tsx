@@ -99,6 +99,11 @@ const AdminKnowledgePage = lazy(() => import('./pages/admin/AdminKnowledgePage')
 
 const AppHomePage = lazy(() => import('./pages/app/AppHomePage').then((m) => ({ default: m.AppHomePage })));
 
+const NumberPage = lazy(() => import('./pages/app/NumberPage').then((m) => ({ default: m.NumberPage })));
+const ForgotPage = lazy(() => import('./pages/app/ForgotPage').then((m) => ({ default: m.ForgotPage })));
+const JoinPage = lazy(() => import('./pages/app/JoinPage').then((m) => ({ default: m.JoinPage })));
+const AccountDevicesPage = lazy(() => import('./pages/app/AccountDevicesPage').then((m) => ({ default: m.AccountDevicesPage })));
+
 const FeedPage = lazy(() => import('./pages/feed/FeedPage').then((m) => ({ default: m.FeedPage })));
 const RepostsPage = lazy(() => import('./pages/feed/RepostsPage').then((m) => ({ default: m.RepostsPage })));
 const NewPostPage = lazy(() => import('./pages/feed/NewPostPage').then((m) => ({ default: m.NewPostPage })));
@@ -146,6 +151,17 @@ export default function App() {
 
         <Route path="/login" element={<AuthPage mode="login" />} />
         <Route path="/register" element={<AuthPage mode="signup" />} />
+
+        {isNativeApp && <Route path="/forgot-password" element={<ForgotPage />} />}
+        {isNativeApp && (
+          <Route element={<ProtectedRoute allow={['customer', 'shopper', 'seller']} />}>
+            <Route path="/account/number" element={<NumberPage />} />
+            <Route path="/account/join" element={<JoinPage />} />
+            <Route element={<MarketLayout />}>
+              <Route path="/account/devices" element={<AccountDevicesPage />} />
+            </Route>
+          </Route>
+        )}
 
         <Route element={<ProtectedRoute allow={['customer']} />}>
           <Route element={<CustomerLayout />}>

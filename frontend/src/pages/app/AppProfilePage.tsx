@@ -5,7 +5,7 @@ import { useSignOut } from '../../hooks/useSignOut';
 import { useConversations } from '../../hooks/useConversations';
 import { ABOUT_LINKS, AppList, Tone } from '../../components/app/AppList';
 import { useAppMenu } from '../../components/app/menu';
-import { AccountToggle } from '../../components/layout/AccountToggle';
+import { AccountUses } from '../../components/app/AccountUses';
 
 const TONES: Tone[] = ['green', 'blue', 'orange', 'indigo', 'pink', 'teal', 'red'];
 
@@ -34,6 +34,8 @@ export function AppProfilePage({ base, sections }: { base: string; sections: Set
         <Link to={`${base}/personal`} className="glass app-press mt-4 inline-flex min-h-[44px] items-center rounded-full px-6 text-[15px] font-semibold text-ink">Edit profile</Link>
       </header>
 
+      <AccountUses />
+
       {menu.length > 0 && (
         <AppList
           label="Menu"
@@ -46,7 +48,7 @@ export function AppProfilePage({ base, sections }: { base: string; sections: Set
           <h2 className="mb-2 px-4 text-[15px] font-semibold text-ink-2">{section.label}</h2>
           <nav className="app-group" aria-label={section.label}>
             {section.items.map((item) => (
-              <Link key={item.id} to={`${base}/${item.id}`} className="app-row">
+              <Link key={item.id} to={item.id === 'devices' ? '/account/devices' : `${base}/${item.id}`} className="app-row">
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
                 <ChevronRight size={18} className="text-ink-3" aria-hidden />
               </Link>
@@ -56,7 +58,6 @@ export function AppProfilePage({ base, sections }: { base: string; sections: Set
       ))}
 
       <AppList label="About Duka" items={ABOUT_LINKS.filter((link) => link.to !== '/sell' || user.role === 'customer')} />
-      <div className="-mt-4"><AccountToggle /></div>
       <button type="button" onClick={() => void signOut()} className="app-group app-row justify-center font-semibold !text-brand-red">Log out</button>
       {import.meta.env.VITE_APP_VERSION && <p className="text-center text-[13px] text-ink-2">Duka {import.meta.env.VITE_APP_VERSION}</p>}
     </div>

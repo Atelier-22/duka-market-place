@@ -77,17 +77,12 @@ export async function listRequestsForCustomer(customerId: string): Promise<Reque
   );
 }
 
-export async function listOpenRequests(filters: { locationId?: string }): Promise<RequestRow[]> {
-  if (filters.locationId) {
-    return query<RequestRow>(
-      `SELECT * FROM shopping_requests
-        WHERE status IN ('open', 'offer_received') AND location_id = $1
-        ORDER BY created_at DESC`,
-      [filters.locationId]
-    );
-  }
+export async function listOpenRequests(filters: { locationId?: string; notFor: string }): Promise<RequestRow[]> {
   return query<RequestRow>(
-    `SELECT * FROM shopping_requests WHERE status IN ('open', 'offer_received') ORDER BY created_at DESC`
+    `SELECT r.* FROM shopping_requests r
+      WHERE r.status IN ('open', 'offer_received') AND ($1::uuid IS NULL OR r.location_id = $1) AND r.customer_id <> $2
+      ORDER BY r.created_at DESC`,
+    [filters.locationId ?? null, filters.notFor]
   );
 }
 

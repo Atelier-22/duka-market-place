@@ -23,7 +23,8 @@ export async function getDashboard(req: Request, res: Response) {
   const activeOrders = await listActiveJobsForShopper(shopperId);
 
   const availableCount = await queryOne<{ count: string }>(
-    `SELECT COUNT(*) AS count FROM shopping_requests WHERE status = 'open'`
+    "SELECT COUNT(*) AS count FROM shopping_requests WHERE status = 'open' AND customer_id <> $1",
+    [shopperId]
   );
 
   res.json({

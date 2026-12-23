@@ -9,6 +9,16 @@ export interface User {
   avatarUrl: string | null;
 }
 
+export interface Account {
+  selling: boolean;
+  shopping: boolean;
+  shopperStatus: string | null;
+  phoneConfirmed: boolean;
+  phoneLost: boolean;
+  otherAccounts: number;
+  codes: boolean;
+}
+
 export interface LinkedAccount {
   id: string;
   role: UserRole;

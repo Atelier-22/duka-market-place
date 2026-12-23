@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { query, queryOne } from '../db/pool';
 import { findOrderById } from '../models/order.model';
+import { samePerson } from '../accounts/phone';
 import { ApiError } from '../middleware/errorHandler';
 
 const rateSchema = z.object({
@@ -19,6 +20,7 @@ export async function rateOrder(req: Request, res: Response) {
   const isShopper = order.shopper_id === req.user!.id;
   if (!isCustomer && !isShopper) throw new ApiError(403, 'Not part of this order');
 
+  if (await samePerson(order.customer_id, order.shopper_id)) throw new ApiError(403, 'You cannot rate yourself');
   const ratedUser = isCustomer ? order.shopper_id : order.customer_id;
 
   const rating = await queryOne<{ id: string }>(

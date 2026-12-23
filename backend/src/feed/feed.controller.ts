@@ -8,7 +8,7 @@ import { ensureProfile, findStoreByOwner } from '../seller/store.model';
 import { PUBLIC_ACCOUNT_FILTER } from '../seller/publicFilter';
 import { REPORT_REASONS } from '../controllers/safety.controller';
 import { storageService } from '../services/storage.service';
-import { verifyAccessToken } from '../utils/auth';
+import { viewer } from '../accounts/access';
 import { mediaUrl } from '../utils/validators';
 import { readMedia } from './media';
 
@@ -16,15 +16,8 @@ export const MAX_MEDIA_BYTES = 30 * 1024 * 1024;
 const PAGE = 10;
 const NOBODY = '00000000-0000-0000-0000-000000000000';
 
-function viewerOf(req: Request): string {
-  if (req.user) return req.user.id;
-  const header = req.headers.authorization;
-  if (!header?.startsWith('Bearer ')) return NOBODY;
-  try {
-    return verifyAccessToken(header.slice(7)).sub;
-  } catch {
-    return NOBODY;
-  }
+async function viewerOf(req: Request): Promise<string> {
+  return (await viewer(req))?.id ?? NOBODY;
 }
 
 const POSTS = `
@@ -64,13 +57,13 @@ export async function list(req: Request, res: Response) {
       ORDER BY extract(epoch FROM q.created_at) / 86400 + (CASE WHEN q.following OR q."repostedBy" IS NOT NULL THEN 1.5 ELSE 0 END)
              + ('x' || substr(md5(q.id::text || $2), 1, 6))::bit(24)::int / 16777216.0 * 4 DESC, q.id
       LIMIT ${PAGE + 1} OFFSET $3`,
-    [viewerOf(req), seed, offset]
+    [await viewerOf(req), seed, offset]
   );
   res.json({ posts: posts.slice(0, PAGE), next: posts.length > PAGE ? offset + PAGE : null });
 }
 
 export async function one(req: Request, res: Response) {
-  const post = await queryOne(`${POSTS} AND p.kind = 'post' AND p.id = $2`, [viewerOf(req), idOf(req)]);
+  const post = await queryOne(`${POSTS} AND p.kind = 'post' AND p.id = $2`, [await viewerOf(req), idOf(req)]);
   if (!post) throw new ApiError(404, 'That post is no longer there');
   res.json({ post });
 }
@@ -88,7 +81,7 @@ export async function reposts(req: Request, res: Response) {
 export async function stories(req: Request, res: Response) {
   const rows = await query<{ mine: boolean; seen: boolean; following: boolean; created_at: string; store: { id: string } }>(
     `${POSTS} AND p.kind = 'story' ORDER BY p.created_at LIMIT 300`,
-    [viewerOf(req)]
+    [await viewerOf(req)]
   );
   const shops = new Map<string, { store: unknown; mine: boolean; following: boolean; items: typeof rows; latest: number }>();
   for (const row of rows) {
@@ -265,7 +258,7 @@ const COMMENTS = `
    WHERE NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = $1 AND b.blocked_id = c.user_id)`;
 
 export async function comments(req: Request, res: Response) {
-  res.json({ comments: await query(`${COMMENTS} AND c.post_id = $2 ORDER BY c.created_at DESC LIMIT 200`, [viewerOf(req), idOf(req)]) });
+  res.json({ comments: await query(`${COMMENTS} AND c.post_id = $2 ORDER BY c.created_at DESC LIMIT 200`, [await viewerOf(req), idOf(req)]) });
 }
 
 export async function comment(req: Request, res: Response) {
