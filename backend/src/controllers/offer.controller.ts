@@ -5,7 +5,16 @@ import { findRequestById, updateRequestStatus } from '../models/request.model';
 import { MAX_ACTIVE_JOBS, countActiveJobs, createOrder } from '../models/order.model';
 import { findUserById } from '../models/user.model';
 import { notifyNewOffer, notifyOfferAccepted } from '../services/notification.service';
+import { queryOne } from '../db/pool';
 import { ApiError } from '../middleware/errorHandler';
+
+async function isApprovedShopper(userId: string) {
+  const profile = await queryOne<{ verification_status: string }>(
+    'SELECT verification_status FROM shopper_profiles WHERE user_id = $1',
+    [userId]
+  );
+  return profile?.verification_status === 'approved';
+}
 
 const createOfferSchema = z.object({
   requestId: z.string().uuid(),
@@ -18,6 +27,10 @@ const createOfferSchema = z.object({
 
 export async function submitOffer(req: Request, res: Response) {
   const input = createOfferSchema.parse(req.body);
+
+  if (!(await isApprovedShopper(req.user!.id))) {
+    throw new ApiError(403, 'Your ID must be approved before you can send offers. Open Verification to send it or check its progress.');
+  }
 
   const requestRow = await findRequestById(input.requestId);
   if (!requestRow) throw new ApiError(404, 'Request not found');
@@ -63,6 +76,10 @@ export async function acceptOffer(req: Request, res: Response) {
   if (!requestRow) throw new ApiError(404, 'Request not found');
   if (requestRow.customer_id !== req.user!.id) throw new ApiError(403, 'Not authorized to accept this offer');
   if (requestRow.status === 'assigned') throw new ApiError(409, 'This request already has an assigned shopper');
+
+  if (!(await isApprovedShopper(offer.shopper_id))) {
+    throw new ApiError(409, 'This shopper’s ID is not approved yet. Please pick another offer.');
+  }
 
   if (await countActiveJobs(offer.shopper_id) >= MAX_ACTIVE_JOBS) {
     throw new ApiError(409,
