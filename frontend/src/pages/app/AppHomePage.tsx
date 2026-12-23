@@ -130,9 +130,9 @@ export function AppHomePage() {
         <h1 className="app-title">{user ? user.fullName.split(' ')[0] : 'Duka'}</h1>
       </header>
 
-      <Link ref={search} to="/marketplace" className="glass app-press -mt-3 flex min-h-[52px] items-center gap-3 rounded-full px-5 text-[17px] text-ink-2"><Search size={20} aria-hidden /> Search phones, clothes, food</Link>
+      <div className="-mt-3 empty:hidden"><Stories version={version} /></div>
 
-      <div className="-my-2 empty:hidden"><Stories version={version} /></div>
+      <Link ref={search} to="/marketplace" className="glass app-press -mt-3 flex min-h-[52px] items-center gap-3 rounded-full px-5 text-[17px] text-ink-2"><Search size={20} aria-hidden /> Search phones, clothes, food</Link>
 
       {activeOrder && <div className="-my-3"><ActionNeededBanner status={activeOrder.status} perspective="customer" to={`/app/orders/${activeOrder.id}`} /></div>}
       {activeOrder && !isYourTurn(activeOrder.status, 'customer') && (

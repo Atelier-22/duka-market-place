@@ -354,7 +354,8 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
         guard let scroll = webView?.scrollView, let piece = glassPieces.first(where: \.sticks), let view = glass[piece.id] else { return }
         let top = scroll.contentOffset.y + self.view.safeAreaInsets.top + 2
         let travel = max(1, piece.frame.minY - self.view.safeAreaInsets.top - 2)
-        let part = min(1, max(0, scroll.contentOffset.y / travel))
+        let run = min(travel, 64)
+        let part = min(1, max(0, (scroll.contentOffset.y - travel + run) / run))
         let buttons = CGFloat(item.rightBarButtonItems?.count ?? 0) * 58 + (item.rightBarButtonItems?.isEmpty == false ? 4 : 0)
         let height = piece.frame.height + (44 - piece.frame.height) * part
         view.frame = CGRect(x: piece.frame.minX, y: max(piece.frame.minY, top), width: piece.frame.width - buttons * part, height: height)
