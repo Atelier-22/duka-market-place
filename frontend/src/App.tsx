@@ -100,6 +100,7 @@ const AdminKnowledgePage = lazy(() => import('./pages/admin/AdminKnowledgePage')
 const AppHomePage = lazy(() => import('./pages/app/AppHomePage').then((m) => ({ default: m.AppHomePage })));
 
 const FeedPage = lazy(() => import('./pages/feed/FeedPage').then((m) => ({ default: m.FeedPage })));
+const RepostsPage = lazy(() => import('./pages/feed/RepostsPage').then((m) => ({ default: m.RepostsPage })));
 const NewPostPage = lazy(() => import('./pages/feed/NewPostPage').then((m) => ({ default: m.NewPostPage })));
 
 function NativeHome() {
@@ -134,6 +135,7 @@ export default function App() {
 
         <Route element={<MarketLayout />}>
           <Route path="/feed" element={<FeedPage />} />
+          <Route path="/feed/reposts" element={<RepostsPage />} />
           <Route path="/marketplace" element={<MarketplacePage />} />
           <Route path="/store/:slug" element={<StorePage />} />
           <Route path="/product/:id" element={<ProductPage />} />

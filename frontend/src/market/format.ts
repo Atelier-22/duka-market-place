@@ -47,6 +47,8 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   refunded: 'Refunded',
 };
 
+export const plainCount = (n: number) => (n < 10_000 ? n.toLocaleString('en-UG') : shortCount(n));
+
 export function shortCount(n: number): string {
   if (n < 1000) return String(n);
   const [size, unit] = n < 1_000_000 ? [1000, 'K'] : [1_000_000, 'M'];

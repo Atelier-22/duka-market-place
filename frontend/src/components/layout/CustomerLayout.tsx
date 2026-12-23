@@ -1,4 +1,4 @@
-import { Heart, Home, MessageCircle, Package, PlusCircle, ShoppingBag, Store, User } from 'lucide-react';
+import { Heart, Home, MessageCircle, Package, PlusCircle, Repeat2, ShoppingBag, Store, User } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { NavItem } from './MobileNav';
 
@@ -11,6 +11,7 @@ const ITEMS: NavItem[] = [
   { to: '/marketplace', label: 'Shop', icon: Store },
   { to: '/app/purchases', label: 'Purchases', icon: ShoppingBag },
   { to: '/app/following', label: 'Following', icon: Heart },
+  { to: '/feed/reposts', label: 'Reposts', icon: Repeat2 },
 ];
 
 export function CustomerLayout() {

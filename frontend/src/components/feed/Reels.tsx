@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, ChevronRight, Heart, MessageCircle, MoreHorizontal, Play, Send, Volume2, VolumeX, X } from 'lucide-react';
+import { BadgeCheck, ChevronRight, Heart, MessageCircle, MoreHorizontal, Play, Repeat2, Send, Volume2, VolumeX, X } from 'lucide-react';
 import { api } from '../../services/api';
-import { formatUgx, shortCount } from '../../market/format';
+import { formatUgx, plainCount, shortCount } from '../../market/format';
 import { newSeed } from '../../lib/interest';
 import { CommentsSheet } from './CommentsSheet';
 import { PostMenu } from './PostMenu';
@@ -27,7 +27,7 @@ interface ReelProps {
 }
 
 function Reel({ post, active, near, muted, onMuted, onBusy, onChange, onGone, onClose }: ReelProps) {
-  const { like, follow, share } = usePostActions(post, onChange);
+  const { like, follow, repost, share } = usePostActions(post, onChange);
   const signInFirst = useSignInFirst();
   const video = useRef<HTMLVideoElement>(null);
   const line = useRef<HTMLSpanElement>(null);
@@ -100,7 +100,8 @@ function Reel({ post, active, near, muted, onMuted, onBusy, onChange, onGone, on
       <div className="reel__side">
         <button type="button" onClick={() => like(!post.liked)} aria-pressed={post.liked} aria-label={post.liked ? 'Unlike' : 'Like'}><Heart key={String(post.liked)} size={31} className={post.liked ? 'feed-liked' : ''} />{post.likes > 0 && <span>{shortCount(post.likes)}</span>}</button>
         <button type="button" onClick={() => setTalking(true)} aria-label={post.comments === 1 ? '1 comment' : `${post.comments} comments`}><MessageCircle size={30} className="-scale-x-100" />{post.comments > 0 && <span>{shortCount(post.comments)}</span>}</button>
-        <button type="button" onClick={share} aria-label="Share"><Send size={28} /></button>
+        {!post.mine && <button type="button" onClick={repost} aria-pressed={!!post.reposted} aria-label={post.reposted ? 'Undo repost' : 'Repost'} className={post.reposted ? 'feed-reposted' : ''}><Repeat2 size={31} />{!!post.reposts && <span>{shortCount(post.reposts)}</span>}</button>}
+        <button type="button" onClick={share} aria-label="Share"><Send size={28} />{!!post.shares && <span>{shortCount(post.shares)}</span>}</button>
         <button type="button" onClick={() => signInFirst(() => setMenu({}))} aria-label="More"><MoreHorizontal size={28} /></button>
         <button type="button" onClick={() => onMuted(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>{muted ? <VolumeX size={26} /> : <Volume2 size={26} />}</button>
       </div>
@@ -115,7 +116,7 @@ function Reel({ post, active, near, muted, onMuted, onBusy, onChange, onGone, on
           {!post.mine && !post.following && <button type="button" onClick={follow} className="reel__follow">Follow</button>}
         </div>
         {post.caption && <p className="mt-1 line-clamp-2 text-[15px] leading-snug">{post.caption}</p>}
-        {views > 0 && <p className="mt-1 text-[14px] text-white/80">{views.toLocaleString('en-UG')} {views === 1 ? 'view' : 'views'}</p>}
+        {views > 0 && <p className="mt-1 text-[14px] text-white/80">{plainCount(views)} {views === 1 ? 'view' : 'views'}</p>}
         {product && (
           <Link to={`/product/${product.id}`} onClick={onClose} className="glass glass-dark mt-3 flex min-h-[48px] items-center gap-3 rounded-full px-5 text-[15px] font-semibold">
             <span className="min-w-0 flex-1 truncate">{product.name}</span>

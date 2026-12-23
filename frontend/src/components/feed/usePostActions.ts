@@ -18,17 +18,18 @@ export function usePostActions(post: FeedPost, onChange: (patch: Partial<FeedPos
   const { push } = useToast();
   const signInFirst = useSignInFirst();
   const turns = useRef(0);
+  const likeTurns = useRef(0);
   const { store, product } = post;
 
   function like(liked: boolean) {
     if (liked === post.liked) return;
     signInFirst(() => {
-      const turn = (turns.current += 1);
+      const turn = (likeTurns.current += 1);
       onChange({ liked, likes: Math.max(0, post.likes + (liked ? 1 : -1)) });
       if (liked && product) rememberProduct(product.id);
       (liked ? api.put(`/feed/posts/${post.id}/like`) : api.delete(`/feed/posts/${post.id}/like`))
-        .then((r) => { if (turn === turns.current) onChange({ liked: r.data.liked, likes: r.data.likes }); })
-        .catch((err) => { if (turn === turns.current) onChange({ liked: post.liked, likes: post.likes }); push(apiErrorMessage(err), 'error'); });
+        .then((r) => { if (turn === likeTurns.current) onChange({ liked: r.data.liked, likes: r.data.likes }); })
+        .catch((err) => { if (turn === likeTurns.current) onChange({ liked: post.liked, likes: post.likes }); push(apiErrorMessage(err), 'error'); });
     });
   }
 
@@ -39,11 +40,27 @@ export function usePostActions(post: FeedPost, onChange: (patch: Partial<FeedPos
     });
   }
 
-  function share() {
-    const url = product ? `${publicOrigin}/product/${product.id}` : `${publicOrigin}/store/${store.slug}`;
-    if (navigator.share) navigator.share({ title: post.caption ?? store.name, url }).catch(() => undefined);
-    else navigator.clipboard?.writeText(url).then(() => push('Link copied', 'success')).catch(() => undefined);
+  function repost() {
+    const reposted = !post.reposted;
+    const before = { reposted: post.reposted, reposts: post.reposts ?? 0 };
+    signInFirst(() => {
+      const turn = (turns.current += 1);
+      onChange({ reposted, reposts: Math.max(0, before.reposts + (reposted ? 1 : -1)) });
+      (reposted ? api.put(`/feed/posts/${post.id}/repost`) : api.delete(`/feed/posts/${post.id}/repost`))
+        .then((r) => { if (turn === turns.current) onChange({ reposted: r.data.reposted, reposts: r.data.reposts }); if (reposted) push('Reposted', 'success'); })
+        .catch((err) => { if (turn === turns.current) onChange(before); push(apiErrorMessage(err), 'error'); });
+    });
   }
 
-  return { like, follow, share };
+  function countShare() {
+    api.post(`/feed/posts/${post.id}/share`).then((r) => onChange({ shares: r.data.shares })).catch(() => undefined);
+  }
+
+  function share() {
+    const url = product ? `${publicOrigin}/product/${product.id}` : `${publicOrigin}/store/${store.slug}`;
+    if (navigator.share) navigator.share({ title: post.caption ?? store.name, url }).then(countShare).catch(() => undefined);
+    else navigator.clipboard?.writeText(url).then(() => { push('Link copied', 'success'); countShare(); }).catch(() => undefined);
+  }
+
+  return { like, follow, repost, share };
 }
