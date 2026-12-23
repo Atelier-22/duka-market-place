@@ -125,7 +125,7 @@ async function commonsPages(params: Record<string, string>, width: 500 | 960): P
   const data = await askWiki<{ pages?: CommonsPage[] }>(COMMONS, query);
   return (data.pages ?? []).filter((page) => {
     const info = page.imageinfo?.[0];
-    return !!info && !!EXTENSIONS[info.mime] && !!info.thumburl?.startsWith('https://upload.wikimedia.org/') && commonsLicense(page) !== null;
+    return !!info && !!EXTENSIONS[info.mime] && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(info.thumburl ?? '') && commonsLicense(page) !== null;
   });
 }
 
@@ -137,10 +137,8 @@ async function searchWikipedia(name: string, colour: string): Promise<FoundPhoto
   const query = new URLSearchParams({
     action: 'query', format: 'json', formatversion: '2', generator: 'search', gsrlimit: '3', gsrsearch: name, prop: 'images', imlimit: '100',
   });
-  const articles = await askWiki<{ pages?: { title: string; index?: number; images?: { title: string }[] }[] }>(WIKIPEDIA, query);
-  const wanted = words(name);
+  const articles = await askWiki<{ pages?: { index?: number; images?: { title: string }[] }[] }>(WIKIPEDIA, query);
   const files = (articles.pages ?? [])
-    .filter((article) => wanted.some((word) => article.title.toLowerCase().includes(word)))
     .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
     .flatMap((article) => article.images ?? [])
     .map((image) => image.title)
