@@ -62,7 +62,6 @@ jobs:
           mkdir shots
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() if '26-5' in k for x in v if x['name']=='iPhone 17'][0])")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$UDID"
       - name: Icon
         continue-on-error: true
         run: |
@@ -75,7 +74,7 @@ jobs:
         run: |
           npx cap sync ios
           cd ios/App
-          xcodebuild -quiet -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath buildsim ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -quiet -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath buildsim ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO build
       - name: Screens
         run: |
           APP=com.dukashoppers.app
