@@ -220,3 +220,209 @@ html[data-native] .action-bar {
     border: 1px solid rgb(var(--line-strong));
   }
 }
+
+html[data-native] .duka-boot,
+html[data-native] .duka-brand-overlay {
+  background: #0b3d2e;
+}
+html[data-native] .duka-boot__glow,
+html[data-native] .duka-brand-overlay__glow {
+  display: none;
+}
+html[data-native] .duka-boot__stage {
+  animation: none;
+}
+html[data-native] .duka-boot__mark,
+html[data-native] .duka-brand-overlay__mark {
+  filter: none;
+}
+html[data-native] .duka-boot__text,
+html[data-native] .duka-brand-overlay__label {
+  color: rgb(255 255 255 / 0.85);
+}
+
+.sign {
+  min-height: 100dvh;
+  background: #0b3d2e;
+  color: #fff;
+}
+html[data-native]:has(.sign) body,
+html[data-native]:has(.sign) body::before {
+  background: #0b3d2e;
+}
+.sign__close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 4px);
+  left: 12px;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.sign__body {
+  display: flex;
+  max-width: 27rem;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 76px) 24px calc(env(safe-area-inset-bottom) + 24px);
+}
+.sign__title {
+  margin-top: 20px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+.sign__form {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 32px;
+}
+.sign__label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.sign__input {
+  width: 100%;
+  height: 54px;
+  padding: 0 16px;
+  border: 2px solid #fff;
+  border-radius: 14px;
+  outline: none;
+  background: #fff;
+  color: #10201a;
+  caret-color: #137a4c;
+  font-size: 17px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.sign__input:-webkit-autofill {
+  -webkit-text-fill-color: #10201a;
+  box-shadow: inset 0 0 0 60px #fff;
+}
+.sign__input:focus {
+  border-color: #3ddc8f;
+}
+.sign__input[aria-invalid] {
+  border-color: #ff9d8f;
+}
+.sign__show {
+  position: absolute;
+  inset: 0 4px 0 auto;
+  padding: 0 14px;
+  color: #137a4c;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sign__link {
+  min-height: 44px;
+  padding: 0 4px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+.sign__form > .sign__link {
+  margin: -8px 0 -4px;
+}
+.sign__submit {
+  min-height: 54px;
+  border-radius: 14px;
+  background: #2ecc80;
+  color: #06281c;
+  font-size: 17px;
+  font-weight: 700;
+}
+.sign__submit:active,
+.sign__submit:disabled {
+  opacity: 0.75;
+}
+.sign__error {
+  margin-top: 6px;
+  color: #ffc9c0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.sign__swap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 16px;
+  font-size: 16px;
+}
+.sign__roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.5fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #072a20;
+}
+.sign__roles button {
+  min-height: 44px;
+  border-radius: 11px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sign__roles button[aria-checked='true'] {
+  background: #fff;
+  color: #0b3d2e;
+}
+.sign__consent {
+  display: flex;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.sign__consent input {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  accent-color: #2ecc80;
+}
+.sign__consent a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.search-answer {
+  display: flex;
+  gap: 14px;
+  margin-top: 1.25rem;
+  padding: 18px;
+  border-radius: 1.4rem;
+}
+.search-answer__mark {
+  display: flex;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #137a4c;
+  color: #fff;
+}
+.search-answer[data-state='no'] .search-answer__mark {
+  background: #c2410c;
+}
+.search-answer[data-state='asking'] .search-answer__mark {
+  border: 3px solid rgb(var(--brand-ink) / 0.15);
+  border-top-color: #1fae6b;
+  background: none;
+  animation: search-turn 800ms linear infinite;
+}
+@keyframes search-turn {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-answer[data-state='asking'] .search-answer__mark { animation: none; }
+}

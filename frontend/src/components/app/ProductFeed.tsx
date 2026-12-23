@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../services/api';
 import { PublicProduct } from '../../market/types';
-import { formatUgx } from '../../market/format';
+import { conditionLabel, formatUgx } from '../../market/format';
+import { smallPicture } from '../../lib/picture';
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
 
-const PAGE = 20;
+const PAGE = 40;
 
 export function ProductFeed({ title, category, excludeId }: { title: string; category?: string; excludeId?: string }) {
   const [products, setProducts] = useState<PublicProduct[]>([]);
@@ -37,7 +38,7 @@ export function ProductFeed({ title, category, excludeId }: { title: string; cat
   useEffect(() => {
     const target = end.current;
     if (!target || done || failed) return;
-    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) void load(); }, { rootMargin: '900px' });
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) void load(); }, { rootMargin: '2000px' });
     observer.observe(target);
     return () => observer.disconnect();
   }, [load, done, failed, products.length]);
@@ -52,11 +53,12 @@ export function ProductFeed({ title, category, excludeId }: { title: string; cat
         {shown.map((p) => (
           <Link key={p.id} to={`/product/${p.id}`} className="app-press min-w-0">
             <span className="relative block aspect-square overflow-hidden rounded-[1.4rem] bg-white">
-              {p.imageUrl && <img src={p.imageUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+              {p.imageUrl && <img src={smallPicture(p.imageUrl)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
               {p.discountPercent > 0 && <span className="glass app-glass-tag">{p.discountPercent}% off</span>}
             </span>
             <span className="mt-2 line-clamp-2 block text-[15px] font-medium leading-snug text-ink">{p.name}</span>
             <span className="mt-0.5 block text-[15px] font-semibold text-ink">{formatUgx(p.priceUgx)}</span>
+            {p.condition !== 'new' && <span className="block text-[13px] font-medium text-ink-2">{conditionLabel(p.condition)}</span>}
             {p.store && <span className="block truncate text-[13px] text-ink-2">{p.store.name}</span>}
           </Link>
         ))}

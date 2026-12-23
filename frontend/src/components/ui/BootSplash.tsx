@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { DukaMark } from './DukaLogo';
 import { BRAND } from '../../config/brand';
-import { isNativeApp } from '../../lib/native';
+import { isNativeApp, showLightStatusBar, syncStatusBar } from '../../lib/native';
+import { keptHome, loadHome } from '../../lib/homeData';
 
-const SHOW_MS = isNativeApp ? 900 : 5000;
+const SHOW_MS = isNativeApp ? 450 : 5000;
+const LONGEST_MS = 3000;
 const FADE_MS = 420;
 
 export function BootSplash() {
@@ -13,9 +15,22 @@ export function BootSplash() {
 
   useEffect(() => {
     if (phase === 'done') return;
-    const leave = setTimeout(() => setPhase('leaving'), SHOW_MS);
-    const done = setTimeout(() => setPhase('done'), SHOW_MS + FADE_MS);
-    return () => { clearTimeout(leave); clearTimeout(done); };
+    let done: ReturnType<typeof setTimeout> | undefined;
+    let left = false;
+    const go = () => {
+      if (left) return;
+      left = true;
+      setPhase('leaving');
+      if (isNativeApp && !document.querySelector('.sign')) syncStatusBar();
+      done = setTimeout(() => setPhase('done'), FADE_MS);
+    };
+    if (isNativeApp) showLightStatusBar();
+    let shown = false;
+    let ready = !isNativeApp || keptHome() !== null;
+    const leave = setTimeout(() => { shown = true; if (ready) go(); }, SHOW_MS);
+    const longest = setTimeout(go, Math.max(SHOW_MS, LONGEST_MS));
+    if (isNativeApp) loadHome().catch(() => undefined).then(() => { ready = true; if (shown) go(); });
+    return () => { left = true; clearTimeout(leave); clearTimeout(longest); clearTimeout(done); };
   }, []);
 
   if (phase === 'done') return null;

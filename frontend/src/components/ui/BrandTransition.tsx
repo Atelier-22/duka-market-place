@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { DukaMark } from './DukaLogo';
 import { BRAND } from '../../config/brand';
+import { isNativeApp } from '../../lib/native';
 import {
   LOGO_HOLD_DURATION,
   LOGO_SPRING,
@@ -32,6 +33,8 @@ interface BrandTransitionValue {
 }
 
 const BrandTransitionContext = createContext<BrandTransitionValue | undefined>(undefined);
+
+const HOLD = isNativeApp ? 250 : LOGO_HOLD_DURATION;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -59,7 +62,7 @@ export function BrandTransitionProvider({ children }: { children: ReactNode }) {
       failure = err;
     }
     const elapsed = performance.now() - started;
-    await wait(Math.max(0, LOGO_TRANSITION_DURATION + LOGO_HOLD_DURATION - elapsed));
+    await wait(Math.max(0, LOGO_TRANSITION_DURATION + HOLD - elapsed));
 
     setPhase('out');
     await wait(OVERLAY_DURATION);
@@ -75,7 +78,7 @@ export function BrandTransitionProvider({ children }: { children: ReactNode }) {
     '--overlay-ms': `${OVERLAY_DURATION}ms`,
     '--logo-ms': `${Math.max(logoSpring.duration, LOGO_TRANSITION_DURATION)}ms`,
     '--logo-ease': logoSpring.easing,
-    '--glow-ms': `${LOGO_TRANSITION_DURATION + LOGO_HOLD_DURATION}ms`,
+    '--glow-ms': `${LOGO_TRANSITION_DURATION + HOLD}ms`,
   } as CSSProperties;
 
   return (

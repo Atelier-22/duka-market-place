@@ -15,6 +15,8 @@ import { BRAND } from '../../config/brand';
 import { UserRole } from '../../types';
 import { homeFor } from '../../utils/home';
 import '../../styles/auth.css';
+import { NativeAuth } from '../../components/app/NativeAuth';
+import { isNativeApp } from '../../lib/native';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { internalPath } from '../../utils/safePath';
 
@@ -69,7 +71,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     if (next === shown || phase !== 'idle') return;
     const url = next === 'login' ? '/login' : `/register${role !== 'customer' ? `?role=${role}` : ''}`;
 
-    if (prefersReducedMotion()) {
+    if (isNativeApp || prefersReducedMotion()) {
       setShown(next);
       navigate(url, { replace: true });
       return;
@@ -136,7 +138,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     if (phone.replace(/\D/g, '').length < 9) next.phone = 'Enter the phone number you will sign in with.';
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'That email does not look right.';
     if (newPassword.length < 8) next.password = 'Use at least 8 characters.';
-    if (confirm !== newPassword) next.confirm = 'The two passwords do not match.';
+    if (!isNativeApp && confirm !== newPassword) next.confirm = 'The two passwords do not match.';
     if (!consented) next.consent = 'Please agree to the Privacy Policy and Terms before creating an account.';
     setFieldErrors(next);
     return Object.keys(next).length === 0;
@@ -175,6 +177,49 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     '--content-in': `${AUTH_PHASES.contentIn}ms`,
     '--content-in-delay': `${AUTH_PHASES.contentInDelay}ms`,
   } as CSSProperties;
+
+  const forgot = (
+      <Modal open={forgotOpen} onClose={() => setForgotOpen(false)} title="Forgot your password?" maxWidth="max-w-md">
+        <p className="text-sm text-ink-2">
+          Resetting it yourself is not available yet. Message support with the phone number on your account and a person will reset it for you, usually within the hour.
+        </p>
+        <div className="mt-4 flex flex-col gap-2">
+          <a
+            href={`https://wa.me/${waDigits}?text=${encodeURIComponent('Hi Duka, please reset my password.')}`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex min-h-[48px] items-center gap-3 rounded-lg border border-line px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-2"
+          >
+            <MessageCircle size={18} strokeWidth={1.8} className="text-brand-green" /> WhatsApp {BRAND.supportPhone}
+          </a>
+          <a
+            href={`mailto:${BRAND.supportEmail}?subject=${encodeURIComponent('Password reset')}`}
+            className="flex min-h-[48px] items-center gap-3 rounded-lg border border-line px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-2"
+          >
+            <Mail size={18} strokeWidth={1.8} className="text-brand-green" /> {BRAND.supportEmail}
+          </a>
+        </div>
+      </Modal>
+  );
+
+  if (isNativeApp) {
+    return (
+      <NativeAuth
+        login={isLogin}
+        onSwitch={() => switchTo(isLogin ? 'signup' : 'login')}
+        onLogin={handleLogin}
+        onSignup={handleSignup}
+        busy={isLogin ? loggingIn : signingUp}
+        error={isLogin ? loginError : signupError}
+        errors={fieldErrors}
+        values={{ identifier, password, fullName, phone, email, newPassword, consented, role }}
+        set={{ identifier: setIdentifier, password: setPassword, fullName: setFullName, phone: setPhone, email: setEmail, newPassword: setNewPassword, consented: setConsented, role: setRole }}
+        onForgot={() => setForgotOpen(true)}
+      >
+        {forgot}
+      </NativeAuth>
+    );
+  }
 
   return (
     <div className="auth" data-phase={phase} data-mode={shown} style={style}>
@@ -398,27 +443,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         </div>
       </div>
 
-      <Modal open={forgotOpen} onClose={() => setForgotOpen(false)} title="Forgot your password?" maxWidth="max-w-md">
-        <p className="text-sm text-ink-2">
-          Resetting it yourself is not available yet. Message support with the phone number on your account and a person will reset it for you, usually within the hour.
-        </p>
-        <div className="mt-4 flex flex-col gap-2">
-          <a
-            href={`https://wa.me/${waDigits}?text=${encodeURIComponent('Hi Duka, please reset my password.')}`}
-            target="_blank"
-            rel="noreferrer"
-            className="flex min-h-[48px] items-center gap-3 rounded-lg border border-line px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-2"
-          >
-            <MessageCircle size={18} strokeWidth={1.8} className="text-brand-green" /> WhatsApp {BRAND.supportPhone}
-          </a>
-          <a
-            href={`mailto:${BRAND.supportEmail}?subject=${encodeURIComponent('Password reset')}`}
-            className="flex min-h-[48px] items-center gap-3 rounded-lg border border-line px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-2"
-          >
-            <Mail size={18} strokeWidth={1.8} className="text-brand-green" /> {BRAND.supportEmail}
-          </a>
-        </div>
-      </Modal>
+      {forgot}
     </div>
   );
 }

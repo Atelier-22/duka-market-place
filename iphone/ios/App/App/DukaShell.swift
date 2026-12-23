@@ -71,6 +71,7 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
     private var current: [ShellTab] = []
     private var chromeHidden = true
     private var avatarKey: String?
+    private let cover = UIImageView(image: UIImage(named: "Splash"))
 
     override var childForStatusBarStyle: UIViewController? { web }
     override var childForStatusBarHidden: UIViewController? { web }
@@ -111,6 +112,17 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
             bar.leadingAnchor.constraint(equalTo: chrome.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: chrome.trailingAnchor),
         ])
+
+        cover.backgroundColor = UIColor(red: 11 / 255, green: 61 / 255, blue: 46 / 255, alpha: 1)
+        cover.contentMode = .scaleAspectFill
+        cover.clipsToBounds = true
+        pin(cover, to: view)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in self?.liftCover() }
+    }
+
+    private func liftCover() {
+        guard cover.superview != nil else { return }
+        UIView.animate(withDuration: 0.2, animations: { self.cover.alpha = 0 }) { _ in self.cover.removeFromSuperview() }
     }
 
     private func pin(_ child: UIView, to parent: UIView) {
@@ -126,6 +138,7 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let state = message.body as? [String: Any] else { return }
+        liftCover()
         let dark = state["dark"] as? Bool ?? false
         overrideUserInterfaceStyle = dark ? .dark : .light
         chrome.tintColor = dark

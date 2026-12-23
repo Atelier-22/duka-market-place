@@ -4,20 +4,15 @@ import { ChevronRight, Footprints, Package, Search, Store } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Order, OrderStatus, ShoppingRequest } from '../../types';
-import { PublicProduct, PublicStore } from '../../market/types';
-import { categoryLabel, formatUgx } from '../../market/format';
+import { PublicProduct } from '../../market/types';
+import { HomeData, keptHome, loadHome } from '../../lib/homeData';
+import { smallPicture } from '../../lib/picture';
+import { categoryLabel, conditionLabel, formatUgx } from '../../market/format';
 import { ActionNeededBanner, isYourTurn } from '../../components/domain/ActionNeededBanner';
 import { CategoryTiles } from '../../components/app/CategoryTiles';
 import { ProductFeed } from '../../components/app/ProductFeed';
 import { VerifiedBadge } from '../../components/market/VerifiedBadge';
 import { Bone, SkeletonRegion } from '../../components/ui/Skeleton';
-
-interface HomeData {
-  featured: PublicProduct[];
-  newest: PublicProduct[];
-  stores: PublicStore[];
-  categories: { category: string; products: number; stores: number }[];
-}
 
 const FINISHED: OrderStatus[] = ['completed', 'cancelled', 'refunded'];
 
@@ -34,11 +29,12 @@ function Shelf({ title, products }: { title: string; products: PublicProduct[] }
         {products.map((p) => (
           <Link key={p.id} to={`/product/${p.id}`} className="app-press w-40 shrink-0 snap-start">
             <span className="relative block aspect-square overflow-hidden rounded-[1.25rem] bg-white">
-              {p.imageUrl && <img src={p.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />}
+              {p.imageUrl && <img src={smallPicture(p.imageUrl)} alt="" loading="lazy" className="h-full w-full object-cover" />}
               {p.discountPercent > 0 && <span className="glass app-glass-tag">{p.discountPercent}% off</span>}
             </span>
             <span className="mt-2 block truncate text-[15px] font-medium text-ink">{p.name}</span>
             <span className="block text-[15px] text-ink-2">{formatUgx(p.priceUgx)}</span>
+            {p.condition !== 'new' && <span className="block text-[13px] font-medium text-ink-2">{conditionLabel(p.condition)}</span>}
           </Link>
         ))}
       </div>
@@ -48,14 +44,14 @@ function Shelf({ title, products }: { title: string; products: PublicProduct[] }
 
 export function AppHomePage() {
   const { user } = useAuth();
-  const [home, setHome] = useState<HomeData | null>(null);
+  const [home, setHome] = useState<HomeData | null>(keptHome);
   const [failed, setFailed] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [requests, setRequests] = useState<ShoppingRequest[]>([]);
 
   const load = useCallback(() => {
     setFailed(false);
-    api.get('/marketplace/home').then((r) => setHome(r.data)).catch(() => setFailed(true));
+    loadHome().then(setHome).catch(() => setFailed(!keptHome()));
   }, []);
 
   useEffect(load, [load]);
@@ -109,9 +105,9 @@ export function AppHomePage() {
         <SkeletonRegion label="Loading shop"><Bone className="aspect-[4/5] w-full rounded-[1.75rem]" /></SkeletonRegion>
       ) : heroes.length > 0 && (
         <section aria-label="Popular now" className="app-shelf">
-          {heroes.map((p) => (
+          {heroes.map((p, i) => (
             <Link key={p.id} to={`/product/${p.id}`} className={`app-hero app-press ${heroes.length === 1 ? 'app-hero--only' : ''}`}>
-              {p.imageUrl && <img src={p.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+              {p.imageUrl && <img src={p.imageUrl} alt="" loading={i < 2 ? 'eager' : 'lazy'} className="absolute inset-0 h-full w-full object-cover" />}
               <span className="glass glass-dark app-hero__text">
                 <span className="block text-[13px] font-semibold text-white/85">{p.discountPercent > 0 ? `${p.discountPercent}% off` : categoryLabel(p.category)}</span>
                 <span className="mt-1 line-clamp-2 block text-[26px] font-bold leading-[1.12] tracking-tight">{p.name}</span>

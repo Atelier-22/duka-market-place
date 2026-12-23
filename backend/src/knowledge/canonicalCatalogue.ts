@@ -37,6 +37,11 @@ const line = (brand: string, family: string, category: string, kind: string, rel
   models.map((model) => ({ brand, family, model, category, kind, releasedOn, aliases }));
 
 export const CANONICAL_CATALOGUE: CatalogueProduct[] = [
+  ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2016-09-16', ['iPhone 7', 'iPhone 7 Plus']),
+  ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2017-09-22', ['iPhone 8', 'iPhone 8 Plus']),
+  ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2017-11-03', ['iPhone X']),
+  ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2018-09-21', ['iPhone XS', 'iPhone XS Max']),
+  ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2018-10-26', ['iPhone XR']),
   ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2019-09-20', ['iPhone 11', 'iPhone 11 Pro', 'iPhone 11 Pro Max']),
   ...line('Apple', 'iPhone SE', 'phones', 'Smartphones', '2020-04-24', ['iPhone SE (2nd generation)']),
   ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2020-10-23', ['iPhone 12', 'iPhone 12 mini', 'iPhone 12 Pro', 'iPhone 12 Pro Max']),
@@ -47,6 +52,9 @@ export const CANONICAL_CATALOGUE: CatalogueProduct[] = [
   ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2024-09-20', ['iPhone 16', 'iPhone 16 Plus', 'iPhone 16 Pro', 'iPhone 16 Pro Max']),
   ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2025-02-28', ['iPhone 16e']),
   ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2025-09-19', ['iPhone 17', 'iPhone 17 Pro', 'iPhone 17 Pro Max', 'iPhone Air']),
+  ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2026-03-11', ['iPhone 17e']),
+  ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2026-09-18', ['iPhone 18 Pro', 'iPhone 18 Pro Max']),
+  ...line('Apple', 'iPhone', 'phones', 'Smartphones', '2026-10-23', ['iPhone Duo']),
   ...line('Apple', 'iPad', 'phones', 'Tablets', '2021-09-24', ['iPad (9th generation)']),
   ...line('Apple', 'iPad', 'phones', 'Tablets', '2022-10-26', ['iPad (10th generation)']),
   ...line('Apple', 'iPad', 'phones', 'Tablets', '2025-03-12', ['iPad (A16)']),
@@ -65,6 +73,9 @@ export const CANONICAL_CATALOGUE: CatalogueProduct[] = [
   ...line('Apple', 'MacBook Pro', 'computers', 'Laptops', '2023-01-24', ['MacBook Pro 14-inch (M2 Pro)', 'MacBook Pro 16-inch (M2 Max)']),
   ...line('Apple', 'MacBook Pro', 'computers', 'Laptops', '2023-11-07', ['MacBook Pro 14-inch (M3)', 'MacBook Pro 14-inch (M3 Pro)', 'MacBook Pro 16-inch (M3 Max)']),
   ...line('Apple', 'MacBook Pro', 'computers', 'Laptops', '2024-11-08', ['MacBook Pro 14-inch (M4)', 'MacBook Pro 14-inch (M4 Pro)', 'MacBook Pro 16-inch (M4 Max)']),
+  ...line('Apple', 'MacBook Pro', 'computers', 'Laptops', '2025-10-22', ['MacBook Pro 14-inch (M5)']),
+  ...line('Apple', 'MacBook Neo', 'computers', 'Laptops', '2026-03-11', ['MacBook Neo']),
+  ...line('Apple', 'MacBook Pro', 'computers', 'Laptops', '2026-11-06', ['MacBook Pro 14-inch Touchscreen', 'MacBook Pro 16-inch Touchscreen']),
 
   ...line('Samsung', 'Galaxy S', 'phones', 'Smartphones', '2020-03-06', ['Galaxy S20', 'Galaxy S20+', 'Galaxy S20 Ultra']),
   ...line('Samsung', 'Galaxy S', 'phones', 'Smartphones', '2021-01-29', ['Galaxy S21', 'Galaxy S21+', 'Galaxy S21 Ultra']),

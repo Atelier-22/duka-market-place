@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, ImageOff, Star } from 'lucide-react';
 import { PublicProduct } from '../../market/types';
-import { formatUgx } from '../../market/format';
+import { conditionLabel, formatUgx } from '../../market/format';
+import { isNativeApp } from '../../lib/native';
+import { smallPicture } from '../../lib/picture';
 
 const SLIDE_MS = 5000;
 const MAX_SLIDES = 4;
@@ -41,7 +43,7 @@ export function ProductCard({ product, showStore = true }: { product: PublicProd
           images.map((src, i) => (
             <img
               key={src + i}
-              src={src}
+              src={isNativeApp ? smallPicture(src) : src}
               alt={i === 0 ? product.name : ''}
               loading={i === 0 ? 'lazy' : 'lazy'}
               decoding="async"
@@ -75,6 +77,7 @@ export function ProductCard({ product, showStore = true }: { product: PublicProd
             <span className="text-caption text-ink-3 line-through">{formatUgx(product.listPriceUgx)}</span>
           )}
         </div>
+        {isNativeApp && product.condition !== 'new' && <p className="mt-1 text-caption font-medium text-ink-2">{conditionLabel(product.condition)}</p>}
         {product.ratingCount > 0 && (
           <p className="mt-1 flex items-center gap-1 text-caption text-ink-2">
             <Star size={12} strokeWidth={2} className="fill-brand-yellow text-brand-yellow" />

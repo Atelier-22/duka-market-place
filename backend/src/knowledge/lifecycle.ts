@@ -3,6 +3,7 @@ import { CANONICAL_CATALOGUE, CURRENT_GENERATIONS_BY_CATEGORY, DEFAULT_CURRENT_G
 import { normalizeValue, slugify } from './normalize';
 import { CANONICAL_DETAILS } from './canonicalSpecs';
 import { GROUPED_BY } from './collections';
+import { releaseYearOf } from './assistant';
 
 
 export type Lifecycle = 'current' | 'discontinued' | 'unknown';
@@ -15,6 +16,15 @@ export function currentGenerationsFor(category: string): number {
   return Number.isInteger(fromEnv) && fromEnv >= 1 ? Math.max(perCategory, Math.min(base, perCategory + (base - DEFAULT_CURRENT_GENERATIONS))) : perCategory;
 }
 
+const AGES_BY_DATE = new Set(['phones', 'computers']);
+const YEARS_ON_SALE = 3;
+
+export function tooOldToBeNew(releasedOn: string): boolean {
+  const limit = new Date();
+  limit.setFullYear(limit.getFullYear() - YEARS_ON_SALE);
+  return new Date(releasedOn) <= limit;
+}
+
 export function computeLifecycles(products: { id: string; category: string; released_on: string | null; lifecycle_override: string | null }[]): Map<string, Lifecycle> {
   const out = new Map<string, Lifecycle>();
   const years = [...new Set(products.filter((p) => p.released_on).map((p) => Number(String(p.released_on).slice(0, 4))))].sort((a, b) => b - a);
@@ -23,6 +33,7 @@ export function computeLifecycles(products: { id: string; category: string; rele
   for (const p of products) {
     if (p.lifecycle_override === 'current' || p.lifecycle_override === 'discontinued') { out.set(p.id, p.lifecycle_override); continue; }
     if (!p.released_on) { out.set(p.id, 'unknown'); continue; }
+    if (AGES_BY_DATE.has(p.category)) { out.set(p.id, tooOldToBeNew(p.released_on) ? 'discontinued' : 'current'); continue; }
     const year = Number(String(p.released_on).slice(0, 4));
     out.set(p.id, years.indexOf(year) < keep ? 'current' : 'discontinued');
   }
@@ -85,7 +96,7 @@ export async function seedCanonicalCatalogue(): Promise<number> {
       params
     );
   }
-  if (inserted > 0) await recomputeAllLifecycles();
+  await recomputeAllLifecycles();
   invalidateSearchIndex();
   return inserted;
 }
@@ -233,6 +244,26 @@ export async function lifecycleFor(brand: string | null | undefined, model: stri
   );
   if (!row) return null;
   return { id: row.id, lifecycle: row.lifecycle_override ?? row.lifecycle, displayName: row.display_name };
+}
+
+const PART_OR_ACCESSORY = /\b(for|case|cases|cover|covers|charger|cable|protector|glass|battery|strap|stand|adapter|sleeve|earphones|earpods|screen replacement|keyboard|mouse|bag)\b/i;
+const modelWords = (text: string) => normalizeValue(text).replace(/[()\-,/]/g, ' ').split(/\s+/).filter((w) => w && w !== 'inch' && w !== 'generation');
+
+export async function isPastModel(listing: { brand?: string | null; model?: string | null; name: string; category: string }): Promise<boolean> {
+  const exact = await lifecycleFor(listing.brand, listing.model);
+  if (exact && exact.lifecycle !== 'unknown') return exact.lifecycle === 'discontinued';
+  if (!AGES_BY_DATE.has(listing.category) || PART_OR_ACCESSORY.test(listing.name)) return false;
+  const have = new Set(modelWords([listing.brand, listing.model, listing.name].filter(Boolean).join(' ')));
+  let best: { size: number; entry: IndexEntry } | null = null;
+  for (const entry of await loadIndex()) {
+    if (entry.category !== listing.category || entry.lifecycle === 'unknown') continue;
+    const need = modelWords(entry.model).filter((w) => entry.category !== 'computers' || !/^1[1-7]$/.test(w));
+    if (need.length < 2 || !need.every((w) => have.has(w))) continue;
+    if (!best || need.length > best.size) best = { size: need.length, entry };
+  }
+  if (best) return best.entry.lifecycle === 'discontinued';
+  const year = await releaseYearOf([listing.brand, listing.model, listing.name].filter(Boolean).join(' '));
+  return year !== null && tooOldToBeNew(`${year}-12-31`);
 }
 
 export interface KindHit { type: 'kind'; id: string; name: string; category: string; versionType: string | null }

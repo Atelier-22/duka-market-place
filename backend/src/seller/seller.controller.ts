@@ -23,7 +23,7 @@ import {
 import { RangeKey, sellerDashboard, storeAnalytics, storeForecast } from './analytics';
 import { notifyFollowersOfNewProduct, notifySellerVerification } from './notify';
 import { emitProductEvent } from './events';
-import { lifecycleFor } from '../knowledge/lifecycle';
+import { isPastModel } from '../knowledge/lifecycle';
 
 interface SellerContext {
   user: UserRow;
@@ -187,13 +187,12 @@ export async function getProduct(req: Request, res: Response) {
   res.json({ product: { ...product, available: availableQuantity(product) }, images: images[product.id] ?? [], variations: variations[product.id] ?? [], events });
 }
 
-async function applyLifecycleRule(input: { brand?: string | null; model?: string | null; condition?: string }, existing: { brand: string | null; model: string | null; condition: string } | null) {
+async function applyLifecycleRule(input: { name?: string; category?: string; brand?: string | null; model?: string | null; condition?: string }, existing: { name: string; category: string; brand: string | null; model: string | null; condition: string } | null) {
   const brand = input.brand !== undefined ? input.brand : existing?.brand;
   const model = input.model !== undefined ? input.model : existing?.model;
   const condition = input.condition ?? existing?.condition ?? 'new';
   if (condition !== 'new') return;
-  const known = await lifecycleFor(brand, model);
-  if (known?.lifecycle === 'discontinued') input.condition = 'used';
+  if (await isPastModel({ brand, model, name: input.name ?? existing?.name ?? '', category: input.category ?? existing?.category ?? '' })) input.condition = 'used';
 }
 
 function assertCleanDetails(specifications?: { label: string; value: string }[], variations?: { sku?: string | null }[]) {

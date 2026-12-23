@@ -9,7 +9,12 @@ const bridge = (window as Window & { Capacitor?: CapacitorBridge }).Capacitor;
 export const isNativeApp = bridge?.isNativePlatform?.() === true;
 export const publicOrigin = isNativeApp ? SITE : window.location.origin;
 
-function syncStatusBar() {
+export function showLightStatusBar() {
+  bridge?.nativePromise?.('SystemBars', 'setStyle', { style: 'DARK' }).catch(() => undefined);
+}
+
+export function syncStatusBar() {
+  if (!isNativeApp) return;
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   bridge?.nativePromise?.('SystemBars', 'setStyle', { style: dark ? 'DARK' : 'LIGHT' }).catch(() => undefined);
 }
@@ -54,7 +59,7 @@ export function startNativeShell() {
   document.documentElement.setAttribute('data-native', 'ios');
   document.addEventListener('click', keepLinksInApp, true);
   new MutationObserver(syncStatusBar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  syncStatusBar();
+  showLightStatusBar();
   trackTyping();
 }
 

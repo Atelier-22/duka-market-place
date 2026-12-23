@@ -15,15 +15,10 @@ import { StoreCard } from '../../components/market/StoreCard';
 import { PublicProduct, PublicStore } from '../../market/types';
 import { categoryLabel } from '../../market/format';
 import { CategoryTiles } from '../../components/app/CategoryTiles';
+import { SearchAnswer, SearchReply } from '../../components/app/SearchAnswer';
 import { isNativeApp } from '../../lib/native';
+import { HomeData, keptHome, loadHome } from '../../lib/homeData';
 import { FilterFacet, Interpretation, fetchFilters } from '../../market/knowledge';
-
-interface HomeData {
-  featured: PublicProduct[];
-  newest: PublicProduct[];
-  stores: PublicStore[];
-  categories: { category: string; products: number; stores: number }[];
-}
 
 const SORTS = [
   { value: 'popular', label: 'Most popular' },
@@ -64,8 +59,9 @@ export function MarketplacePage() {
     description: 'Shop products from verified local stores in Uganda. Follow the stores you like, buy with cash on delivery.',
   });
 
-  const [home, setHome] = useState<HomeData | null>(null);
+  const [home, setHome] = useState<HomeData | null>(() => (isNativeApp ? keptHome() : null));
   const [results, setResults] = useState<{ products: PublicProduct[]; total: number; stores: PublicStore[]; interpretation?: Interpretation; usedKnowledge?: boolean } | null>(null);
+  const [reply, setReply] = useState<SearchReply | 'asking' | null>(null);
   const [facets, setFacets] = useState<FilterFacet[]>([]);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState(q);
@@ -77,7 +73,7 @@ export function MarketplacePage() {
     let cancelled = false;
     setLoading(true);
     if (!browsing) {
-      api.get('/marketplace/home').then((r) => { if (!cancelled) setHome(r.data); }).finally(() => { if (!cancelled) setLoading(false); });
+      (isNativeApp ? loadHome() : api.get('/marketplace/home').then((r) => r.data as HomeData)).then((data) => { if (!cancelled) setHome(data); }).finally(() => { if (!cancelled) setLoading(false); });
     } else {
       const query = new URLSearchParams();
       if (q) query.set('q', q);
@@ -100,6 +96,22 @@ export function MarketplacePage() {
     }
     return () => { cancelled = true; };
   }, [browsing, q, category, sort, inStock, kind, brand, attrKey]);
+
+  const asks = isNativeApp && q.trim().length > 1 && !category && !kind && !brand && !attrParams.length && !inStock && sort === 'popular';
+
+  useEffect(() => {
+    if (!asks) { setReply(null); return; }
+    let cancelled = false;
+    setReply('asking');
+    api.get('/marketplace/ask', { params: { q: q.trim().slice(0, 160) }, timeout: 20_000 })
+      .then((r) => { if (!cancelled) setReply(r.data); })
+      .catch(() => { if (!cancelled) setReply(null); });
+    return () => { cancelled = true; };
+  }, [asks, q]);
+
+  const answer = reply && reply !== 'asking' ? reply : null;
+  const picked = new Set(answer?.products.map((p) => p.id));
+  const others = answer?.available === false ? [] : (results?.products ?? []).filter((p) => !picked.has(p.id));
 
   const categories = useMemo(() => home?.categories ?? [], [home]);
 
@@ -133,7 +145,7 @@ export function MarketplacePage() {
               enterKeyHint="search"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Phones, shoes, stores"
+              placeholder="What do you want?"
               aria-label="Search products and stores"
             />
           </form>
@@ -189,12 +201,13 @@ export function MarketplacePage() {
 
       {browsing ? (
         <>
+          {reply && <SearchAnswer q={q} reply={answer} />}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-h3 font-semibold text-brand-green-deep">
-                {q ? `Results for “${q}”` : kind || brand || (category ? categoryLabel(category) : 'Products')}
+                {answer ? (answer.available ? 'Tap one to buy' : answer.products.length ? 'Similar on Duka' : '') : q ? `Results for “${q}”` : kind || brand || (category ? categoryLabel(category) : 'Products')}
               </h2>
-              {results && <p className="text-small text-ink-3">{results.total} product{results.total === 1 ? '' : 's'}{results.usedKnowledge && results.interpretation && results.interpretation.matched.length > 0 ? ` · understood as ${results.interpretation.matched.map((m) => `${m.type === 'kind' || m.type === 'brand' || m.type === 'colour' ? '' : `${m.type.replace(/-/g, ' ')} `}${m.as}`).join(' · ')}` : ''}</p>}
+              {results && !reply && <p className="text-small text-ink-3">{results.total} product{results.total === 1 ? '' : 's'}{results.usedKnowledge && results.interpretation && results.interpretation.matched.length > 0 ? ` · understood as ${results.interpretation.matched.map((m) => `${m.type === 'kind' || m.type === 'brand' || m.type === 'colour' ? '' : `${m.type.replace(/-/g, ' ')} `}${m.as}`).join(' · ')}` : ''}</p>}
             </div>
             <div className="flex items-center gap-2">
               <Button variant="secondary" size="sm" onClick={() => setShowFilters((v) => !v)}>
@@ -209,7 +222,7 @@ export function MarketplacePage() {
               {attrParams.map(([k, v]) => <button key={k} type="button" onClick={() => update({ [k]: null })} className="flex min-h-[36px] items-center gap-1 rounded-full border border-brand-green bg-brand-green-mist px-3 text-sm font-medium text-brand-green-deep">{k.slice(5).replace(/-/g, ' ')}: {v} <span aria-hidden>×</span></button>)}
             </div>
           )}
-          {facets.length > 0 && (
+          {facets.length > 0 && !reply && (
             <div className="mt-3 flex flex-col gap-2">
               {facets.filter((f) => !params.get(`attr_${f.key}`)).slice(0, 4).map((f) => (
                 <div key={f.key} className="flex items-center gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -239,7 +252,19 @@ export function MarketplacePage() {
             </Card>
           )}
 
-          {loading || !results ? (
+          {answer && answer.products.length > 0 && (
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {answer.products.map((p) => <ProductCard key={p.id} product={p} />)}
+            </div>
+          )}
+          {answer ? others.length > 0 && (
+            <section className="mt-8">
+              <SectionHeader title="More results" />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {others.map((p) => <ProductCard key={p.id} product={p} />)}
+              </div>
+            </section>
+          ) : reply === 'asking' || loading || !results ? (
             <div className="mt-5"><ProductGridSkeleton /></div>
           ) : (
             <>
@@ -269,7 +294,7 @@ export function MarketplacePage() {
             </>
           )}
         </>
-      ) : loading || !home ? (
+      ) : !home ? (
         <SkeletonRegion label="Loading marketplace" className="mt-6">
           <ProductGridSkeleton />
         </SkeletonRegion>

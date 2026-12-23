@@ -7,6 +7,7 @@ import { verifyAccessToken } from '../utils/auth';
 import { findPublicStoreBySlug, follow, isFollowing, listFollowing, unfollow } from './store.model';
 import { STORE_CATEGORIES, matchCategories } from './categories';
 import { Interpretation, interpretQuery } from '../knowledge/interpret';
+import { answerSearch } from '../knowledge/assistant';
 import { PublicProductFilters, compareProducts, getPublicProduct, listPublicProducts, listPublicStores, publicCategories, recordProductView } from './product.model';
 import { listCustomerOrders, orderWithDetails, placeOrders, publicStoreReviews, reviewOrder, transitionOrder } from './order.model';
 import { notifySellerFollower } from './notify';
@@ -117,6 +118,14 @@ export async function search(req: Request, res: Response) {
   ]);
   const categories = matchCategories(q);
   res.json({ products: items.products, totalProducts: items.total, stores: shops, categories, interpretation, usedKnowledge: items.usedKnowledge });
+}
+
+export async function ask(req: Request, res: Response) {
+  const { q } = z.object({ q: z.string().trim().min(2).max(160) }).parse(req.query);
+  res.json(await answerSearch(q, async (filters) => {
+    const words = q.slice(0, 80);
+    return searchWithKnowledge(words, await interpretQuery(words), filters);
+  }));
 }
 
 function attributeFilters(queryParams: Record<string, unknown>): Record<string, string[]> {

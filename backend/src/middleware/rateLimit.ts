@@ -114,6 +114,11 @@ export const limits = {
     key: (req) => req.user?.id ?? clientIp(req),
     message: 'You are sending messages too quickly.',
   }),
+  ask: rateLimit('ask', {
+    windowMs: 10 * MINUTE,
+    max: 60,
+    message: 'You are searching too quickly. Give it a minute.',
+  }),
   location: rateLimit('location', {
     windowMs: MINUTE,
     max: 120,

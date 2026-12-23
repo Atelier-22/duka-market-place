@@ -24,9 +24,8 @@ export function MarketplaceMatches({ requestId, query, className = '' }: Matches
 
   useEffect(() => {
     if (!term || term.trim().length < 2) { setProducts([]); return; }
-    const words = term.trim().split(/\s+/).slice(0, 4).join(' ');
-    api.get(`/marketplace/search?q=${encodeURIComponent(words)}&limit=4`)
-      .then((r) => setProducts(r.data.products))
+    api.get('/marketplace/ask', { params: { q: term.trim().slice(0, 160) } })
+      .then((r) => setProducts(r.data.available ? r.data.products.slice(0, 4) : []))
       .catch(() => setProducts([]));
   }, [term]);
 

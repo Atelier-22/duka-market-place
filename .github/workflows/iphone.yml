@@ -109,6 +109,11 @@ jobs:
           shot home-scrolled -dukaScroll 330
           shot home-end -dukaScroll 1100
           shot search -dukaPath /marketplace
+          shot login -dukaPath /login
+          shot signup -dukaPath /register
+          shot found -dukaPath "/marketplace?q=cheap%20iphone%2014"
+          shot not-found -dukaPath "/marketplace?q=samsung%20s26%20ultra"
+          for N in 1 2 3 4 5 6; do xcrun simctl launch --terminate-running-process "$UDID" $APP >/dev/null; sleep "0.$N"; xcrun simctl io "$UDID" screenshot "shots/start-$N.png"; done
           shot orders -dukaPath /app/orders
           shot results -dukaPath "/marketplace?category=phones" -dukaScroll 160
           xcrun simctl ui "$UDID" appearance dark
