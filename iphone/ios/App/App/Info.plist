@@ -25,15 +25,15 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Duka uses the camera so you can add photos of items, products and your ID.</string>
+	<string>Duka uses the camera so you can take photos and videos of items and products, and photos of your ID.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Duka uses your location to set delivery addresses and track orders.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Duka uses the microphone when you record a voice note.</string>
+	<string>Duka uses the microphone when you record a voice note or a video.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Duka saves pictures you choose to your photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Duka opens your photos so you can add pictures of items and products.</string>
+	<string>Duka opens your photos so you can add pictures and videos of items and products.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

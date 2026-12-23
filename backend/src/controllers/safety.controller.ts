@@ -48,9 +48,12 @@ export async function report(req: Request, res: Response) {
 export async function listReports(_req: Request, res: Response) {
   const reports = await query(
     `SELECT r.id, r.reason, r.details, r.status, r.created_at, r.closed_at, r.order_id,
+            r.post_id, r.comment_id, c.body AS comment_body, p.caption AS post_caption, s.name AS store_name,
+            (SELECT COALESCE(m.poster_url, m.url) FROM feed_media m WHERE m.post_id = r.post_id ORDER BY m.position LIMIT 1) AS post_picture,
             r.reporter_id, a.full_name AS reporter_name, a.role AS reporter_role,
             r.reported_id, b.full_name AS reported_name, b.role AS reported_role, b.is_active AS reported_active
        FROM user_reports r JOIN users a ON a.id = r.reporter_id JOIN users b ON b.id = r.reported_id
+       LEFT JOIN feed_posts p ON p.id = r.post_id LEFT JOIN seller_stores s ON s.id = p.store_id LEFT JOIN feed_comments c ON c.id = r.comment_id
       ORDER BY (r.status = 'open') DESC, r.created_at DESC LIMIT 200`
   );
   res.json({ reports });

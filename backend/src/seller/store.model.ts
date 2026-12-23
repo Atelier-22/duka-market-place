@@ -226,6 +226,7 @@ export async function follow(userId: string, storeId: string): Promise<boolean> 
      ON CONFLICT DO NOTHING RETURNING follower_id`,
     [userId, storeId]
   );
+  await query('DELETE FROM feed_hidden_stores WHERE user_id = $1 AND store_id = $2', [userId, storeId]).catch(() => undefined);
   await refreshStoreCounters(storeId);
   return !!row;
 }

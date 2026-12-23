@@ -15,6 +15,7 @@ export interface StorageDriver {
   getUrl(key: string): string;
 
   read(key: string): Promise<StoredFile | null>;
+  readPart(key: string, part: FilePart): Promise<StoredPart | null>;
   delete(key: string): Promise<void>;
 }
 
@@ -30,12 +31,43 @@ export interface StoredFile {
   filename: string | null;
 }
 
+export interface FilePart {
+  start: number | null;
+  end: number | null;
+}
+
+export interface StoredPart {
+  data: Buffer | null;
+  mimeType: string;
+  byteSize: number;
+  start: number;
+  end: number;
+}
+
+function resolvePart(part: FilePart, byteSize: number): { start: number; end: number } | null {
+  const start = part.start === null ? Math.max(0, byteSize - (part.end ?? 0)) : part.start;
+  const end = part.start === null || part.end === null ? byteSize - 1 : Math.min(part.end, byteSize - 1);
+  return start >= byteSize || start > end ? null : { start, end };
+}
+
+function cutPart(file: StoredFile | null, part: FilePart): StoredPart | null {
+  if (!file) return null;
+  const range = resolvePart(part, file.byteSize);
+  return {
+    data: range ? file.data.subarray(range.start, range.end + 1) : null,
+    mimeType: file.mimeType,
+    byteSize: file.byteSize,
+    start: range?.start ?? 0,
+    end: range?.end ?? 0,
+  };
+}
+
 const MIME_BY_EXTENSION: Record<string, string> = {
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
   '.webp': 'image/webp', '.gif': 'image/gif', '.heic': 'image/heic', '.heif': 'image/heif',
   '.weba': 'audio/webm', '.webm': 'audio/webm', '.ogg': 'audio/ogg',
   '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.aac': 'audio/aac', '.wav': 'audio/wav',
-  '.pdf': 'application/pdf',
+  '.pdf': 'application/pdf', '.mp4': 'video/mp4', '.mov': 'video/quicktime',
 };
 
 function mimeFromExtension(key: string): string {
@@ -78,6 +110,18 @@ class DatabaseStorageDriver implements StorageDriver {
     );
     if (!row) return null;
     return { data: row.data, mimeType: row.mime_type, byteSize: row.byte_size, filename: row.filename };
+  }
+
+  async readPart(key: string, part: FilePart): Promise<StoredPart | null> {
+    const info = await queryOne<{ mime_type: string; byte_size: number }>('SELECT mime_type, byte_size FROM uploaded_files WHERE key = $1', [key]);
+    if (!info) return null;
+    const range = resolvePart(part, info.byte_size);
+    if (!range) return { data: null, mimeType: info.mime_type, byteSize: info.byte_size, start: 0, end: 0 };
+    const row = await queryOne<{ data: Buffer }>(
+      'SELECT substring(data FROM $2::int FOR $3::int) AS data FROM uploaded_files WHERE key = $1',
+      [key, range.start + 1, range.end - range.start + 1]
+    );
+    return row && { data: row.data, mimeType: info.mime_type, byteSize: info.byte_size, ...range };
   }
 
   async delete(key: string): Promise<void> {
@@ -152,6 +196,25 @@ class R2StorageDriver implements StorageDriver {
     }
   }
 
+  async readPart(key: string, part: FilePart): Promise<StoredPart | null> {
+    const wanted = part.start === null ? `bytes=-${part.end ?? 0}` : `bytes=${part.start}-${part.end ?? ''}`;
+    try {
+      const result = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: wanted }));
+      const match = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(result.ContentRange ?? '');
+      if (!result.Body || !match) return cutPart(await this.read(key), part);
+      return {
+        data: Buffer.from(await result.Body.transformToByteArray()),
+        mimeType: result.ContentType ?? mimeFromExtension(key),
+        byteSize: Number(match[3]),
+        start: Number(match[1]),
+        end: Number(match[2]),
+      };
+    } catch (err) {
+      if (isNotFound(err)) return this.legacy.readPart(key, part);
+      return cutPart(await this.read(key), part);
+    }
+  }
+
   async delete(key: string): Promise<void> {
     await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
 
@@ -197,6 +260,10 @@ class LocalStorageDriver implements StorageDriver {
       byteSize: data.byteLength,
       filename: path.basename(key),
     };
+  }
+
+  async readPart(key: string, part: FilePart): Promise<StoredPart | null> {
+    return cutPart(await this.read(key), part);
   }
 
   async delete(key: string): Promise<void> {

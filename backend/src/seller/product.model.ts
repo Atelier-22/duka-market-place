@@ -405,6 +405,8 @@ export interface PublicProductFilters {
   featured?: boolean;
   inStockOnly?: boolean;
   sort?: 'newest' | 'price_asc' | 'price_desc' | 'popular' | 'rating';
+  seed?: string;
+  exclude?: string[];
   limit?: number;
   offset?: number;
 }
@@ -451,8 +453,9 @@ export async function listPublicProducts(f: PublicProductFilters = {}) {
   if (f.condition) { params.push(f.condition); conditions.push(`p.condition = $${params.length}`); }
   if (f.featured) conditions.push('p.is_featured');
   if (f.inStockOnly) conditions.push('(p.stock_quantity - p.reserved_quantity) > 0');
+  if (f.exclude?.length) { params.push(f.exclude); conditions.push(`p.id <> ALL($${params.length}::uuid[])`); }
   const where = conditions.length ? ' AND ' + conditions.join(' AND ') : '';
-  const order = {
+  const order = f.seed ? `md5(p.id::text || '${f.seed.replace(/[^a-z0-9]/gi, '')}')` : {
     newest: 'p.published_at DESC NULLS LAST, p.created_at DESC',
     price_asc: 'COALESCE(p.sale_price_ugx, p.price_ugx) ASC',
     price_desc: 'COALESCE(p.sale_price_ugx, p.price_ugx) DESC',

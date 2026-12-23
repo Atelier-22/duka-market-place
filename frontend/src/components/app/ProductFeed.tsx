@@ -8,7 +8,7 @@ import { Bone, SkeletonRegion } from '../ui/Skeleton';
 
 const PAGE = 40;
 
-export function ProductFeed({ title, category, excludeId }: { title: string; category?: string; excludeId?: string }) {
+export function ProductFeed({ title, category, excludeId, seed }: { title: string; category?: string; excludeId?: string; seed?: string }) {
   const [products, setProducts] = useState<PublicProduct[]>([]);
   const [done, setDone] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -21,7 +21,7 @@ export function ProductFeed({ title, category, excludeId }: { title: string; cat
     busy.current = true;
     setFailed(false);
     try {
-      const { data } = await api.get('/marketplace/products', { params: { limit: PAGE, offset: next.current, category, inStock: '1' } });
+      const { data } = await api.get('/marketplace/products', { params: { limit: PAGE, offset: next.current, category, seed, inStock: '1' } });
       next.current += PAGE;
       setProducts((now) => {
         const seen = new Set(now.map((p) => p.id));
@@ -33,7 +33,7 @@ export function ProductFeed({ title, category, excludeId }: { title: string; cat
     } finally {
       busy.current = false;
     }
-  }, [category]);
+  }, [category, seed]);
 
   useEffect(() => {
     const target = end.current;

@@ -10,6 +10,7 @@ import { Interpretation, interpretQuery } from '../knowledge/interpret';
 import { answerSearch } from '../knowledge/assistant';
 import { PublicProductFilters, compareProducts, getPublicProduct, listPublicProducts, listPublicStores, publicCategories, recordProductView } from './product.model';
 import { listCustomerOrders, orderWithDetails, placeOrders, publicStoreReviews, reviewOrder, transitionOrder } from './order.model';
+import { forYou } from './forYou';
 import { notifySellerFollower } from './notify';
 
 function optionalUser(req: Request): { id: string; role: string } | null {
@@ -45,9 +46,17 @@ const listSchema = z.object({
   condition: z.enum(['new', 'used', 'refurbished']).optional(),
   inStock: z.enum(['1', 'true']).optional(),
   sort: z.enum(['newest', 'price_asc', 'price_desc', 'popular', 'rating']).optional(),
+  seed: z.string().regex(/^[a-z0-9]{1,16}$/i).optional(),
   limit: z.coerce.number().int().min(1).max(60).optional(),
   offset: z.coerce.number().int().min(0).max(5000).optional(),
 });
+
+const uuidList = z.string().max(4000).transform((v) => v.split(',').filter(Boolean)).pipe(z.array(z.string().uuid()).max(80));
+
+export async function picks(req: Request, res: Response) {
+  const q = z.object({ seen: uuidList.optional(), skip: uuidList.optional(), words: z.string().trim().max(200).optional() }).parse(req.query);
+  res.json(await forYou({ userId: optionalUser(req)?.id ?? null, seen: q.seen ?? [], skip: q.skip ?? [], words: (q.words ?? '').split('|').map((w) => w.trim()).filter(Boolean).slice(0, 5) }));
+}
 
 export async function products(req: Request, res: Response) {
   const q = listSchema.parse(req.query);

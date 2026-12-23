@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Footprints, Package, Search, Store } from 'lucide-react';
 import { api } from '../../services/api';
@@ -6,6 +6,10 @@ import { useAuth } from '../../context/AuthContext';
 import { Order, OrderStatus, ShoppingRequest } from '../../types';
 import { PublicProduct } from '../../market/types';
 import { HomeData, keptHome, loadHome } from '../../lib/homeData';
+import { currentPicks, newPicks, newSeed, Picks } from '../../lib/interest';
+import { useNativeGlass } from '../../lib/glass';
+import { useRefresh } from '../../lib/refresh';
+import { Stories } from '../../components/feed/Stories';
 import { smallPicture } from '../../lib/picture';
 import { categoryLabel, conditionLabel, formatUgx } from '../../market/format';
 import { ActionNeededBanner, isYourTurn } from '../../components/domain/ActionNeededBanner';
@@ -42,9 +46,42 @@ function Shelf({ title, products }: { title: string; products: PublicProduct[] }
   );
 }
 
+function PickCard({ product: p, eager, only }: { product: PublicProduct; eager: boolean; only: boolean }) {
+  const panel = useRef<HTMLSpanElement>(null);
+  const label = p.discountPercent > 0 ? `${p.discountPercent}% off` : categoryLabel(p.category);
+  useNativeGlass(panel, {
+    kind: 'card',
+    track: true,
+    lines: [
+      { text: label, size: 13, weight: 'semibold', soft: true, lines: 1 },
+      { text: p.name, size: 24, weight: 'bold', lines: 2 },
+      { text: formatUgx(p.priceUgx), size: 17, weight: 'medium', lines: 1 },
+    ],
+  });
+  return (
+    <Link to={`/product/${p.id}`} className={`app-hero ${only ? 'app-hero--only' : ''}`}>
+      {p.imageUrl && <img src={p.imageUrl} alt="" loading={eager ? 'eager' : 'lazy'} className="absolute inset-0 h-full w-full object-cover" />}
+      <span ref={panel} className="glass app-hero__text">
+        <span className="block text-[13px] font-semibold text-ink-2">{label}</span>
+        <span className="mt-1 line-clamp-2 block text-[24px] font-bold leading-[1.15] tracking-tight">{p.name}</span>
+        <span className="mt-1.5 block text-[17px] font-medium">{formatUgx(p.priceUgx)}</span>
+      </span>
+    </Link>
+  );
+}
+
+const shuffle = <T,>(list: T[]) => list.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+
+let session = newSeed();
+
 export function AppHomePage() {
   const { user } = useAuth();
   const [home, setHome] = useState<HomeData | null>(keptHome);
+  const [picks, setPicks] = useState<Picks | null>(currentPicks);
+  const [seed, setSeed] = useState(session);
+  const [version, setVersion] = useState(0);
+  const search = useRef<HTMLAnchorElement>(null);
+  const more = useRef<HTMLAnchorElement>(null);
   const [failed, setFailed] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [requests, setRequests] = useState<ShoppingRequest[]>([]);
@@ -52,7 +89,21 @@ export function AppHomePage() {
   const load = useCallback(() => {
     setFailed(false);
     loadHome().then(setHome).catch(() => setFailed(!keptHome()));
+    if (!currentPicks()) newPicks().then(setPicks).catch(() => undefined);
   }, []);
+
+  useRefresh(async () => {
+    const [next, data] = await Promise.all([newPicks(), loadHome()]);
+    session = newSeed();
+    setSeed(session);
+    setPicks(next);
+    setHome({ ...data, featured: shuffle(data.featured), newest: shuffle(data.newest), stores: shuffle(data.stores), categories: data.categories });
+    setVersion((v) => v + 1);
+    setFailed(false);
+  });
+
+  useNativeGlass(search, { kind: 'search', symbol: 'magnifyingglass', stick: true, lines: [{ text: 'Search phones, clothes, food', size: 17, weight: 'regular', soft: true, lines: 1 }] });
+  useNativeGlass(more, { kind: 'button', lines: [{ text: 'See all categories', size: 17, weight: 'semibold', lines: 1 }] });
 
   useEffect(load, [load]);
 
@@ -65,19 +116,23 @@ export function AppHomePage() {
   const live = orders.filter((o) => !FINISHED.includes(o.status));
   const activeOrder = live.find((o) => isYourTurn(o.status, 'customer')) ?? live[0];
   const offer = requests.find((r) => r.status === 'offer_received');
-  const heroes = home ? (home.featured.length ? home.featured : home.newest).slice(0, 8) : [];
+  const heroes = picks?.products.length ? picks.products : home ? (home.featured.length ? home.featured : home.newest).slice(0, 8) : [];
+  const glow = heroes.find((p) => p.imageUrl)?.imageUrl;
   const shown = new Set(heroes.map((p) => p.id));
   const deals = (home ? [...home.featured, ...home.newest] : []).filter((p, i, all) => p.discountPercent > 0 && all.findIndex((x) => x.id === p.id) === i);
   const fresh = home?.newest.filter((p) => !shown.has(p.id)) ?? [];
 
   return (
     <div className="flex flex-col gap-8">
+      {glow && <div key={glow} aria-hidden className="home-glow" style={{ '--glow': `url("${smallPicture(glow)}")` } as CSSProperties} />}
       <header className="app-heading">
         <p className="text-[13px] font-semibold text-ink-2">{greeting()}</p>
         <h1 className="app-title">{user ? user.fullName.split(' ')[0] : 'Duka'}</h1>
       </header>
 
-      <Link to="/marketplace" className="glass app-press -mt-3 flex min-h-[52px] items-center gap-3 rounded-full px-5 text-[17px] text-ink-2"><Search size={20} aria-hidden /> Search phones, clothes, food</Link>
+      <Link ref={search} to="/marketplace" className="glass app-press -mt-3 flex min-h-[52px] items-center gap-3 rounded-full px-5 text-[17px] text-ink-2"><Search size={20} aria-hidden /> Search phones, clothes, food</Link>
+
+      <div className="-my-2 empty:hidden"><Stories version={version} /></div>
 
       {activeOrder && <div className="-my-3"><ActionNeededBanner status={activeOrder.status} perspective="customer" to={`/app/orders/${activeOrder.id}`} /></div>}
       {activeOrder && !isYourTurn(activeOrder.status, 'customer') && (
@@ -101,20 +156,14 @@ export function AppHomePage() {
           <p className="mt-1 text-[15px] text-ink-2">Check your internet and try again.</p>
           <button type="button" onClick={load} className="app-button mt-5 w-full">Try again</button>
         </div>
-      ) : !home ? (
+      ) : !heroes.length && !home ? (
         <SkeletonRegion label="Loading shop"><Bone className="aspect-[4/5] w-full rounded-[1.75rem]" /></SkeletonRegion>
       ) : heroes.length > 0 && (
-        <section aria-label="Popular now" className="app-shelf">
-          {heroes.map((p, i) => (
-            <Link key={p.id} to={`/product/${p.id}`} className={`app-hero app-press ${heroes.length === 1 ? 'app-hero--only' : ''}`}>
-              {p.imageUrl && <img src={p.imageUrl} alt="" loading={i < 2 ? 'eager' : 'lazy'} className="absolute inset-0 h-full w-full object-cover" />}
-              <span className="glass glass-dark app-hero__text">
-                <span className="block text-[13px] font-semibold text-white/85">{p.discountPercent > 0 ? `${p.discountPercent}% off` : categoryLabel(p.category)}</span>
-                <span className="mt-1 line-clamp-2 block text-[26px] font-bold leading-[1.12] tracking-tight">{p.name}</span>
-                <span className="mt-1.5 block text-[17px] font-medium">{formatUgx(p.priceUgx)}</span>
-              </span>
-            </Link>
-          ))}
+        <section>
+          <h2 className="app-section">For you</h2>
+          <div key={heroes[0].id} data-glass-shelf className="app-shelf home-picks">
+            {heroes.map((p, i) => <PickCard key={p.id} product={p} eager={i < 2} only={heroes.length === 1} />)}
+          </div>
         </section>
       )}
 
@@ -131,8 +180,10 @@ export function AppHomePage() {
       {home && home.categories.length > 0 && (
         <section>
           <h2 className="app-section">Browse</h2>
-          <CategoryTiles categories={home.categories.slice(0, 6)} />
-          {home.categories.length > 6 && <Link to="/marketplace" className="glass app-press mt-3 flex min-h-[50px] items-center justify-center rounded-full text-[17px] font-semibold text-ink">See all categories</Link>}
+          <div className="relative">
+            <CategoryTiles categories={home.categories.slice(0, home.categories.length > 8 ? 8 : 6)} />
+            {home.categories.length > 6 && <Link ref={more} to="/marketplace" className={`glass app-press z-10 flex min-h-[54px] items-center justify-center rounded-full text-[17px] font-semibold text-ink ${home.categories.length > 8 ? '!absolute inset-x-4 bottom-4' : 'mt-3'}`}>See all categories</Link>}
+          </div>
         </section>
       )}
 
@@ -156,7 +207,7 @@ export function AppHomePage() {
         </section>
       )}
 
-      <ProductFeed title="All products" />
+      <ProductFeed key={seed} title="All products" seed={seed} />
     </div>
   );
 }

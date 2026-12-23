@@ -1,13 +1,15 @@
 import {
-  BarChart3, Boxes, ChartLine, Home, Megaphone, Package, PackagePlus, Settings, Star, Store, Users, Wallet, Heart,
+  BarChart3, Boxes, ChartLine, Home, Images, Megaphone, Package, PackagePlus, Settings, Star, Store, Users, Wallet, Heart,
 } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { NavItem } from './MobileNav';
+import { isNativeApp } from '../../lib/native';
 
 const ITEMS: NavItem[] = [
   { to: '/seller', label: 'Home', icon: Home },
   { to: '/seller/products', label: 'Products', icon: Package },
   { to: '/seller/orders', label: 'Orders', icon: Boxes },
+  ...(isNativeApp ? [{ to: '/feed', label: 'Feed', icon: Images }] : []),
   { to: '/seller/inventory', label: 'Stock', icon: PackagePlus },
   { to: '/seller/analytics', label: 'Analytics', icon: ChartLine },
   { to: '/seller/customers', label: 'Customers', icon: Users },

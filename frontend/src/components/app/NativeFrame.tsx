@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useConversations } from '../../hooks/useConversations';
 import { useCart } from '../../market/cart';
 import { AppMenuContext } from './menu';
+import { canRefresh, refreshNow } from '../../lib/refresh';
 import { setShell, ShellAction, ShellTab, useShellEvent } from '../../lib/shell';
 
 interface NativeTab extends ShellTab { to: string }
@@ -24,17 +25,19 @@ const SYMBOLS: Record<string, string> = {
   Customers: 'person.2.fill',
   Shoppers: 'figure.walk',
   Sellers: 'storefront.fill',
+  Feed: 'play.square.stack.fill',
 };
 
 const BUYER_TABS: NativeTab[] = [
   { id: 'home', to: '/', label: 'Home', symbol: 'house.fill' },
-  { id: 'orders', to: '/app/orders', label: 'Orders', symbol: 'shippingbox.fill' },
+  { id: 'feed', to: '/feed', label: 'Feed', symbol: 'play.square.stack.fill' },
   { id: 'chats', to: '/app/messages', label: 'Chats', symbol: 'bubble.left.and.bubble.right.fill' },
   { id: 'profile', to: '/app/settings', label: 'Profile', symbol: 'person.crop.circle.fill' },
   { id: 'search', to: '/marketplace', label: 'Search', symbol: 'magnifyingglass' },
 ];
 
 const DIRECT_TABS = 4;
+const DOUBLE_TAP = 600;
 
 function staffTabs(items: NavItem[]): NativeTab[] {
   const direct = items.slice(0, DIRECT_TABS).map((item) => ({
@@ -65,7 +68,9 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
   const location = useLocation();
   const navigate = useNavigate();
   const [unread, setUnread] = useState(0);
+  const [version, setVersion] = useState(0);
   const lastTab = useRef<string | null>(null);
+  const tapped = useRef({ id: '', at: 0 });
 
   const buyer = !user || user.role === 'customer';
   const tabs = useMemo(() => (buyer ? BUYER_TABS : staffTabs(items)), [buyer, items]);
@@ -81,6 +86,7 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
 
   useEffect(() => {
     const actions: ShellAction[] = [];
+    if (user?.role === 'seller' && location.pathname === '/feed') actions.push({ id: 'post', label: 'New post', symbol: 'plus' });
     if (showCart && location.pathname !== '/cart' && !checkingOut) actions.push({ id: 'cart', label: 'Cart', symbol: 'cart', badge: count });
     if (user) actions.push({ id: 'bell', label: 'Notifications', symbol: 'bell', badge: unread });
     setShell({
@@ -90,6 +96,7 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
       })),
       selected,
       back: !atRoot,
+      refreshable: canRefresh(location.pathname),
       actions,
     });
   }, [tabs, selected, atRoot, count, unread, totalUnread, user, showCart, checkingOut, location.pathname, initials, photo]);
@@ -102,12 +109,25 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
   useEffect(() => () => setShell({ tabs: [], actions: [], back: false, selected: null }), []);
 
   useShellEvent('cart', () => navigate('/cart'));
+  useShellEvent('post', () => navigate('/feed/new'));
+  useShellEvent('refresh', refresh);
   useShellEvent('back', () => {
     if (window.history.state?.idx > 0) navigate(-1);
     else navigate(active?.to || tabs[0].to, { replace: true });
   });
 
+  function refresh() {
+    void refreshNow(() => setVersion((v) => v + 1));
+  }
+
   function select(tab: NativeTab) {
+    const again = tapped.current.id === tab.id && Date.now() - tapped.current.at < DOUBLE_TAP;
+    tapped.current = { id: again ? '' : tab.id, at: Date.now() };
+    if (again && tab.to === location.pathname && canRefresh(location.pathname)) {
+      window.scrollTo({ top: 0 });
+      refresh();
+      return;
+    }
     if (tab.to === location.pathname && !location.search) window.scrollTo({ top: 0, behavior: 'smooth' });
     else navigate(tab.to);
   }
@@ -118,7 +138,7 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
       {tabs.map((tab) => <TabEvent key={tab.id} tab={tab} onSelect={select} />)}
       {user && <NotificationBell onUnread={setUnread} />}
       <main id="main" className="app-main native-main">
-        <div key={location.pathname} className="page-enter">
+        <div key={`${location.pathname}:${version}`} className="page-enter">
           <Suspense
             fallback={(
               <SkeletonRegion label="Loading page">

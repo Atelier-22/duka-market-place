@@ -99,6 +99,9 @@ const AdminKnowledgePage = lazy(() => import('./pages/admin/AdminKnowledgePage')
 
 const AppHomePage = lazy(() => import('./pages/app/AppHomePage').then((m) => ({ default: m.AppHomePage })));
 
+const FeedPage = lazy(() => import('./pages/feed/FeedPage').then((m) => ({ default: m.FeedPage })));
+const NewPostPage = lazy(() => import('./pages/feed/NewPostPage').then((m) => ({ default: m.NewPostPage })));
+
 function NativeHome() {
   const { user, isLoading } = useAuth();
   if (isLoading) return null;
@@ -130,6 +133,7 @@ export default function App() {
         </Route>
 
         <Route element={<MarketLayout />}>
+          <Route path="/feed" element={<FeedPage />} />
           <Route path="/marketplace" element={<MarketplacePage />} />
           <Route path="/store/:slug" element={<StorePage />} />
           <Route path="/product/:id" element={<ProductPage />} />
@@ -178,6 +182,7 @@ export default function App() {
 
         <Route element={<ProtectedRoute allow={['seller']} />}>
           <Route element={<SellerLayout />}>
+            <Route path="/feed/new" element={<NewPostPage />} />
             <Route path="/seller" element={<SellerDashboardPage />} />
             <Route path="/seller/products" element={<SellerProductsPage />} />
             <Route path="/seller/products/new" element={<SellerProductFormPage />} />

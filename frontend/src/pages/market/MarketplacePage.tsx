@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Search, SlidersHorizontal, Store as StoreIcon, Tag } from 'lucide-react';
+import { rememberSearch } from '../../lib/interest';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { usePageMeta } from '../../hooks/usePageMeta';
@@ -67,7 +68,7 @@ export function MarketplacePage() {
   const [draft, setDraft] = useState(q);
   const [showFilters, setShowFilters] = useState(false);
 
-  useEffect(() => { setDraft(q); }, [q]);
+  useEffect(() => { setDraft(q); if (q) rememberSearch(q); }, [q]);
 
   useEffect(() => {
     let cancelled = false;
@@ -137,8 +138,8 @@ export function MarketplacePage() {
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-4 sm:px-6">
       {isNativeApp ? (
         <header className="app-heading">
-          <h1 className="app-title pt-1.5">Search</h1>
-          <form onSubmit={submit} role="search" className="app-search mt-4 -mr-[7.25rem]">
+          <h1 className={`app-title pt-1.5 ${browsing ? 'pl-12' : ''}`}>Search</h1>
+          <form onSubmit={submit} role="search" className={`app-search mt-4 -mr-[7.25rem]`}>
             <Search size={19} strokeWidth={2.1} aria-hidden />
             <input
               type="search"

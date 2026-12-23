@@ -248,12 +248,17 @@ export async function deleteAccount(req: Request, res: Response) {
     const files = await txQuery<{ key: string | null }>(
       tx,
       `SELECT storage_key AS key FROM verification_records WHERE shopper_id = $1
-       UNION SELECT document_key FROM seller_verifications WHERE seller_id = $1`,
+       UNION SELECT document_key FROM seller_verifications WHERE seller_id = $1
+       UNION SELECT substring(f.file FROM '/uploads/(feed/.+)$') FROM feed_posts p JOIN feed_media m ON m.post_id = p.id CROSS JOIN LATERAL (VALUES (m.url), (m.poster_url)) AS f(file) WHERE p.author_id = $1`,
       [user.id]
     );
     for (const statement of [
       'DELETE FROM verification_records WHERE shopper_id = $1',
       'DELETE FROM seller_verifications WHERE seller_id = $1',
+      'DELETE FROM feed_posts WHERE author_id = $1',
+      'DELETE FROM feed_comments WHERE user_id = $1',
+      'DELETE FROM feed_likes WHERE user_id = $1',
+      'DELETE FROM feed_story_views WHERE user_id = $1',
       'DELETE FROM seller_followers WHERE follower_id = $1',
       'DELETE FROM seller_settings WHERE user_id = $1',
       'DELETE FROM notifications WHERE user_id = $1',

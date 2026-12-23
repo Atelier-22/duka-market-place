@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { api, apiErrorMessage } from '../services/api';
+import { forgetInterest } from '../lib/interest';
 import { clearSession, getAccessToken, setSession } from '../services/session';
 import { LinkedAccount, User, UserRole } from '../types';
 
@@ -94,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function logout() {
     clearSession();
+    forgetInterest();
     setUser(null);
     setLinkedAccounts([]);
   }

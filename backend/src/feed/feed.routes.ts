@@ -1,0 +1,28 @@
+import { Router } from 'express';
+import multer from 'multer';
+import * as feed from './feed.controller';
+import { requireAuth, requireRole } from '../middleware/auth';
+import { limits } from '../middleware/rateLimit';
+import { asyncHandler } from '../middleware/errorHandler';
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: feed.MAX_MEDIA_BYTES, files: 1 } });
+const router = Router();
+
+router.get('/', asyncHandler(feed.list));
+router.get('/stories', asyncHandler(feed.stories));
+router.get('/posts/:id', asyncHandler(feed.one));
+router.get('/posts/:id/comments', asyncHandler(feed.comments));
+
+router.use(requireAuth);
+router.post('/media', requireRole('seller'), limits.feedMedia, upload.single('file'), asyncHandler(feed.uploadMedia));
+router.post('/posts', requireRole('seller'), limits.write, asyncHandler(feed.create));
+router.delete('/posts/:id', limits.write, asyncHandler(feed.remove));
+router.put('/posts/:id/like', limits.write, asyncHandler(feed.like));
+router.delete('/posts/:id/like', limits.write, asyncHandler(feed.unlike));
+router.post('/posts/:id/seen', limits.write, asyncHandler(feed.seen));
+router.post('/posts/:id/comments', limits.message, asyncHandler(feed.comment));
+router.post('/posts/:id/report', limits.write, asyncHandler(feed.report));
+router.post('/posts/:id/hide-store', limits.write, asyncHandler(feed.hideStore));
+router.delete('/comments/:id', limits.write, asyncHandler(feed.removeComment));
+
+export default router;

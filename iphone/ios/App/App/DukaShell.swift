@@ -12,6 +12,109 @@ final class DukaViewController: CAPBridgeViewController {
     }
 }
 
+private struct GlassPiece: Equatable {
+    struct Line: Equatable {
+        let text: String
+        let size: CGFloat
+        let weight: String
+        let soft: Bool
+        let lines: Int
+    }
+
+    let id: String
+    let kind: String
+    let symbol: String?
+    let frame: CGRect
+    let radius: CGFloat
+    let sticks: Bool
+    let shelf: CGRect?
+    let lines: [Line]
+
+    init?(_ raw: [String: Any]) {
+        guard let id = raw["id"] as? String, let kind = raw["kind"] as? String, let frame = Self.rect(raw), frame.width > 0, frame.height > 0 else { return nil }
+        self.id = id
+        self.kind = kind
+        self.frame = frame
+        symbol = raw["symbol"] as? String
+        radius = Self.number(raw["radius"]) ?? 0
+        sticks = raw["stick"] as? Bool ?? false
+        shelf = (raw["shelf"] as? [String: Any]).flatMap(Self.rect)
+        lines = (raw["lines"] as? [[String: Any]] ?? []).map {
+            Line(text: $0["text"] as? String ?? "", size: Self.number($0["size"]) ?? 17, weight: $0["weight"] as? String ?? "regular", soft: $0["soft"] as? Bool ?? false, lines: $0["lines"] as? Int ?? 1)
+        }
+    }
+
+    private static func number(_ value: Any?) -> CGFloat? { (value as? NSNumber).map { CGFloat($0.doubleValue) } }
+
+    private static func rect(_ raw: [String: Any]) -> CGRect? {
+        guard let x = number(raw["x"]), let y = number(raw["y"]), let w = number(raw["w"]), let h = number(raw["h"]) else { return nil }
+        return CGRect(x: x, y: y, width: w, height: h)
+    }
+}
+
+private final class ShelfView: UIView {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
+}
+
+@available(iOS 26.0, *)
+private final class GlassView: UIVisualEffectView {
+    let piece: GlassPiece
+    private let onTap: () -> Void
+
+    init(_ piece: GlassPiece, onTap: @escaping () -> Void) {
+        self.piece = piece
+        self.onTap = onTap
+        let glass = UIGlassEffect(style: .regular)
+        glass.isInteractive = piece.kind != "card"
+        super.init(effect: glass)
+        frame = piece.frame
+        cornerConfiguration = piece.kind == "card" ? .corners(radius: .fixed(Double(piece.radius))) : .capsule()
+        accessibilityElementsHidden = true
+        if piece.kind == "card" {
+            isUserInteractionEnabled = false
+        } else {
+            contentView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        }
+        fill()
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    @objc private func tapped() { onTap() }
+
+    private func fill() {
+        let weights: [String: UIFont.Weight] = ["medium": .medium, "semibold": .semibold, "bold": .bold]
+        let labels = piece.lines.map { line -> UILabel in
+            let label = UILabel()
+            label.text = line.text
+            label.font = .systemFont(ofSize: line.size, weight: weights[line.weight] ?? .regular)
+            label.textColor = line.soft ? .secondaryLabel : .label
+            label.numberOfLines = line.lines
+            label.textAlignment = piece.kind == "button" ? .center : .natural
+            return label
+        }
+        let text = UIStackView(arrangedSubviews: labels)
+        text.axis = .vertical
+        text.spacing = 4
+        let row = UIStackView(arrangedSubviews: [text])
+        row.alignment = .center
+        row.spacing = 12
+        if let symbol = piece.symbol {
+            let icon = UIImageView(image: UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)))
+            icon.tintColor = .secondaryLabel
+            icon.setContentHuggingPriority(.required, for: .horizontal)
+            row.insertArrangedSubview(icon, at: 0)
+        }
+        row.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(row)
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 18),
+            row.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -18),
+            row.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+        ])
+    }
+}
+
 private struct ShellTab: Equatable {
     let id: String
     let label: String
@@ -71,6 +174,13 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
     private var current: [ShellTab] = []
     private var chromeHidden = true
     private var avatarKey: String?
+    private let refresher = UIRefreshControl()
+    private var refreshable = false
+    private var glass: [String: UIView] = [:]
+    private var glassPieces: [GlassPiece] = []
+    private var glassHidden = false
+    private var shelves: [(view: ShelfView, watch: NSKeyValueObservation)] = []
+    private var scrollWatch: NSKeyValueObservation?
     private let cover = UIImageView(image: UIImage(named: "Splash"))
 
     override var childForStatusBarStyle: UIViewController? { web }
@@ -82,6 +192,12 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
             guard let self else { return }
             self.webView = webView
             webView.configuration.userContentController.add(self, name: "dukaShell")
+            webView.scrollView.bounces = true
+            webView.scrollView.alwaysBounceVertical = true
+            refresher.addTarget(self, action: #selector(pulled), for: .valueChanged)
+            scrollWatch = webView.scrollView.observe(\.contentOffset) { [weak self] _, _ in
+                MainActor.assumeIsolated { self?.stickGlass() }
+            }
         }
         addChild(web)
         pin(web.view, to: view)
@@ -138,7 +254,13 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let state = message.body as? [String: Any] else { return }
+        if let raw = state["glass"] as? [[String: Any]] {
+            applyGlass(raw.compactMap(GlassPiece.init))
+            return
+        }
         liftCover()
+        applyRefresh(allowed: state["refreshable"] as? Bool ?? false, running: state["refreshing"] as? Bool ?? false)
+        hideGlass(state["hidden"] as? Bool ?? false)
         let dark = state["dark"] as? Bool ?? false
         overrideUserInterfaceStyle = dark ? .dark : .light
         chrome.tintColor = dark
@@ -152,6 +274,96 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
         #if targetEnvironment(simulator)
         scheduleSelfCheck()
         #endif
+    }
+
+    @objc private func pulled() { send("refresh") }
+
+    private func applyRefresh(allowed: Bool, running: Bool) {
+        guard let scroll = webView?.scrollView else { return }
+        if allowed != refreshable {
+            refreshable = allowed
+            if !allowed, refresher.isRefreshing { refresher.endRefreshing() }
+            scroll.refreshControl = allowed ? refresher : nil
+        }
+        guard allowed else { return }
+        refresher.bounds.origin.y = -view.safeAreaInsets.top
+        if running, !refresher.isRefreshing {
+            refresher.beginRefreshing()
+            scroll.setContentOffset(CGPoint(x: 0, y: -refresher.bounds.height), animated: true)
+        } else if !running, refresher.isRefreshing {
+            refresher.endRefreshing()
+        }
+    }
+
+    private func hideGlass(_ hidden: Bool) {
+        glassHidden = hidden
+        glass.values.forEach { $0.isHidden = hidden }
+    }
+
+    private func applyGlass(_ next: [GlassPiece]) {
+        guard #available(iOS 26.0, *), !UIAccessibility.isReduceTransparencyEnabled, let scroll = webView?.scrollView, next != glassPieces else { return }
+        glassPieces = next
+        glass.values.forEach { $0.removeFromSuperview() }
+        shelves.forEach { $0.watch.invalidate(); $0.view.removeFromSuperview() }
+        glass = [:]
+        shelves = []
+        var homes: [String: ShelfView] = [:]
+        for piece in next {
+            var parent: UIView = scroll
+            if let shelf = piece.shelf {
+                let key = "\(shelf)"
+                if homes[key] == nil { homes[key] = addShelf(shelf, in: scroll) }
+                guard let home = homes[key] else { continue }
+                parent = home
+            }
+            let id = piece.id
+            let view = GlassView(piece) { [weak self] in self?.call("dukaGlassTap", id) }
+            view.isHidden = glassHidden
+            parent.addSubview(view)
+            glass[id] = view
+        }
+        stickGlass()
+        call("dukaGlass", Array(glass.keys))
+    }
+
+    private func addShelf(_ rect: CGRect, in scroll: UIScrollView) -> ShelfView? {
+        guard let inner = findScroller(rect, under: scroll, in: scroll) else { return nil }
+        let view = ShelfView(frame: rect)
+        view.clipsToBounds = true
+        scroll.addSubview(view)
+        view.bounds.origin.x = inner.contentOffset.x
+        let watch = inner.observe(\.contentOffset) { [weak view] inner, _ in
+            MainActor.assumeIsolated { view?.bounds.origin.x = inner.contentOffset.x }
+        }
+        shelves.append((view, watch))
+        return view
+    }
+
+    private func findScroller(_ rect: CGRect, under view: UIView, in scroll: UIScrollView) -> UIScrollView? {
+        for child in view.subviews {
+            if let candidate = child as? UIScrollView, candidate.contentSize.width > candidate.bounds.width + 1 {
+                let place = candidate.convert(candidate.bounds, to: scroll)
+                if abs(place.minY - rect.minY) < 4, abs(place.width - rect.width) < 4, abs(place.height - rect.height) < 4 { return candidate }
+            }
+            if let found = findScroller(rect, under: child, in: scroll) { return found }
+        }
+        return nil
+    }
+
+    private func stickGlass() {
+        guard let scroll = webView?.scrollView, let piece = glassPieces.first(where: \.sticks), let view = glass[piece.id] else { return }
+        let top = scroll.contentOffset.y + self.view.safeAreaInsets.top + 2
+        let travel = max(1, piece.frame.minY - self.view.safeAreaInsets.top - 2)
+        let part = min(1, max(0, scroll.contentOffset.y / travel))
+        let buttons = CGFloat(item.rightBarButtonItems?.count ?? 0) * 58 + (item.rightBarButtonItems?.isEmpty == false ? 4 : 0)
+        let height = piece.frame.height + (44 - piece.frame.height) * part
+        view.frame = CGRect(x: piece.frame.minX, y: max(piece.frame.minY, top), width: piece.frame.width - buttons * part, height: height)
+        view.layoutIfNeeded()
+    }
+
+    private func call(_ function: String, _ value: Any) {
+        guard let data = try? JSONSerialization.data(withJSONObject: [value]), let json = String(data: data, encoding: .utf8) else { return }
+        webView?.evaluateJavaScript("window.\(function) && window.\(function)(\(json)[0])")
     }
 
     private func applyTabs(_ next: [ShellTab], selected: String?) {
@@ -268,10 +480,7 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
         UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.22) { self.chrome.alpha = hidden ? 0 : 1 }
     }
 
-    private func send(_ id: String) {
-        guard let data = try? JSONSerialization.data(withJSONObject: [id]), let json = String(data: data, encoding: .utf8) else { return }
-        webView?.evaluateJavaScript("window.dukaShell && window.dukaShell(\(json)[0])")
-    }
+    private func send(_ id: String) { call("dukaShell", id) }
 
     @available(iOS 18.0, *)
     func tabBarController(_ controller: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
@@ -300,6 +509,11 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
             guard let self, let window = self.view.window else { return }
             let scroll = defaults.integer(forKey: "dukaScroll")
+            let shelf = defaults.integer(forKey: "dukaShelf")
+            if shelf > 0, let rect = self.glassPieces.compactMap(\.shelf).first, let main = self.webView?.scrollView {
+                self.findScroller(rect, under: main, in: main)?.setContentOffset(CGPoint(x: shelf, y: 0), animated: false)
+            }
+            if defaults.bool(forKey: "dukaPull"), self.webView?.scrollView.refreshControl != nil { self.applyRefresh(allowed: true, running: true) }
             if scroll > 0 { self.webView?.scrollView.setContentOffset(CGPoint(x: 0, y: scroll), animated: false) }
             func name(_ x: CGFloat, _ y: CGFloat) -> String {
                 window.hitTest(CGPoint(x: x, y: y), with: nil).map { String(describing: type(of: $0)) } ?? "nil"
@@ -314,6 +528,7 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
                 "cart=\(name(size.width - 36, window.safeAreaInsets.top + 24))",
                 "topMiddle=\(name(size.width / 2, window.safeAreaInsets.top + 24))",
                 "tabFrame=\(tabFrame)",
+                "glass=\(self.glass.count) of \(self.glassPieces.count), shelves=\(self.shelves.count), refresh=\(self.webView?.scrollView.refreshControl != nil)",
                 "bar=\(self.bar.convert(self.bar.bounds, to: window))",
             ].joined(separator: "\n")
             let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]

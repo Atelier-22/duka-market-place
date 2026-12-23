@@ -9,6 +9,8 @@ interface ShellState {
   selected: string | null;
   back: boolean;
   actions: ShellAction[];
+  refreshing: boolean;
+  refreshable: boolean;
 }
 
 interface ShellWindow extends Window {
@@ -18,7 +20,7 @@ interface ShellWindow extends Window {
 
 const host = window as ShellWindow;
 const listeners = new Map<string, Set<() => void>>();
-let state: ShellState = { tabs: [], selected: null, back: false, actions: [] };
+let state: ShellState = { tabs: [], selected: null, back: false, actions: [], refreshing: false, refreshable: false };
 let lastSent = '';
 let queued = false;
 

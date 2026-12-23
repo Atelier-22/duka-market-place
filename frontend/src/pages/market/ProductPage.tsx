@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, Mail, MapPin, MessageCircle, Minus, Package, Phone, Plus, Scale, ShoppingBag, ShoppingCart, Star, Store as StoreIcon, Truck, Users } from 'lucide-react';
+import { rememberProduct } from '../../lib/interest';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { usePageMeta } from '../../hooks/usePageMeta';
@@ -45,7 +46,7 @@ export function ProductPage() {
     setMissing(false);
     setVariationId(null);
     setQty(1);
-    api.get(`/marketplace/products/${id}`).then((r) => setData(r.data)).catch(() => setMissing(true));
+    api.get(`/marketplace/products/${id}`).then((r) => { setData(r.data); rememberProduct(r.data.product.id); }).catch(() => setMissing(true));
   }, [id]);
 
   const product = data?.product;

@@ -119,6 +119,12 @@ export const limits = {
     max: 60,
     message: 'You are searching too quickly. Give it a minute.',
   }),
+  feedMedia: rateLimit('feed-media', {
+    windowMs: HOUR,
+    max: 60,
+    key: (req) => req.user?.id ?? clientIp(req),
+    message: 'You are uploading too quickly. Try again later.',
+  }),
   location: rateLimit('location', {
     windowMs: MINUTE,
     max: 120,

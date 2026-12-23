@@ -12,34 +12,33 @@ export async function serve(req: Request, res: Response) {
   if (!key || !SAFE_KEY.test(key)) throw new ApiError(404, 'File not found');
   if (PRIVATE_FOLDERS.includes(key.split('/')[0].toLowerCase())) throw new ApiError(404, 'File not found');
 
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+  if (range && (range[1] || range[2])) {
+    const part = await storageService.readPart(key, { start: range[1] ? Number(range[1]) : null, end: range[2] ? Number(range[2]) : null });
+    if (!part) throw new ApiError(404, 'File not found');
+    setHeaders(res, part.mimeType);
+    if (!part.data) {
+      res.setHeader('Content-Range', `bytes */${part.byteSize}`);
+      return res.status(416).end();
+    }
+    res.status(206);
+    res.setHeader('Content-Range', `bytes ${part.start}-${part.end}/${part.byteSize}`);
+    res.setHeader('Content-Length', String(part.data.byteLength));
+    return res.end(part.data);
+  }
+
   const file = await storageService.read(key);
   if (!file) throw new ApiError(404, 'File not found');
+  setHeaders(res, file.mimeType);
+  res.setHeader('Content-Length', String(file.byteSize));
+  return res.end(file.data);
+}
 
-  res.setHeader('Content-Type', file.mimeType);
+function setHeaders(res: Response, mimeType: string) {
+  res.setHeader('Content-Type', mimeType);
   res.setHeader('Cache-Control', `public, max-age=${CACHE_SECONDS}, immutable`);
   res.setHeader('Accept-Ranges', 'bytes');
-
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Disposition', 'inline');
   res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
-
-  const range = req.headers.range;
-  if (range) {
-    const match = /^bytes=(\d*)-(\d*)$/.exec(range);
-    if (match) {
-      const start = match[1] ? Number(match[1]) : 0;
-      const end = match[2] ? Number(match[2]) : file.byteSize - 1;
-      if (start >= file.byteSize || end >= file.byteSize || start > end) {
-        res.setHeader('Content-Range', `bytes */${file.byteSize}`);
-        return res.status(416).end();
-      }
-      res.status(206);
-      res.setHeader('Content-Range', `bytes ${start}-${end}/${file.byteSize}`);
-      res.setHeader('Content-Length', String(end - start + 1));
-      return res.end(file.data.subarray(start, end + 1));
-    }
-  }
-
-  res.setHeader('Content-Length', String(file.byteSize));
-  return res.end(file.data);
 }

@@ -7,6 +7,7 @@ import * as market from './marketplace.controller';
 const router = Router();
 
 router.get('/home', asyncHandler(market.home));
+router.get('/for-you', asyncHandler(market.picks));
 router.get('/products', asyncHandler(market.products));
 router.get('/products/:id', asyncHandler(market.product));
 router.get('/stores', asyncHandler(market.stores));
