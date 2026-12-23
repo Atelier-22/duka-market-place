@@ -5,7 +5,8 @@ import { storageService } from '../services/storage.service';
 import { contentMatchesDeclaredType } from '../utils/fileSignature';
 
 const SOURCE = 'https://api.openverse.org/v1/images/';
-const HEADERS = { 'User-Agent': 'DukaMarket/1.0' };
+const COMMONS = 'https://commons.wikimedia.org/w/api.php';
+const HEADERS = { 'User-Agent': 'photo-finder/1.0' };
 const MAX_BYTES = 8 * 1024 * 1024;
 const CACHE_MS = 6 * 60 * 60 * 1000;
 const CACHE_SIZE = 300;
@@ -27,6 +28,17 @@ export interface FoundPhoto {
   title: string;
   previewUrl: string;
   credit: string | null;
+}
+
+interface CommonsPage {
+  pageid: number;
+  title: string;
+  index?: number;
+  imageinfo?: {
+    thumburl?: string;
+    mime: string;
+    extmetadata?: Record<string, { value: string } | undefined>;
+  }[];
 }
 
 const cache = new Map<string, { at: number; photos: FoundPhoto[] }>();
@@ -83,6 +95,63 @@ export function rankPhotos(images: SourceImage[], name: string, colour: string):
     }));
 }
 
+function plain(html: string | undefined): string {
+  return (html ?? '').replace(/<[^>]*>/g, ' ').replace(/&[a-z0-9#]+;/gi, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function commonsLicense(page: CommonsPage): string | null {
+  const name = plain(page.imageinfo?.[0]?.extmetadata?.LicenseShortName?.value);
+  return /^(cc0|public domain|cc by(-sa)? \d(\.\d)?( [a-z]{2,3})?$)/i.test(name) ? name : null;
+}
+
+function commonsCredit(page: CommonsPage, license: string): string | null {
+  if (/^(cc0|public domain)/i.test(license)) return null;
+  const artist = plain(page.imageinfo?.[0]?.extmetadata?.Artist?.value).slice(0, 80);
+  return `Photo: ${artist || 'unknown'}, ${license}, Wikimedia Commons`;
+}
+
+async function commonsPages(params: Record<string, string>, width: 500 | 960): Promise<CommonsPage[]> {
+  const query = new URLSearchParams({
+    action: 'query', format: 'json', formatversion: '2', prop: 'imageinfo', iiprop: 'url|mime|extmetadata',
+    iiurlwidth: String(width), iiextmetadatafilter: 'LicenseShortName|Artist|Categories', ...params,
+  });
+  const ask = async () => (await (await read(`${COMMONS}?${query}`)).json()) as { error?: { code: string }; query?: { pages?: CommonsPage[] } };
+  let data = await ask();
+  if (data.error) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    data = await ask();
+  }
+  if (data.error) throw new ApiError(503, 'The photo library is busy. Try again in a minute.');
+  return (data.query?.pages ?? []).filter((page) => {
+    const info = page.imageinfo?.[0];
+    return !!info && !!EXTENSIONS[info.mime] && !!info.thumburl?.startsWith('https://upload.wikimedia.org/') && commonsLicense(page) !== null;
+  });
+}
+
+async function searchCommons(name: string, colour: string): Promise<FoundPhoto[]> {
+  const pages = await commonsPages({ generator: 'search', gsrnamespace: '6', gsrlimit: '40', gsrsearch: `${name} filetype:bitmap` }, 500);
+  const byId = new Map(pages.map((page) => [String(page.pageid), page]));
+  const images = pages.sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map((page): SourceImage => ({
+    id: String(page.pageid),
+    url: '',
+    title: page.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, ''),
+    creator: null,
+    license: '',
+    license_version: null,
+    tags: plain(page.imageinfo![0].extmetadata?.Categories?.value).split('|').map((tag) => ({ name: tag })),
+  }));
+  return rankPhotos(images, name, colour).map((photo) => {
+    const page = byId.get(photo.id)!;
+    return { ...photo, id: `commons-${photo.id}`, previewUrl: page.imageinfo![0].thumburl!, credit: commonsCredit(page, commonsLicense(page)!) };
+  });
+}
+
+async function searchOpenverse(name: string, colour: string): Promise<FoundPhoto[]> {
+  const params = new URLSearchParams({ q: name, license: 'cc0,pdm,by,by-sa', page_size: '20', mature: 'false' });
+  const data = (await (await read(`${SOURCE}?${params}`)).json()) as { results?: SourceImage[] };
+  return rankPhotos(data.results ?? [], name, colour);
+}
+
 const searchSchema = z.object({
   name: z.string().trim().min(2).max(120),
   colour: z.string().trim().max(40).optional().default(''),
@@ -94,22 +163,40 @@ export async function findPhotos(req: Request, res: Response) {
   const known = cache.get(key);
   if (known && Date.now() - known.at < CACHE_MS) return res.json({ photos: known.photos });
 
-  const params = new URLSearchParams({ q: name, license: 'cc0,pdm,by,by-sa', page_size: '20', mature: 'false' });
-  const data = (await (await read(`${SOURCE}?${params}`)).json()) as { results?: SourceImage[] };
-  const photos = rankPhotos(data.results ?? [], name, colour);
+  let photos: FoundPhoto[] = [];
+  let failure: unknown = null;
+  for (const search of [searchCommons, searchOpenverse]) {
+    try {
+      photos = await search(name, colour);
+      if (photos.length > 0) break;
+    } catch (err) {
+      failure = err;
+    }
+  }
+  if (photos.length === 0 && failure) throw failure;
   if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value as string);
   cache.set(key, { at: Date.now(), photos });
   res.json({ photos });
 }
 
-const importSchema = z.object({ id: z.string().uuid() });
+async function commonsPhoto(pageId: string): Promise<{ url: string; credit: string | null }> {
+  const [page] = await commonsPages({ pageids: pageId }, 960);
+  if (!page) throw new ApiError(400, 'That photo cannot be used in a shop');
+  return { url: page.imageinfo![0].thumburl!, credit: commonsCredit(page, commonsLicense(page)!) };
+}
+
+async function openversePhoto(id: string): Promise<{ url: string; credit: string | null }> {
+  const image = (await (await read(`${SOURCE}${id}/`)).json()) as SourceImage;
+  if (!['cc0', 'pdm', 'by', 'by-sa'].includes(image.license)) throw new ApiError(400, 'That photo cannot be used in a shop');
+  return { url: sized(image, 960), credit: creditFor(image) };
+}
+
+const importSchema = z.object({ id: z.union([z.string().uuid(), z.string().regex(/^commons-\d{1,12}$/)]) });
 
 export async function importPhoto(req: Request, res: Response) {
   const { id } = importSchema.parse(req.body);
-  const image = (await (await read(`${SOURCE}${id}/`)).json()) as SourceImage;
-  if (!['cc0', 'pdm', 'by', 'by-sa'].includes(image.license)) throw new ApiError(400, 'That photo cannot be used in a shop');
-
-  const file = await read(sized(image, 960));
+  const chosen = id.startsWith('commons-') ? await commonsPhoto(id.slice(8)) : await openversePhoto(id);
+  const file = await read(chosen.url);
   if (Number(file.headers.get('content-length') ?? 0) > MAX_BYTES) throw new ApiError(400, 'That photo is too large');
   const buffer = Buffer.from(await file.arrayBuffer());
   const declared = (file.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
@@ -117,5 +204,5 @@ export async function importPhoto(req: Request, res: Response) {
   if (buffer.length > MAX_BYTES || !mime || !EXTENSIONS[mime]) throw new ApiError(400, 'That photo could not be used. Pick another one.');
 
   const key = await storageService.save(buffer, `found${EXTENSIONS[mime]}`, 'products', { mimeType: mime, uploadedBy: req.user!.id });
-  res.status(201).json({ url: storageService.getUrl(key), credit: creditFor(image) });
+  res.status(201).json({ url: storageService.getUrl(key), credit: chosen.credit });
 }

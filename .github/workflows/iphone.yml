@@ -5,7 +5,7 @@ on:
     branches: [liquid-glass]
     paths: ['iphone/**', 'frontend/**', '.github/workflows/iphone.yml']
 env:
-  TEST_API: https://duka-test-api.onrender.com/api
+  TEST_API: https://duka-test-app-api.onrender.com/api
 permissions:
   contents: read
 concurrency:
