@@ -10,6 +10,8 @@ import { queryOne, query } from '../db/pool';
 import { hashPassword, verifyPassword } from '../utils/auth';
 import { findStaffById, toPublicStaff } from '../models/staff.model';
 import { ApiError } from '../middleware/errorHandler';
+import { storageService } from '../services/storage.service';
+import { txQuery, withTransaction } from '../seller/db';
 
 export async function getPreferences(req: Request, res: Response) {
   res.json({ preferences: await getOrCreatePreferences(req.user!.id) });
@@ -220,4 +222,55 @@ export async function exportData(req: Request, res: Response) {
     ratings,
     notifications,
   });
+}
+
+const deleteSchema = z.object({ password: z.string().min(1, 'Enter your password') });
+
+export async function deleteAccount(req: Request, res: Response) {
+  if (req.user!.kind === 'staff') throw new ApiError(403, 'Staff accounts are removed by a super admin');
+  const { password } = deleteSchema.parse(req.body);
+  const user = await findUserById(req.user!.id);
+  if (!user) throw new ApiError(404, 'User not found');
+  if (!(await verifyPassword(password, user.password_hash))) throw new ApiError(403, 'That password is not correct');
+
+  const documents = await withTransaction(async (tx) => {
+    await txQuery(tx, 'SELECT id FROM users WHERE id = $1 FOR UPDATE', [user.id]);
+    const [open] = await txQuery<{ n: number }>(
+      tx,
+      `SELECT (SELECT count(*) FROM orders WHERE (customer_id = $1 OR shopper_id = $1) AND status NOT IN ('completed', 'cancelled', 'refunded'))::int
+            + (SELECT count(*) FROM seller_orders WHERE (customer_id = $1 OR seller_id = $1) AND status NOT IN ('completed', 'cancelled', 'refunded'))::int AS n`,
+      [user.id]
+    );
+    if (open.n > 0) throw new ApiError(409, `Finish or cancel your ${open.n === 1 ? 'open order' : `${open.n} open orders`} first`);
+    const [owed] = await txQuery<{ available_balance_ugx: number }>(tx, 'SELECT available_balance_ugx FROM shopper_profiles WHERE user_id = $1', [user.id]);
+    if (Number(owed?.available_balance_ugx ?? 0) > 0) throw new ApiError(409, 'Collect your earnings before you delete your account');
+
+    const files = await txQuery<{ key: string | null }>(
+      tx,
+      `SELECT storage_key AS key FROM verification_records WHERE shopper_id = $1
+       UNION SELECT document_key FROM seller_verifications WHERE seller_id = $1`,
+      [user.id]
+    );
+    for (const statement of [
+      'DELETE FROM verification_records WHERE shopper_id = $1',
+      'DELETE FROM seller_verifications WHERE seller_id = $1',
+      'DELETE FROM seller_followers WHERE follower_id = $1',
+      'DELETE FROM seller_settings WHERE user_id = $1',
+      'DELETE FROM notifications WHERE user_id = $1',
+      'DELETE FROM user_preferences WHERE user_id = $1',
+      "UPDATE shopping_requests SET status = 'cancelled' WHERE customer_id = $1 AND status IN ('draft', 'open', 'offer_received')",
+      "UPDATE shopper_offers SET status = 'withdrawn' WHERE shopper_id = $1 AND status = 'pending'",
+      `UPDATE addresses SET label = 'Deleted', line1 = 'Deleted', landmark = NULL, lat = NULL, lng = NULL, phone = NULL, deleted_at = COALESCE(deleted_at, now()) WHERE user_id = $1`,
+      "UPDATE shopper_profiles SET bio = NULL, operating_area = NULL, operating_lat = NULL, operating_lng = NULL, is_online = FALSE WHERE user_id = $1",
+      "UPDATE seller_products SET status = 'archived' WHERE owner_id = $1",
+      `UPDATE seller_stores SET status = 'hidden', name = 'Closed store', slug = 'closed-' || id, tagline = NULL, description = NULL, location = NULL,
+              contact_phone = NULL, contact_email = NULL, whatsapp = NULL, logo_url = NULL, cover_url = NULL, policies = NULL WHERE owner_id = $1`,
+      `UPDATE users SET full_name = 'Deleted user', email = NULL, phone = 'deleted-' || translate(substr(md5(id::text), 1, 20), '0123456789', 'ghijklmnop'), avatar_url = NULL,
+              password_hash = '!', is_active = FALSE, updated_at = now() WHERE id = $1`,
+    ]) await txQuery(tx, statement, [user.id]);
+    return files.map((f) => f.key).filter((key): key is string => Boolean(key));
+  });
+
+  await Promise.allSettled(documents.map((key) => storageService.delete(key)));
+  res.json({ deleted: true });
 }
