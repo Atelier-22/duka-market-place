@@ -5,9 +5,11 @@ import { InvalidTransitionError, UnauthorizedTransitionError } from '../utils/or
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  extra?: Record<string, unknown>;
+  constructor(status: number, message: string, extra?: Record<string, unknown>) {
     super(message);
     this.status = status;
+    this.extra = extra;
   }
 }
 
@@ -52,7 +54,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return res.status(409).json({ error: err.message });
   }
   if (err instanceof ApiError) {
-    return res.status(err.status).json({ error: err.message });
+    return res.status(err.status).json({ error: err.message, ...err.extra });
   }
 
   // eslint-disable-next-line no-console

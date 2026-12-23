@@ -3,7 +3,9 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { pool, query, queryOne } from '../db/pool';
 import { hashPassword } from '../utils/auth';
-import { findUserById } from '../models/user.model';
+import { addProfile, findUserById } from '../models/user.model';
+import { capabilities, endSessions } from '../accounts/access';
+import { withTransaction } from '../seller/db';
 import { findOrderById, updateOrderStatus } from '../models/order.model';
 import { assertValidTransition } from '../utils/orderStateMachine';
 import { ApiError } from '../middleware/errorHandler';
@@ -34,6 +36,7 @@ async function audit(
 async function targetUser(id: string) {
   const user = await findUserById(id);
   if (!user) throw new ApiError(404, 'User not found');
+  if (user.merged_into) throw new ApiError(409, 'That account was joined into another one. Open the main account instead.');
   return user;
 }
 
@@ -94,6 +97,7 @@ export async function resetUserPassword(req: Request, res: Response) {
     'UPDATE users SET password_hash = $2, must_change_password = TRUE WHERE id = $1',
     [user.id, await hashPassword(temporary)]
   );
+  await endSessions(user.id);
   await audit(req, 'user.reset_password', `Reset the password for ${user.full_name}`,
     { type: 'user', id: user.id });
 
@@ -124,6 +128,7 @@ export async function changeUserRole(req: Request, res: Response) {
   }
   if (user.role === role) throw new ApiError(409, `They are already a ${role}`);
 
+  await withTransaction((tx) => addProfile(tx, user.id, role));
   const updated = await queryOne(
     'UPDATE users SET role = $2 WHERE id = $1 RETURNING id, full_name, role',
     [user.id, role]
@@ -139,7 +144,7 @@ const revokeSchema = z.object({ reason: z.string().min(3).max(500) });
 export async function revokeVerification(req: Request, res: Response) {
   const { reason } = revokeSchema.parse(req.body);
   const user = await targetUser(req.params.id);
-  if (user.role !== 'shopper') throw new ApiError(409, 'Only a shopper holds a verification');
+  if (!(await capabilities(user.id)).shopper) throw new ApiError(409, 'Only a shopper holds a verification');
 
   await query(
     "UPDATE shopper_profiles SET verification_status = 'rejected' WHERE user_id = $1",
@@ -229,7 +234,7 @@ export async function listPayouts(_req: Request, res: Response) {
        FROM users u
        JOIN shopper_profiles sp ON sp.user_id = u.id
        LEFT JOIN shopper_earnings se ON se.shopper_id = u.id
-      WHERE u.role = 'shopper'
+      WHERE u.merged_into IS NULL
       GROUP BY u.id, u.full_name, u.phone, sp.available_balance_ugx, sp.lifetime_earnings_ugx
       ORDER BY owed_ugx DESC, u.full_name`
   );
@@ -238,7 +243,7 @@ export async function listPayouts(_req: Request, res: Response) {
 
 export async function payOutShopper(req: Request, res: Response) {
   const shopper = await targetUser(req.params.id);
-  if (shopper.role !== 'shopper') throw new ApiError(409, 'That account is not a shopper');
+  if (!(await capabilities(shopper.id)).shopper) throw new ApiError(409, 'That account is not a shopper');
 
   const client = await pool.connect();
   try {
@@ -343,7 +348,8 @@ export async function broadcast(req: Request, res: Response) {
      SELECT u.id, 'in_app', $2, $3, $4
        FROM users u
        LEFT JOIN user_preferences p ON p.user_id = u.id
-      WHERE u.role = ANY($1) AND u.is_active AND COALESCE(p.notify_marketing, FALSE)
+      WHERE (('customer' = ANY($1) AND EXISTS (SELECT 1 FROM customer_profiles c WHERE c.user_id = u.id))
+          OR ('shopper' = ANY($1) AND EXISTS (SELECT 1 FROM shopper_profiles s WHERE s.user_id = u.id))) AND u.is_active AND COALESCE(p.notify_marketing, FALSE)
      RETURNING user_id`,
     [roles, input.title, input.body ?? null, input.link ?? null]
   );
@@ -412,9 +418,9 @@ export async function analytics(req: Request, res: Response) {
 
   const totals = await queryOne(
     `SELECT
-       (SELECT count(*)::int FROM users WHERE role = 'customer')                        AS customers,
-       (SELECT count(*)::int FROM users WHERE role = 'shopper')                         AS shoppers,
-       (SELECT count(*)::int FROM users WHERE NOT is_active)                            AS suspended,
+       (SELECT count(*)::int FROM customer_profiles)                        AS customers,
+       (SELECT count(*)::int FROM shopper_profiles)                         AS shoppers,
+       (SELECT count(*)::int FROM users WHERE NOT is_active AND merged_into IS NULL)                            AS suspended,
        (SELECT count(*)::int FROM orders)                                               AS orders,
        (SELECT count(*)::int FROM orders WHERE status = 'completed')                    AS completed,
        (SELECT count(*)::int FROM orders WHERE status = 'cancelled')                    AS cancelled,
@@ -430,7 +436,7 @@ export async function analytics(req: Request, res: Response) {
        FROM users u
        JOIN shopper_profiles sp ON sp.user_id = u.id
        LEFT JOIN orders o ON o.shopper_id = u.id
-      WHERE u.role = 'shopper'
+      WHERE u.merged_into IS NULL
       GROUP BY u.id, u.full_name, sp.rating_avg, sp.completed_jobs
       ORDER BY gmv_ugx DESC, sp.completed_jobs DESC LIMIT 10`
   );

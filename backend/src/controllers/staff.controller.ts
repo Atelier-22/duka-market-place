@@ -166,9 +166,9 @@ export async function removeStaff(req: Request, res: Response) {
 export async function godView(_req: Request, res: Response) {
   const platform = await queryOne(
     `SELECT
-       (SELECT count(*)::int FROM users WHERE role = 'customer')                          AS customers,
-       (SELECT count(*)::int FROM users WHERE role = 'shopper')                           AS shoppers,
-       (SELECT count(*)::int FROM users WHERE NOT is_active)                              AS suspended_users,
+       (SELECT count(*)::int FROM customer_profiles)                          AS customers,
+       (SELECT count(*)::int FROM shopper_profiles)                           AS shoppers,
+       (SELECT count(*)::int FROM users WHERE NOT is_active AND merged_into IS NULL)                              AS suspended_users,
        (SELECT count(*)::int FROM orders)                                                 AS orders,
        (SELECT count(*)::int FROM orders
          WHERE status NOT IN ('completed','cancelled','refunded'))                        AS orders_in_flight,

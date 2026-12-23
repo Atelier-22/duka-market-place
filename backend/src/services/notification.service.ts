@@ -129,8 +129,8 @@ export async function notifyShoppersOfNewRequest(input: {
          FROM users u
          JOIN shopper_profiles sp ON sp.user_id = u.id
          LEFT JOIN user_preferences p ON p.user_id = u.id
-        WHERE u.role = 'shopper'
-          AND u.is_active
+        WHERE u.is_active
+          AND u.role <> 'admin'
           AND COALESCE(p.notify_new_requests, TRUE)
           AND u.id <> $1
           -- Same person holding both roles: matched on the identity they
@@ -140,7 +140,7 @@ export async function notifyShoppersOfNewRequest(input: {
              WHERE c.id = $1
                AND (
                  (c.email IS NOT NULL AND u.email IS NOT NULL AND lower(c.email) = lower(u.email))
-                 OR regexp_replace(c.phone, '[^0-9+]', '', 'g') = regexp_replace(u.phone, '[^0-9+]', '', 'g')
+                 OR duka_phone(c.phone) = duka_phone(u.phone)
                )
           )
           AND (

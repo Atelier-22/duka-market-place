@@ -38,7 +38,7 @@ export async function lookup(req: Request, res: Response) {
 export async function research(req: Request, res: Response) {
   const body = z.object({ brand: z.string().trim().min(1).max(80), model: z.string().trim().min(2).max(120), category: z.enum(STORE_CATEGORIES), kind: z.string().trim().max(80).optional() }).parse(req.body);
   const user = req.user;
-  if (!user || (user.role !== 'seller' && user.role !== 'admin' && user.role !== 'super_admin')) throw new ApiError(403, 'Only sellers can ask Duka to look up a product');
+  if (!user || (!user.seller && user.role !== 'admin' && user.role !== 'super_admin')) throw new ApiError(403, 'Only sellers can ask Duka to look up a product');
   const kind = body.kind ? await findKind(body.category, body.kind) : null;
   const product = await findOrCreateCanonical({ brand: body.brand, model: body.model, category: body.category, kindId: kind?.id ?? null, createdBy: 'seller' });
   if (!product) throw new ApiError(400, 'Give a brand and a model');

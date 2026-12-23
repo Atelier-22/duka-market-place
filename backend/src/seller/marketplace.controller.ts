@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { ApiError } from '../middleware/errorHandler';
 import { query, queryOne } from '../db/pool';
 import { findUserById } from '../models/user.model';
-import { verifyAccessToken } from '../utils/auth';
+import { viewer } from '../accounts/access';
+import { samePerson } from '../accounts/phone';
 import { findPublicStoreBySlug, follow, isFollowing, listFollowing, unfollow } from './store.model';
 import { STORE_CATEGORIES, matchCategories } from './categories';
 import { Interpretation, interpretQuery } from '../knowledge/interpret';
@@ -12,18 +13,6 @@ import { PublicProductFilters, compareProducts, getPublicProduct, listPublicProd
 import { listCustomerOrders, orderWithDetails, placeOrders, publicStoreReviews, reviewOrder, transitionOrder } from './order.model';
 import { forYou } from './forYou';
 import { notifySellerFollower } from './notify';
-
-function optionalUser(req: Request): { id: string; role: string } | null {
-  if (req.user) return { id: req.user.id, role: req.user.role };
-  const header = req.headers.authorization;
-  if (!header?.startsWith('Bearer ')) return null;
-  try {
-    const payload = verifyAccessToken(header.slice(7));
-    return { id: payload.sub, role: payload.role };
-  } catch {
-    return null;
-  }
-}
 
 export async function home(_req: Request, res: Response) {
   const [featured, newest, stores, categories] = await Promise.all([
@@ -55,7 +44,7 @@ const uuidList = z.string().max(4000).transform((v) => v.split(',').filter(Boole
 
 export async function picks(req: Request, res: Response) {
   const q = z.object({ seen: uuidList.optional(), skip: uuidList.optional(), words: z.string().trim().max(200).optional() }).parse(req.query);
-  res.json(await forYou({ userId: optionalUser(req)?.id ?? null, seen: q.seen ?? [], skip: q.skip ?? [], words: (q.words ?? '').split('|').map((w) => w.trim()).filter(Boolean).slice(0, 5) }));
+  res.json(await forYou({ userId: (await viewer(req))?.id ?? null, seen: q.seen ?? [], skip: q.skip ?? [], words: (q.words ?? '').split('|').map((w) => w.trim()).filter(Boolean).slice(0, 5) }));
 }
 
 export async function products(req: Request, res: Response) {
@@ -74,11 +63,11 @@ export async function products(req: Request, res: Response) {
 export async function product(req: Request, res: Response) {
   const detail = await getPublicProduct(req.params.id);
   if (!detail) throw new ApiError(404, 'Product not found');
-  const viewer = optionalUser(req);
-  if (!viewer || viewer.id !== (await queryOne<{ owner_id: string }>('SELECT owner_id FROM seller_products WHERE id = $1', [detail.id]))?.owner_id) {
+  const person = await viewer(req);
+  if (!person || person.id !== (await queryOne<{ owner_id: string }>('SELECT owner_id FROM seller_products WHERE id = $1', [detail.id]))?.owner_id) {
     recordProductView(detail.id).catch(() => undefined);
   }
-  const following = viewer ? await isFollowing(viewer.id, detail.storeDetail.id) : false;
+  const following = person ? await isFollowing(person.id, detail.storeDetail.id) : false;
   const related = await listPublicProducts({ category: detail.category, inStockOnly: true, limit: 8, sort: 'popular' });
   res.json({ product: detail, following, related: related.products.filter((p) => p.id !== detail.id).slice(0, 6) });
 }
@@ -104,11 +93,11 @@ export async function store(req: Request, res: Response) {
     limit: z.coerce.number().int().min(1).max(60).optional(),
     offset: z.coerce.number().int().min(0).optional(),
   }).parse(req.query);
-  const viewer = optionalUser(req);
+  const person = await viewer(req);
   const [items, reviews, following, categories] = await Promise.all([
     listPublicProducts({ ...q, storeId: row.id }),
     publicStoreReviews(row.id),
-    viewer ? isFollowing(viewer.id, row.id) : Promise.resolve(false),
+    person ? isFollowing(person.id, row.id) : Promise.resolve(false),
     query<{ category: string; n: number }>(
       `SELECT category, count(*)::int AS n FROM seller_products WHERE store_id = $1 AND status = 'published' AND flagged_at IS NULL GROUP BY category ORDER BY n DESC`,
       [row.id]
@@ -188,7 +177,7 @@ export async function followStore(req: Request, res: Response) {
   const me = await findUserById(req.user!.id);
   if (!me) throw new ApiError(404, 'User not found');
   const owner = await queryOne<{ owner_id: string }>('SELECT owner_id FROM seller_stores WHERE id = $1', [row.id]);
-  if (owner?.owner_id === me.id) throw new ApiError(400, 'You cannot follow your own store');
+  if (owner && (await samePerson(owner.owner_id, me.id))) throw new ApiError(400, 'You cannot follow your own store');
   const added = await follow(me.id, row.id);
   if (added && owner) await notifySellerFollower({ sellerId: owner.owner_id, followerName: me.full_name });
   const fresh = await queryOne<{ follower_count: number }>('SELECT follower_count FROM seller_stores WHERE id = $1', [row.id]);
@@ -218,9 +207,6 @@ const checkoutSchema = z.object({
 });
 
 export async function checkout(req: Request, res: Response) {
-  if (req.user!.role !== 'customer' && req.user!.role !== 'shopper') {
-    throw new ApiError(403, 'Switch to your customer account to buy');
-  }
   const input = checkoutSchema.parse(req.body);
   const me = await findUserById(req.user!.id);
   if (!me) throw new ApiError(404, 'User not found');

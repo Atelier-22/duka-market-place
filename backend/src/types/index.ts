@@ -41,6 +41,8 @@ export interface JwtPayload {
   role: UserRole | 'admin' | 'super_admin';
 
   linked?: string[];
+  sid?: string;
+  iat?: number;
 }
 
 export interface PricingBreakdown {

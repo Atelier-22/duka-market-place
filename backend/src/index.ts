@@ -1,3 +1,4 @@
+import type { Server } from 'http';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -27,6 +28,7 @@ import notificationRoutes from './routes/notification.routes';
 import settingsRoutes from './routes/settings.routes';
 import safetyRoutes from './routes/safety.routes';
 import { ensureSafetyTables } from './services/safety.service';
+import { ensureAccountTables } from './accounts/tables';
 import feedRoutes from './feed/feed.routes';
 import { ensureFeedTables } from './feed/tables';
 import conversationRoutes from './routes/conversation.routes';
@@ -110,15 +112,27 @@ app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 app.use(errorHandler);
 
 registerKnowledge();
-void ensureSafetyTables().then(ensureFeedTables);
-const server = app.listen(env.port, () => {
+let server: Server | null = null;
+
+async function start() {
+  await ensureAccountTables();
+  void ensureSafetyTables().then(ensureFeedTables);
+  server = app.listen(env.port, () => {
+    // eslint-disable-next-line no-console
+    console.log(`Duka API listening on port ${env.port} (${env.nodeEnv})`);
+  });
+}
+
+start().catch((err) => {
   // eslint-disable-next-line no-console
-  console.log(`Duka API listening on port ${env.port} (${env.nodeEnv})`);
+  console.error('[accounts] could not prepare the account tables, not starting', err);
+  process.exit(1);
 });
 
 function shutdown(signal: string) {
   // eslint-disable-next-line no-console
   console.log(`${signal} received, closing`);
+  if (!server) process.exit(0);
   server.close(() => {
     pool.end().finally(() => process.exit(0));
   });
