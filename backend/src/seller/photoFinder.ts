@@ -6,6 +6,7 @@ import { contentMatchesDeclaredType } from '../utils/fileSignature';
 
 const SOURCE = 'https://api.openverse.org/v1/images/';
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
+const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
 const HEADERS = { 'User-Agent': 'photo-finder/1.0' };
 const MAX_BYTES = 8 * 1024 * 1024;
 const CACHE_MS = 6 * 60 * 60 * 1000;
@@ -110,26 +111,45 @@ function commonsCredit(page: CommonsPage, license: string): string | null {
   return `Photo: ${artist || 'unknown'}, ${license}, Wikimedia Commons`;
 }
 
+async function askWiki<T>(site: string, query: URLSearchParams): Promise<T> {
+  const data = (await (await read(`${site}?${query}`)).json()) as { error?: { code: string }; query?: T };
+  if (data.error) throw new ApiError(503, 'The photo library is busy. Try again in a minute.');
+  return data.query ?? ({} as T);
+}
+
 async function commonsPages(params: Record<string, string>, width: 500 | 960): Promise<CommonsPage[]> {
   const query = new URLSearchParams({
     action: 'query', format: 'json', formatversion: '2', prop: 'imageinfo', iiprop: 'url|mime|extmetadata',
     iiurlwidth: String(width), iiextmetadatafilter: 'LicenseShortName|Artist|Categories', ...params,
   });
-  const ask = async () => (await (await read(`${COMMONS}?${query}`)).json()) as { error?: { code: string }; query?: { pages?: CommonsPage[] } };
-  let data = await ask();
-  if (data.error) {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    data = await ask();
-  }
-  if (data.error) throw new ApiError(503, 'The photo library is busy. Try again in a minute.');
-  return (data.query?.pages ?? []).filter((page) => {
+  const data = await askWiki<{ pages?: CommonsPage[] }>(COMMONS, query);
+  return (data.pages ?? []).filter((page) => {
     const info = page.imageinfo?.[0];
     return !!info && !!EXTENSIONS[info.mime] && !!info.thumburl?.startsWith('https://upload.wikimedia.org/') && commonsLicense(page) !== null;
   });
 }
 
 async function searchCommons(name: string, colour: string): Promise<FoundPhoto[]> {
-  const pages = await commonsPages({ generator: 'search', gsrnamespace: '6', gsrlimit: '40', gsrsearch: `${name} filetype:bitmap` }, 500);
+  return commonsPhotos(await commonsPages({ generator: 'search', gsrnamespace: '6', gsrlimit: '40', gsrsearch: name }, 500), name, colour);
+}
+
+async function searchWikipedia(name: string, colour: string): Promise<FoundPhoto[]> {
+  const query = new URLSearchParams({
+    action: 'query', format: 'json', formatversion: '2', generator: 'search', gsrlimit: '3', gsrsearch: name, prop: 'images', imlimit: '100',
+  });
+  const articles = await askWiki<{ pages?: { title: string; index?: number; images?: { title: string }[] }[] }>(WIKIPEDIA, query);
+  const wanted = words(name);
+  const files = (articles.pages ?? [])
+    .filter((article) => wanted.some((word) => article.title.toLowerCase().includes(word)))
+    .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
+    .flatMap((article) => article.images ?? [])
+    .map((image) => image.title)
+    .filter((title) => /\.(jpe?g|png|webp)$/i.test(title));
+  const titles = [...new Set(files)].slice(0, 50);
+  return titles.length > 0 ? commonsPhotos(await commonsPages({ titles: titles.join('|') }, 500), name, colour) : [];
+}
+
+function commonsPhotos(pages: CommonsPage[], name: string, colour: string): FoundPhoto[] {
   const byId = new Map(pages.map((page) => [String(page.pageid), page]));
   const images = pages.sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map((page): SourceImage => ({
     id: String(page.pageid),
@@ -165,7 +185,7 @@ export async function findPhotos(req: Request, res: Response) {
 
   let photos: FoundPhoto[] = [];
   let failure: unknown = null;
-  for (const search of [searchCommons, searchOpenverse]) {
+  for (const search of [searchCommons, searchWikipedia, searchOpenverse]) {
     try {
       photos = await search(name, colour);
       if (photos.length > 0) break;
