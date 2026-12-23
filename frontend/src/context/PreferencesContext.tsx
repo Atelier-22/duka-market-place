@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { api } from '../services/api';
 import { useAuth } from './AuthContext';
+import { isNativeApp } from '../lib/native';
 
 export type Theme = 'system' | 'light' | 'dark';
 export type Accent =
@@ -35,7 +36,7 @@ export interface Preferences {
 }
 
 const DEFAULTS: Preferences = {
-  theme: 'light',
+  theme: isNativeApp ? 'system' : 'light',
   accent: 'green',
   language: 'en',
   tone: 'friendly',
@@ -68,7 +69,7 @@ interface PreferencesContextValue {
 
 const PreferencesContext = createContext<PreferencesContextValue | undefined>(undefined);
 
-const LOCAL_KEY = 'duka_preferences';
+const LOCAL_KEY = isNativeApp ? 'duka_app_preferences' : 'duka_preferences';
 
 function readLocal(): Preferences {
   try {
