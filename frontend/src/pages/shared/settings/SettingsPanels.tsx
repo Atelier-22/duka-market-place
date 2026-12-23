@@ -6,6 +6,7 @@ import {
   Mic, Monitor, Moon, Phone, ShieldCheck, Smartphone, Sun, Ticket, Wallet,
 } from 'lucide-react';
 import { api, apiErrorMessage } from '../../../services/api';
+import { isNativeApp } from '../../../lib/native';
 import { useAuth } from '../../../context/AuthContext';
 import {
   Accent, DeliveryContact, DeliveryHandoff, Language, Theme, usePreferences,
@@ -144,7 +145,14 @@ export function PersonalInfoPanel() {
           <ImageUpload folder="avatars" label="Profile picture" value={avatarUrl} onChange={setAvatarUrl} />
           <Input label="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
           <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Input label="Phone number" type="tel" hint="This is what you log in with." value={phone} onChange={(e) => setPhone(e.target.value)} />
+          {isNativeApp ? (
+            <Link to="/account/number" state={{ change: true }} className="flex min-h-[48px] items-center justify-between rounded-lg border border-line px-4 text-sm font-medium text-ink">
+              Phone number: {user?.phone}
+              <ChevronRight size={17} strokeWidth={2} className="text-ink-3" />
+            </Link>
+          ) : (
+            <Input label="Phone number" type="tel" hint="This is what you log in with." value={phone} onChange={(e) => setPhone(e.target.value)} />
+          )}
           <div>
             <Button size="sm" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save changes'}</Button>
           </div>

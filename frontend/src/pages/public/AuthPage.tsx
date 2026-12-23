@@ -15,10 +15,11 @@ import { BRAND } from '../../config/brand';
 import { UserRole } from '../../types';
 import { homeFor } from '../../utils/home';
 import '../../styles/auth.css';
-import { NativeAuth } from '../../components/app/NativeAuth';
+import { NativeSignIn } from '../../components/app/NativeSignIn';
+import { NativeSignUp } from '../../components/app/NativeSignUp';
 import { isNativeApp } from '../../lib/native';
 import { usePageMeta } from '../../hooks/usePageMeta';
-import { internalPath } from '../../utils/safePath';
+import { takeReturnPath } from '../../utils/returnPath';
 
 export type AuthMode = 'login' | 'signup';
 type Phase = 'idle' | 'out' | 'trough' | 'in';
@@ -31,17 +32,12 @@ function firstName(full: string): string {
   return full.trim().split(' ')[0] ?? '';
 }
 
-function returnPath(): string | null {
-  try {
-    const raw = sessionStorage.getItem('duka_return_to');
-    sessionStorage.removeItem('duka_return_to');
-    return internalPath(raw);
-  } catch {
-    return null;
-  }
+export function AuthPage({ mode }: { mode: AuthMode }) {
+  if (isNativeApp) return mode === 'login' ? <NativeSignIn /> : <NativeSignUp />;
+  return <WebAuthPage mode={mode} />;
 }
 
-export function AuthPage({ mode }: { mode: AuthMode }) {
+function WebAuthPage({ mode }: { mode: AuthMode }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { user, login, register } = useAuth();
@@ -71,7 +67,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     if (next === shown || phase !== 'idle') return;
     const url = next === 'login' ? '/login' : `/register${role !== 'customer' ? `?role=${role}` : ''}`;
 
-    if (isNativeApp || prefersReducedMotion()) {
+    if (prefersReducedMotion()) {
       setShown(next);
       navigate(url, { replace: true });
       return;
@@ -109,7 +105,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       const first = firstName(me.fullName);
       await play({
         label: first ? `Welcome back, ${first}` : 'Welcome back',
-        task: () => navigate(returnPath() ?? homeFor(me.role), { replace: true }),
+        task: () => navigate(takeReturnPath() ?? homeFor(me.role), { replace: true }),
       });
     } catch (err) {
       leaving.current = false;
@@ -138,7 +134,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     if (phone.replace(/\D/g, '').length < 9) next.phone = 'Enter the phone number you will sign in with.';
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'That email does not look right.';
     if (newPassword.length < 8) next.password = 'Use at least 8 characters.';
-    if (!isNativeApp && confirm !== newPassword) next.confirm = 'The two passwords do not match.';
+    if (confirm !== newPassword) next.confirm = 'The two passwords do not match.';
     if (!consented) next.consent = 'Please agree to the Privacy Policy and Terms before creating an account.';
     setFieldErrors(next);
     return Object.keys(next).length === 0;
@@ -155,7 +151,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       const first = firstName(fullName);
       await play({
         label: first ? `Welcome to ${BRAND.name}, ${first}` : `Welcome to ${BRAND.name}`,
-        task: () => navigate(returnPath() ?? homeFor(role), { replace: true }),
+        task: () => navigate(takeReturnPath() ?? homeFor(role), { replace: true }),
       });
     } catch (err) {
       leaving.current = false;
@@ -201,25 +197,6 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         </div>
       </Modal>
   );
-
-  if (isNativeApp) {
-    return (
-      <NativeAuth
-        login={isLogin}
-        onSwitch={() => switchTo(isLogin ? 'signup' : 'login')}
-        onLogin={handleLogin}
-        onSignup={handleSignup}
-        busy={isLogin ? loggingIn : signingUp}
-        error={isLogin ? loginError : signupError}
-        errors={fieldErrors}
-        values={{ identifier, password, fullName, phone, email, newPassword, consented, role }}
-        set={{ identifier: setIdentifier, password: setPassword, fullName: setFullName, phone: setPhone, email: setEmail, newPassword: setNewPassword, consented: setConsented, role: setRole }}
-        onForgot={() => setForgotOpen(true)}
-      >
-        {forgot}
-      </NativeAuth>
-    );
-  }
 
   return (
     <div className="auth" data-phase={phase} data-mode={shown} style={style}>
