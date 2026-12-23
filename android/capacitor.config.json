@@ -1,0 +1,8 @@
+{
+  "appId": "com.dukashoppers.app",
+  "appName": "Duka",
+  "webDir": "../frontend/dist",
+  "backgroundColor": "#F0F3F1",
+  "android": { "path": "app" },
+  "plugins": { "CapacitorHttp": { "enabled": true }, "SystemBars": { "insetsHandling": "disable" } }
+}
