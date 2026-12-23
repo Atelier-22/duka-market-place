@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Loader2, Search } from 'lucide-react';
 import { api, apiErrorMessage } from '../../services/api';
+import { FoundPhoto, searchPhotos } from '../../lib/photoSearch';
 import { Button } from '../ui/Button';
-
-interface FoundPhoto { id: string; title: string; previewUrl: string; credit: string | null }
 
 interface PhotoFinderProps {
   name: string;
@@ -30,9 +29,9 @@ export function PhotoFinder({ name, colours, autoFor, room, onAdd }: PhotoFinder
     setSearching(true);
     setError(null);
     try {
-      const { data } = await api.get('/seller/photos', { params: { name: query, colour: wantedColour } });
+      const found = await searchPhotos(query, wantedColour);
       if (mine !== request.current) return;
-      setPhotos(data.photos);
+      setPhotos(found);
       setBroken([]);
     } catch (err) {
       if (mine === request.current) setError(apiErrorMessage(err));
@@ -65,7 +64,9 @@ export function PhotoFinder({ name, colours, autoFor, room, onAdd }: PhotoFinder
     }
   }
 
-  const visible = (photos ?? []).filter((p) => !broken.includes(p.id));
+  const usable = (photos ?? []).filter((p) => !broken.includes(p.id));
+  const coloured = shade ? usable.filter((p) => p.inColour) : [];
+  const visible = coloured.length > 0 ? coloured : usable;
 
   return (
     <div className="mt-4 rounded-2xl bg-surface-2 p-3" data-testid="photo-finder">
@@ -85,7 +86,7 @@ export function PhotoFinder({ name, colours, autoFor, room, onAdd }: PhotoFinder
       {photos && !searching && visible.length === 0 && !error && <p className="mt-3 text-center text-sm text-ink-2">No free photo of this one. Take a picture or choose one from your phone.</p>}
       {visible.length > 0 && (
         <>
-          <p className="mt-3 text-caption text-ink-2">Tap a photo to add it. Only use one that matches what you sell.</p>
+          <p className="mt-3 text-caption text-ink-2">{shade && coloured.length === 0 ? `No photo marked ${shade}. These may be other colours. ` : ''}Tap a photo to add it. Only use one that matches what you sell.</p>
           <div className="mt-2 grid grid-cols-3 gap-2">
             {visible.map((photo) => {
               const used = added.includes(photo.id);

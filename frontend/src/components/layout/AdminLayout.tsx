@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, ChartLine, Eye, FileText, LayoutDashboard, Lightbulb, Package, Percent, Scale,
+  BadgeCheck, ChartLine, Eye, FileText, Flag, LayoutDashboard, Lightbulb, Package, Percent, Scale,
   Settings, ShieldCheck, ShoppingBag, Store, Tag, Users, Wallet, Wrench,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -20,6 +20,7 @@ const ITEMS: NavItem[] = [
   { to: '/admin/operations', label: 'Operations', icon: Wrench },
   { to: '/admin/requests', label: 'Requests', icon: FileText },
   { to: '/admin/disputes', label: 'Disputes', icon: Scale },
+  { to: '/admin/reports', label: 'Reports', icon: Flag },
 
   { to: '/admin/fees', label: 'Fees', icon: Percent },
   { to: '/admin/settings', label: 'Settings', icon: Settings },

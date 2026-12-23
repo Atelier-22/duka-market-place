@@ -6,6 +6,7 @@ import { findOrderById } from '../models/order.model';
 import { findUserById } from '../models/user.model';
 import { notifyNewMessage } from '../services/notification.service';
 import { onlineExpr } from '../services/presence.service';
+import { blockState } from '../services/safety.service';
 import { ApiError } from '../middleware/errorHandler';
 import { hasOversight } from '../utils/roles';
 
@@ -116,8 +117,11 @@ export async function list(req: Request, res: Response) {
       )
     : null;
 
+  const blocks = isParticipant ? await blockState(userId, otherId) : { byMe: false, byThem: false };
+
   res.json({
     messages,
+    blockedByMe: blocks.byMe,
     presence: { online: other?.online ?? false, lastSeenAt: other?.last_seen_at ?? null },
   });
 }
@@ -133,6 +137,12 @@ const sendSchema = z.object({
 export async function send(req: Request, res: Response) {
   const order = await assertParticipant(req.params.orderId, req.user!.id, req.user!.role);
   const input = sendSchema.parse(req.body);
+
+  const isSenderCustomer = order.customer_id === req.user!.id;
+  const recipientId = isSenderCustomer ? order.shopper_id : order.customer_id;
+  const blocks = await blockState(req.user!.id, recipientId);
+  if (blocks.byMe) throw new ApiError(403, 'You blocked this person. Unblock them to send a message.');
+  if (blocks.byThem) throw new ApiError(403, 'This person is not receiving messages from you.');
 
   const attachmentType = input.attachmentUrl
     ? input.attachmentType ?? 'image'
@@ -151,8 +161,6 @@ export async function send(req: Request, res: Response) {
     ]
   );
 
-  const isSenderCustomer = order.customer_id === req.user!.id;
-  const recipientId = isSenderCustomer ? order.shopper_id : order.customer_id;
   if (recipientId) {
     const sender = await findUserById(req.user!.id);
     await notifyNewMessage({

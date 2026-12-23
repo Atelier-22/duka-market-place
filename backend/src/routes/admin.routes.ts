@@ -3,6 +3,7 @@ import * as adminController from '../controllers/admin.controller';
 import * as overview from '../controllers/adminOverview.controller';
 import { requireAuth, requireRole, requireSuperAdmin } from '../middleware/auth';
 import * as ops from '../controllers/adminOps.controller';
+import * as safety from '../controllers/safety.controller';
 import * as staff from '../controllers/staff.controller';
 import * as sellers from '../seller/sellerAdmin.controller';
 import * as knowledge from '../knowledge/knowledgeAdmin.controller';
@@ -38,6 +39,9 @@ router.post('/users/:id/role', asyncHandler(ops.changeUserRole));
 router.post('/shoppers/:id/revoke-verification', asyncHandler(ops.revokeVerification));
 
 router.post('/disputes/:id/resolve', asyncHandler(ops.resolveDispute));
+
+router.get('/reports', asyncHandler(safety.listReports));
+router.post('/reports/:id/close', asyncHandler(safety.closeReport));
 
 router.get('/payouts', asyncHandler(ops.listPayouts));
 router.post('/payouts/:id/pay', asyncHandler(ops.payOutShopper));

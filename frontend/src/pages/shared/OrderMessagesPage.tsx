@@ -1,12 +1,13 @@
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ClipboardList, ImagePlus, MessageCircle, Mic, Phone, Send, Square, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Ellipsis, ImagePlus, MessageCircle, Mic, Phone, Send, Square, Trash2, X } from 'lucide-react';
 import { api, apiErrorMessage } from '../../services/api';
 import { Avatar } from '../../components/ui/Avatar';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { fieldClasses } from '../../components/ui/Input';
 import { Bone, BoneCircle, BoneText, SkeletonRegion } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/Toast';
+import { ChatSafety } from '../../components/domain/ChatSafety';
 import { ChatMessage } from '../../components/domain/ChatMessage';
 import { VoiceNotePlayer } from '../../components/domain/VoiceNotePlayer';
 import { PresenceDot, lastSeenLabel } from '../../components/domain/PresenceDot';
@@ -60,6 +61,8 @@ export function OrderMessagesPage() {
   const [voice, setVoice] = useState<PendingVoice | null>(null);
   const [uploading, setUploading] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [showSafety, setShowSafety] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [pending, setPending] = useState<any[]>([]);
@@ -92,6 +95,7 @@ export function OrderMessagesPage() {
       .then((res) => {
         setMessages(res.data.messages);
         if (res.data.presence) setPresence(res.data.presence);
+        setBlocked(Boolean(res.data.blockedByMe));
       })
       .finally(() => setLoading(false));
   }, [id]);
@@ -309,6 +313,9 @@ export function OrderMessagesPage() {
           <ClipboardList size={18} strokeWidth={1.75} />
           <span className="hidden sm:inline">Order</span>
         </Link>
+        <button type="button" onClick={() => setShowSafety(true)} aria-label="Report or block" title="Report or block" className={ICON_TERTIARY}>
+          <Ellipsis size={20} strokeWidth={2} />
+        </button>
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4">
@@ -379,7 +386,12 @@ export function OrderMessagesPage() {
           </div>
         )}
 
-        {recorder.recording ? (
+        {blocked ? (
+          <div className="flex min-h-[44px] items-center justify-between gap-3">
+            <p className="min-w-0 text-small text-ink-2">You blocked {name}.</p>
+            <button type="button" onClick={() => setShowSafety(true)} className="min-h-[44px] shrink-0 px-2 text-small font-semibold text-brand-green">Unblock</button>
+          </div>
+        ) : recorder.recording ? (
           <div className="flex items-center gap-2" role="status" aria-live="polite">
             <button
               type="button"
@@ -470,6 +482,7 @@ export function OrderMessagesPage() {
         )}
       </div>
 
+      {id && <ChatSafety open={showSafety} onClose={() => setShowSafety(false)} orderId={id} name={name} blocked={blocked} onBlockedChange={setBlocked} />}
       {showProfile && viewableShopperId && (
         <ShopperProfileModal shopperId={viewableShopperId} onClose={() => setShowProfile(false)} />
       )}

@@ -5,6 +5,7 @@ import { findRequestById, updateRequestStatus } from '../models/request.model';
 import { MAX_ACTIVE_JOBS, countActiveJobs, createOrder } from '../models/order.model';
 import { findUserById } from '../models/user.model';
 import { notifyNewOffer, notifyOfferAccepted } from '../services/notification.service';
+import { blockState } from '../services/safety.service';
 import { ApiError } from '../middleware/errorHandler';
 
 const createOfferSchema = z.object({
@@ -24,6 +25,9 @@ export async function submitOffer(req: Request, res: Response) {
   if (requestRow.status !== 'open' && requestRow.status !== 'offer_received') {
     throw new ApiError(409, 'This request is no longer accepting offers');
   }
+
+  const blocks = await blockState(req.user!.id, requestRow.customer_id);
+  if (blocks.byMe || blocks.byThem) throw new ApiError(403, 'You cannot send an offer on this request');
 
   const offer = await createOffer({
     requestId: input.requestId,

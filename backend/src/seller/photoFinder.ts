@@ -25,6 +25,7 @@ interface SourceImage {
 }
 
 export interface FoundPhoto {
+  inColour: boolean;
   id: string;
   title: string;
   previewUrl: string;
@@ -46,6 +47,18 @@ const cache = new Map<string, { at: number; photos: FoundPhoto[] }>();
 
 function words(text: string): string[] {
   return text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !FILLER.has(w));
+}
+
+const COLOURS = ['black', 'white', 'silver', 'gray', 'gold', 'blue', 'red', 'green', 'purple', 'pink', 'yellow', 'orange', 'brown', 'beige', 'midnight', 'starlight', 'graphite'];
+
+function colourWords(text: string): string[] {
+  return words(text.toLowerCase().replace(/grey/g, 'gray'));
+}
+
+function shadesOf(colour: string): string[] {
+  const all = colourWords(colour).filter((word) => word !== 'titanium');
+  const known = all.filter((word) => COLOURS.includes(word));
+  return known.length > 0 ? known : all;
 }
 
 function creditFor(image: SourceImage): string | null {
@@ -74,21 +87,24 @@ async function read(url: string): Promise<globalThis.Response> {
 
 export function rankPhotos(images: SourceImage[], name: string, colour: string): FoundPhoto[] {
   const wanted = words(name);
-  const shade = words(colour);
+  const shade = shadesOf(colour);
   const models = wanted.filter((w) => /\d/.test(w));
   return images
     .map((image) => {
       const title = new Set(words(image.title ?? ''));
       const everything = new Set([...title, ...(image.tags ?? []).flatMap((t) => words(t.name))]);
+      const seen = new Set(colourWords([image.title ?? '', ...(image.tags ?? []).map((t) => t.name)].join(' ')));
+      const inColour = shade.some((w) => seen.has(w));
       const matched = wanted.filter((w) => everything.has(w)).length;
       const usable = models.every((m) => everything.has(m)) && matched >= Math.ceil(wanted.length / 2);
-      const score = matched + wanted.filter((w) => title.has(w)).length + shade.filter((w) => everything.has(w)).length * 2;
-      return { image, usable, score };
+      const score = matched + wanted.filter((w) => title.has(w)).length + (inColour ? 2 : 0);
+      return { image, usable, score, inColour };
     })
     .filter((x) => x.usable)
     .sort((a, b) => b.score - a.score)
     .slice(0, 12)
-    .map(({ image }) => ({
+    .map(({ image, inColour }) => ({
+      inColour,
       id: image.id,
       title: image.title || name,
       previewUrl: sized(image, 500),

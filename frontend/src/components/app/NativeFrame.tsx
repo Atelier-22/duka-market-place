@@ -94,6 +94,11 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
     });
   }, [tabs, selected, atRoot, count, unread, totalUnread, user, showCart, checkingOut, location.pathname, initials, photo]);
 
+  useEffect(() => {
+    document.documentElement.dataset.tabs = checkingOut ? 'off' : 'on';
+    return () => { delete document.documentElement.dataset.tabs; };
+  }, [checkingOut]);
+
   useEffect(() => () => setShell({ tabs: [], actions: [], back: false, selected: null }), []);
 
   useShellEvent('cart', () => navigate('/cart'));

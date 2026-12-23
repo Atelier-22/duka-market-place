@@ -25,6 +25,8 @@ import addressRoutes from './routes/address.routes';
 import uploadRoutes from './routes/upload.routes';
 import notificationRoutes from './routes/notification.routes';
 import settingsRoutes from './routes/settings.routes';
+import safetyRoutes from './routes/safety.routes';
+import { ensureSafetyTables } from './services/safety.service';
 import conversationRoutes from './routes/conversation.routes';
 import verificationRoutes from './routes/verification.routes';
 import sellerRoutes from './seller/seller.routes';
@@ -95,6 +97,7 @@ app.use('/api/uploads', uploadRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/messages', conversationRoutes);
+app.use('/api/safety', safetyRoutes);
 app.use('/api/verification', verificationRoutes);
 app.use('/api/seller', sellerRoutes);
 app.use('/api/marketplace', marketplaceRoutes);
@@ -104,6 +107,7 @@ app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 app.use(errorHandler);
 
 registerKnowledge();
+void ensureSafetyTables();
 const server = app.listen(env.port, () => {
   // eslint-disable-next-line no-console
   console.log(`Duka API listening on port ${env.port} (${env.nodeEnv})`);

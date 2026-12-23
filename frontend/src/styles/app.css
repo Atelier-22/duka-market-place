@@ -116,11 +116,18 @@ html[data-native] body::before {
   font-weight: 600;
   color: rgb(var(--brand-ink));
 }
+html[data-native][data-tabs='off'] .action-bar {
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+html[data-native] .with-action-bar {
+  padding-bottom: 5.5rem;
+}
 html[data-native][data-typing] .action-bar {
   visibility: hidden;
   opacity: 0;
 }
 html[data-native] .action-bar {
+  bottom: calc(3.6rem + env(safe-area-inset-bottom));
   transition: opacity 180ms ease;
 }
 .app-ask {
