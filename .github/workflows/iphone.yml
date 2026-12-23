@@ -102,7 +102,12 @@ jobs:
           shot search -dukaPath /marketplace
           shot orders -dukaPath /app/orders
           shot results -dukaPath "/marketplace?category=phones" -dukaScroll 160
-          shot login -dukaPath /login
+          xcrun simctl ui "$UDID" appearance dark
+          shot dark-home
+          shot dark-scrolled -dukaScroll 330
+          shot dark-search -dukaPath /marketplace
+          shot dark-product -dukaPath /product/ebf93664-4fd0-4931-9cf3-667c5d9c7f0e
+          shot dark-orders -dukaPath /app/orders
           xcrun simctl terminate "$UDID" $APP
           sleep 3
           xcrun simctl io "$UDID" screenshot shots/springboard.png

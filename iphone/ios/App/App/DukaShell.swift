@@ -43,11 +43,17 @@ private final class ChromeView: UIView {
     weak var bar: UINavigationBar?
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard let hit = super.hitTest(point, with: event), hit !== self else { return nil }
-        if let bar, hit === bar { return nil }
-        if let content = tabs?.selectedViewController?.viewIfLoaded,
-           content.isDescendant(of: hit) || hit.isDescendant(of: content) { return nil }
-        return hit
+        guard let hit = super.hitTest(point, with: event) else { return nil }
+        if let bar, hit.isDescendant(of: bar) {
+            var view: UIView? = hit
+            while let candidate = view, candidate !== bar {
+                if candidate is UIControl { return hit }
+                view = candidate.superview
+            }
+            return nil
+        }
+        guard let tabBar = tabs?.tabBar, !tabBar.isHidden else { return nil }
+        return tabBar.bounds.contains(tabBar.convert(point, from: self)) ? hit : nil
     }
 }
 
@@ -239,6 +245,7 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
                 "middle=\(name(size.width / 2, size.height / 2))",
                 "aboveTabs=\(name(size.width / 2, tabFrame.minY - 12))",
                 "tab=\(name(70, tabFrame.midY - 10))",
+                "search=\(name(size.width - 55, tabFrame.midY - 10))",
                 "cart=\(name(size.width - 36, window.safeAreaInsets.top + 24))",
                 "topMiddle=\(name(size.width / 2, window.safeAreaInsets.top + 24))",
                 "tabFrame=\(tabFrame)",

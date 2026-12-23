@@ -69,7 +69,7 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
   const tabs = buyer ? BUYER_TABS : staffTabs(items);
   const active = tabs.find((tab) => tab.to && matches(tab.to, location.pathname));
   if (active) lastTab.current = active.id;
-  const atRoot = tabs.some((tab) => tab.to === location.pathname) || location.pathname === '/app';
+  const atRoot = !location.search && (tabs.some((tab) => tab.to === location.pathname) || location.pathname === '/app');
   const selected = lastTab.current ?? tabs[0].id;
   const showCart = buyer || user?.role === 'shopper';
   const checkingOut = location.pathname === '/checkout';
