@@ -1,4 +1,4 @@
-import { ReactNode, Suspense, useEffect, useRef, useState } from 'react';
+import { ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { NavItem } from '../layout/MobileNav';
 import { NotificationBell } from '../domain/NotificationBell';
@@ -6,6 +6,7 @@ import { SkeletonHeading, SkeletonRegion, SkeletonRows } from '../ui/Skeleton';
 import { useAuth } from '../../context/AuthContext';
 import { useConversations } from '../../hooks/useConversations';
 import { useCart } from '../../market/cart';
+import { AppMenuContext } from './menu';
 import { setShell, ShellAction, ShellTab, useShellEvent } from '../../lib/shell';
 
 interface NativeTab extends ShellTab { to: string }
@@ -29,7 +30,7 @@ const BUYER_TABS: NativeTab[] = [
   { id: 'home', to: '/', label: 'Home', symbol: 'house.fill' },
   { id: 'orders', to: '/app/orders', label: 'Orders', symbol: 'shippingbox.fill' },
   { id: 'chats', to: '/app/messages', label: 'Chats', symbol: 'bubble.left.and.bubble.right.fill' },
-  { id: 'account', to: '/app/settings', label: 'Account', symbol: 'person.crop.circle.fill' },
+  { id: 'profile', to: '/app/settings', label: 'Profile', symbol: 'person.crop.circle.fill' },
   { id: 'search', to: '/marketplace', label: 'Search', symbol: 'magnifyingglass' },
 ];
 
@@ -42,7 +43,8 @@ function staffTabs(items: NavItem[]): NativeTab[] {
     label: item.label,
     symbol: SYMBOLS[item.label] ?? 'square.grid.2x2.fill',
   }));
-  return [...direct, { id: 'more', to: '', label: 'More', symbol: 'ellipsis' }];
+  const settings = items.find((item) => item.to.endsWith('/settings'))?.to ?? '/app/settings';
+  return [...direct, { id: 'profile', to: settings, label: 'Profile', symbol: 'person.crop.circle.fill' }];
 }
 
 function matches(to: string, pathname: string) {
@@ -66,7 +68,10 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
   const lastTab = useRef<string | null>(null);
 
   const buyer = !user || user.role === 'customer';
-  const tabs = buyer ? BUYER_TABS : staffTabs(items);
+  const tabs = useMemo(() => (buyer ? BUYER_TABS : staffTabs(items)), [buyer, items]);
+  const menu = useMemo(() => items.filter((item) => item.to !== '/app' && !tabs.some((tab) => tab.to === item.to)), [items, tabs]);
+  const initials = user?.fullName.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('');
+  const photo = user?.avatarUrl?.startsWith('https://') ? user.avatarUrl : undefined;
   const active = tabs.find((tab) => tab.to && matches(tab.to, location.pathname));
   if (active) lastTab.current = active.id;
   const atRoot = !location.search && (tabs.some((tab) => tab.to === location.pathname) || location.pathname === '/app');
@@ -81,12 +86,13 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
     setShell({
       tabs: checkingOut ? [] : tabs.map(({ id, label, symbol, to }) => ({
         id, label, symbol, badge: to.endsWith('/messages') ? totalUnread : 0,
+        ...(id === 'profile' && initials ? { initials, photo } : {}),
       })),
       selected,
       back: !atRoot,
       actions,
     });
-  }, [tabs, selected, atRoot, count, unread, totalUnread, user, showCart, checkingOut, location.pathname]);
+  }, [tabs, selected, atRoot, count, unread, totalUnread, user, showCart, checkingOut, location.pathname, initials, photo]);
 
   useEffect(() => () => setShell({ tabs: [], actions: [], back: false, selected: null }), []);
 
@@ -97,7 +103,6 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
   });
 
   function select(tab: NativeTab) {
-    if (!tab.to) return;
     if (tab.to === location.pathname && !location.search) window.scrollTo({ top: 0, behavior: 'smooth' });
     else navigate(tab.to);
   }
@@ -117,7 +122,7 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
               </SkeletonRegion>
             )}
           >
-            {children}
+            <AppMenuContext.Provider value={menu}>{children}</AppMenuContext.Provider>
           </Suspense>
         </div>
       </main>

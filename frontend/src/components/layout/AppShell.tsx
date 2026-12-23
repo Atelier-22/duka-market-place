@@ -40,7 +40,6 @@ export function AppShell({ items, roleLabel, maxWidth = 'max-w-6xl' }: AppShellP
   if (isNativeApp) {
     return (
       <NativeFrame items={items}>
-        <MobileNav items={items} />
         <LocationPrompt />
         <UnreadReminder />
         <Outlet />

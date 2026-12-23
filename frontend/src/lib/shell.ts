@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { isNativeApp } from './native';
 
-export interface ShellTab { id: string; label: string; symbol: string; badge?: number }
+export interface ShellTab { id: string; label: string; symbol: string; badge?: number; initials?: string; photo?: string }
 export interface ShellAction { id: string; label: string; symbol: string; badge?: number }
 
 interface ShellState {

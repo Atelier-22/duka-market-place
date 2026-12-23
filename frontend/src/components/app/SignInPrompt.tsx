@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { MessageCircle, Package, User } from 'lucide-react';
+import { ABOUT_LINKS, AppList } from './AppList';
 
 const COPY = [
   { match: '/app/messages', icon: MessageCircle, title: 'Your chats', body: 'Sign in to message your shopper and the stores you buy from.' },
@@ -25,6 +26,7 @@ export function SignInPrompt() {
       <p className="mt-2 max-w-[17rem] text-[17px] leading-snug text-ink-2">{copy.body}</p>
       <Link to="/login" onClick={remember} className="app-button mt-8 w-full max-w-xs">Sign in</Link>
       <Link to="/register?role=customer" onClick={remember} className="mt-1 flex min-h-[50px] items-center text-[17px] font-medium text-brand-green">Create account</Link>
+      {copy.icon === User && <div className="mt-8 w-full"><AppList label="About Duka" items={ABOUT_LINKS} /></div>}
     </div>
   );
 }

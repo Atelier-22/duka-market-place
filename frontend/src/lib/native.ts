@@ -23,12 +23,39 @@ function keepLinksInApp(event: MouseEvent) {
   window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
 }
 
+const NO_KEYBOARD = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'range', 'color', 'image']);
+
+function opensKeyboard(target: EventTarget | null) {
+  if (target instanceof HTMLTextAreaElement) return true;
+  if (target instanceof HTMLInputElement) return !NO_KEYBOARD.has(target.type);
+  return target instanceof HTMLElement && target.isContentEditable;
+}
+
+function trackTyping() {
+  const root = document.documentElement;
+  let settle = 0;
+  document.addEventListener('focusin', (event) => {
+    if (!opensKeyboard(event.target)) return;
+    clearTimeout(settle);
+    root.setAttribute('data-typing', '');
+  });
+  document.addEventListener('focusout', () => {
+    clearTimeout(settle);
+    settle = window.setTimeout(() => {
+      if (opensKeyboard(document.activeElement)) return;
+      window.scrollTo(window.scrollX, window.scrollY);
+      root.removeAttribute('data-typing');
+    }, 320);
+  });
+}
+
 export function startNativeShell() {
   if (!isNativeApp) return;
   document.documentElement.setAttribute('data-native', 'ios');
   document.addEventListener('click', keepLinksInApp, true);
   new MutationObserver(syncStatusBar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   syncStatusBar();
+  trackTyping();
 }
 
 export async function shareFile(blob: Blob, filename: string): Promise<boolean> {

@@ -100,9 +100,28 @@ html[data-native] body::before {
 }
 .app-hero__text {
   position: absolute;
-  inset: auto 0 0;
-  padding: 6rem 1.25rem 1.25rem;
-  background: linear-gradient(transparent, rgb(0 0 0 / 0.72) 62%);
+  inset: auto 0.75rem 0.75rem;
+  padding: 0.9rem 1.1rem 1rem;
+  border-radius: 1.25rem;
+  --glass-tint: 0 0 0;
+  --glass-alpha: 0.5;
+}
+.app-glass-tag {
+  position: absolute;
+  left: 0.5rem;
+  top: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--brand-ink));
+}
+html[data-native][data-typing] .action-bar {
+  visibility: hidden;
+  opacity: 0;
+}
+html[data-native] .action-bar {
+  transition: opacity 180ms ease;
 }
 .app-ask {
   position: relative;

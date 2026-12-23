@@ -1,6 +1,6 @@
 import { shareFile } from '../../../lib/native';
-import { ReactNode, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { FormEvent, ReactNode, useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Bell, Camera, ChevronRight, Download, ExternalLink, Gift, LogOut, LucideIcon, Mail, MapPin, MessageCircle,
   Mic, Monitor, Moon, Phone, ShieldCheck, Smartphone, Sun, Ticket, Wallet,
@@ -12,6 +12,7 @@ import {
 } from '../../../context/PreferencesContext';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
+import { Modal } from '../../../components/ui/Modal';
 import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
 import { Textarea } from '../../../components/ui/Textarea';
@@ -624,9 +625,51 @@ export function CouponsPanel() {
   );
 }
 
-export function PrivacyPanel() {
-  const { user } = useAuth();
+function DeleteAccountModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { logout } = useAuth();
   const { push } = useToast();
+  const navigate = useNavigate();
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  function close() {
+    if (busy) return;
+    setPassword('');
+    setError(null);
+    onClose();
+  }
+
+  async function remove(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api.delete('/settings/account', { data: { password } });
+      logout();
+      push('Your account is deleted', 'success');
+      navigate('/', { replace: true });
+    } catch (err) {
+      setError(apiErrorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open={open} onClose={close} title="Delete your account?">
+      <form onSubmit={remove} className="flex flex-col gap-4">
+        <p className="text-sm text-ink-2">Your name, phone, email, photo, addresses and any shop you run are removed for good. This cannot be undone.</p>
+        <Input label="Your password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={error ?? undefined} />
+        <button type="submit" disabled={busy || !password} className="min-h-[50px] rounded-2xl bg-brand-red px-4 text-base font-semibold text-white disabled:opacity-50">{busy ? 'Deleting…' : 'Delete my account'}</button>
+        <Button type="button" variant="secondary" onClick={close} disabled={busy}>Keep my account</Button>
+      </form>
+    </Modal>
+  );
+}
+
+export function PrivacyPanel() {
+  const { push } = useToast();
+  const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   async function exportData() {
@@ -652,10 +695,6 @@ export function PrivacyPanel() {
     }
   }
 
-  const deleteHref = `mailto:${BRAND.supportEmail}?subject=${encodeURIComponent('Delete my Duka account')}&body=${encodeURIComponent(
-    `Please delete my Duka account.\n\nPhone: ${user?.phone ?? ''}\nName: ${user?.fullName ?? ''}\n\nI understand my order history will be removed.`
-  )}`;
-
   return (
     <Panel title="Privacy" description="What Duka holds about you, and how to take it with you or remove it.">
       <div className="flex flex-col gap-3">
@@ -671,17 +710,18 @@ export function PrivacyPanel() {
         <div className="flex items-center justify-between gap-4 rounded-2xl border border-brand-red/20 p-4">
           <div>
             <p className="text-sm font-medium text-ink">Delete your account</p>
-            <p className="mt-0.5 text-xs text-ink-3">Handled by a person, within a few days. Open orders must finish first.</p>
+            <p className="mt-0.5 text-xs text-ink-3">Removes your account and personal details for good. Finish open orders first.</p>
           </div>
-          <a href={deleteHref} className="shrink-0 rounded-xl border border-brand-red/30 px-4 py-2 text-sm font-semibold text-brand-red transition-colors hover:bg-brand-red/10">
-            Request deletion
-          </a>
+          <button type="button" onClick={() => setDeleting(true)} className="min-h-[44px] shrink-0 rounded-xl border border-brand-red/30 px-4 py-2 text-sm font-semibold text-brand-red transition-colors hover:bg-brand-red/10">
+            Delete account
+          </button>
         </div>
       </div>
       <div className="mt-5 flex flex-wrap gap-4 text-sm">
         <Link to="/privacy" className="font-medium text-brand-green-deep hover:underline">Privacy Policy</Link>
         <Link to="/cookies" className="font-medium text-brand-green-deep hover:underline">Cookie Policy</Link>
       </div>
+      <DeleteAccountModal open={deleting} onClose={() => setDeleting(false)} />
     </Panel>
   );
 }

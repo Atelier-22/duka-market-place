@@ -10,6 +10,7 @@ import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Textarea } from '../../components/ui/Textarea';
 import { ImageUpload } from '../../components/ui/ImageUpload';
+import { PhotoFinder } from '../../components/seller/PhotoFinder';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SkeletonHeading, SkeletonRegion, SkeletonRows } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/Toast';
@@ -620,6 +621,16 @@ export function SellerProductFormPage() {
               ))}
               {images.length < 8 && <ImageUpload folder="products" onChange={(url) => setImages((im) => [...im, url])} />}
             </div>
+            <PhotoFinder
+              name={picked?.displayName ?? form.name}
+              colours={colours.map((c) => c.name)}
+              autoFor={picked && images.length === 0 ? picked.id : null}
+              room={8 - images.length}
+              onAdd={(url, credit) => {
+                setImages((im) => (im.length < 8 ? [...im, url] : im));
+                if (credit) setForm((f) => (f.description.includes(credit) ? f : { ...f, description: `${f.description.trimEnd()}${f.description.trim() ? '\n\n' : ''}${credit}` }));
+              }}
+            />
           </Card>
 
           <Card padding="lg" id="field-versions">
@@ -845,7 +856,7 @@ export function SellerProductFormPage() {
         </div>
 
         <ActionBar>
-          <Button type="submit" variant="secondary" className="flex-1" disabled={saving}><Save size={16} /> {status === 'published' ? 'Save' : 'Draft'}</Button>
+          <Button type="button" variant="secondary" className="flex-1" disabled={saving} onClick={(e) => save(e as unknown as FormEvent, false)}><Save size={16} /> {status === 'published' ? 'Save' : 'Draft'}</Button>
           {status !== 'published' && <Button type="button" className="flex-1" disabled={saving} onClick={(e) => save(e as unknown as FormEvent, true)}><Eye size={16} /> Publish</Button>}
         </ActionBar>
       </form>

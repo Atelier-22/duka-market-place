@@ -75,7 +75,7 @@ export function SellerStorePage() {
       {store.status === 'hidden' && <Card tone="warning" padding="md" className="mb-4"><p className="text-sm text-brand-green-deep">Your store is hidden. Products stay saved but nobody can see them until you show the store again.</p></Card>}
       {store.status === 'suspended' && <Card tone="danger" padding="md" className="mb-4"><p className="text-sm text-brand-red">Your store is suspended by Duka{profile?.suspended_reason ? `: ${profile.suspended_reason}` : ''}.</p></Card>}
 
-      <form onSubmit={save} noValidate className="flex flex-col gap-4">
+      <form id="store-form" onSubmit={save} noValidate className="flex flex-col gap-4">
         <Card padding="lg">
           <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Identity</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-[140px_1fr]">
@@ -117,7 +117,7 @@ export function SellerStorePage() {
           <Textarea className="mt-3" label="Returns, warranty, delivery times" value={form.policies} onChange={(e) => set('policies', e.target.value)} rows={5} maxLength={3000} />
         </Card>
         <div className="hidden justify-end md:flex"><Button type="submit" disabled={saving}><Save size={16} /> {saving ? 'Saving…' : 'Save store'}</Button></div>
-        <ActionBar><Button type="submit" fullWidth disabled={saving}><Save size={16} /> {saving ? 'Saving…' : 'Save store'}</Button></ActionBar>
+        <ActionBar><Button type="submit" form="store-form" fullWidth disabled={saving}><Save size={16} /> {saving ? 'Saving…' : 'Save store'}</Button></ActionBar>
       </form>
     </div>
   );

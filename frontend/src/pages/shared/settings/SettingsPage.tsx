@@ -4,6 +4,8 @@ import {
   Bell, Boxes, ChevronRight, CircleHelp, CreditCard, Gift, LogOut, LucideIcon, MapPin, Package,
   Search, ShieldCheck, SlidersHorizontal, Store, Truck, User, Wallet,
 } from 'lucide-react';
+import { isNativeApp } from '../../../lib/native';
+import { AppProfilePage } from '../../app/AppProfilePage';
 import { useAuth } from '../../../context/AuthContext';
 import { UserRole } from '../../../types';
 import { homeFor } from '../../../utils/home';
@@ -159,6 +161,19 @@ function groupLabel(g: Group, role: Role): string {
 }
 
 export function SettingsPage() {
+  const { user } = useAuth();
+  const { section } = useParams<{ section?: string }>();
+  const role: Role = user?.role ?? 'customer';
+  if (!isNativeApp || section) return <SettingsBrowser />;
+  return (
+    <AppProfilePage
+      base={`${homeFor(role)}/settings`}
+      sections={groupsFor(role).map((g) => ({ id: g.id, label: groupLabel(g, role), icon: g.icon, items: g.items.filter((i) => i.id !== 'switch-account') }))}
+    />
+  );
+}
+
+function SettingsBrowser() {
   const { user } = useAuth();
   const signOut = useSignOut();
   const navigate = useNavigate();

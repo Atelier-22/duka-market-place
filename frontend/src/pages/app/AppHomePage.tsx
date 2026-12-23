@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Footprints, Heart, HelpCircle, LucideIcon, Package, ShieldCheck, ShoppingBag, Store } from 'lucide-react';
+import { ChevronRight, Footprints, Package, Search, Store } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Order, OrderStatus, ShoppingRequest } from '../../types';
@@ -8,6 +8,7 @@ import { PublicProduct, PublicStore } from '../../market/types';
 import { categoryLabel, formatUgx } from '../../market/format';
 import { ActionNeededBanner, isYourTurn } from '../../components/domain/ActionNeededBanner';
 import { CategoryTiles } from '../../components/app/CategoryTiles';
+import { ProductFeed } from '../../components/app/ProductFeed';
 import { VerifiedBadge } from '../../components/market/VerifiedBadge';
 import { Bone, SkeletonRegion } from '../../components/ui/Skeleton';
 
@@ -20,17 +21,29 @@ interface HomeData {
 
 const FINISHED: OrderStatus[] = ['completed', 'cancelled', 'refunded'];
 
-const LINKS: { to: string; label: string; icon: LucideIcon; tone: string }[] = [
-  { to: '/app/purchases', label: 'Purchases', icon: ShoppingBag, tone: 'blue' },
-  { to: '/app/following', label: 'Stores you follow', icon: Heart, tone: 'pink' },
-  { to: '/sell', label: 'Sell on Duka', icon: Store, tone: 'orange' },
-  { to: '/help', label: 'Help', icon: HelpCircle, tone: 'indigo' },
-  { to: '/privacy', label: 'Privacy', icon: ShieldCheck, tone: 'green' },
-];
-
 function greeting() {
   const hour = new Date().getHours();
   return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+function Shelf({ title, products }: { title: string; products: PublicProduct[] }) {
+  return (
+    <section>
+      <h2 className="app-section">{title}</h2>
+      <div className="app-shelf">
+        {products.map((p) => (
+          <Link key={p.id} to={`/product/${p.id}`} className="app-press w-40 shrink-0 snap-start">
+            <span className="relative block aspect-square overflow-hidden rounded-[1.25rem] bg-white">
+              {p.imageUrl && <img src={p.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />}
+              {p.discountPercent > 0 && <span className="glass app-glass-tag">{p.discountPercent}% off</span>}
+            </span>
+            <span className="mt-2 block truncate text-[15px] font-medium text-ink">{p.name}</span>
+            <span className="block text-[15px] text-ink-2">{formatUgx(p.priceUgx)}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export function AppHomePage() {
@@ -58,6 +71,7 @@ export function AppHomePage() {
   const offer = requests.find((r) => r.status === 'offer_received');
   const heroes = home ? (home.featured.length ? home.featured : home.newest).slice(0, 8) : [];
   const shown = new Set(heroes.map((p) => p.id));
+  const deals = (home ? [...home.featured, ...home.newest] : []).filter((p, i, all) => p.discountPercent > 0 && all.findIndex((x) => x.id === p.id) === i);
   const fresh = home?.newest.filter((p) => !shown.has(p.id)) ?? [];
 
   return (
@@ -66,6 +80,8 @@ export function AppHomePage() {
         <p className="text-[13px] font-semibold text-ink-2">{greeting()}</p>
         <h1 className="app-title">{user ? user.fullName.split(' ')[0] : 'Duka'}</h1>
       </header>
+
+      <Link to="/marketplace" className="glass app-press -mt-3 flex min-h-[52px] items-center gap-3 rounded-full px-5 text-[17px] text-ink-2"><Search size={20} aria-hidden /> Search phones, clothes, food</Link>
 
       {activeOrder && <div className="-my-3"><ActionNeededBanner status={activeOrder.status} perspective="customer" to={`/app/orders/${activeOrder.id}`} /></div>}
       {activeOrder && !isYourTurn(activeOrder.status, 'customer') && (
@@ -96,7 +112,7 @@ export function AppHomePage() {
           {heroes.map((p) => (
             <Link key={p.id} to={`/product/${p.id}`} className={`app-hero app-press ${heroes.length === 1 ? 'app-hero--only' : ''}`}>
               {p.imageUrl && <img src={p.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-              <span className="app-hero__text">
+              <span className="glass glass-dark app-hero__text">
                 <span className="block text-[13px] font-semibold text-white/85">{p.discountPercent > 0 ? `${p.discountPercent}% off` : categoryLabel(p.category)}</span>
                 <span className="mt-1 line-clamp-2 block text-[26px] font-bold leading-[1.12] tracking-tight">{p.name}</span>
                 <span className="mt-1.5 block text-[17px] font-medium">{formatUgx(p.priceUgx)}</span>
@@ -113,27 +129,14 @@ export function AppHomePage() {
         <Footprints size={128} strokeWidth={1.2} className="absolute -bottom-5 -right-4 -rotate-12 text-white/20" aria-hidden />
       </Link>
 
-      {fresh.length > 0 && (
-        <section>
-          <h2 className="app-section">Just added</h2>
-          <div className="app-shelf">
-            {fresh.map((p) => (
-              <Link key={p.id} to={`/product/${p.id}`} className="app-press w-40 shrink-0 snap-start">
-                <span className="block aspect-square overflow-hidden rounded-[1.25rem] bg-surface-2">
-                  {p.imageUrl && <img src={p.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />}
-                </span>
-                <span className="mt-2 block truncate text-[15px] font-medium text-ink">{p.name}</span>
-                <span className="block text-[15px] text-ink-2">{formatUgx(p.priceUgx)}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      {deals.length > 1 && <Shelf title="Deals" products={deals} />}
+      {fresh.length > 0 && <Shelf title="Just added" products={fresh} />}
 
       {home && home.categories.length > 0 && (
         <section>
           <h2 className="app-section">Browse</h2>
-          <CategoryTiles categories={home.categories} />
+          <CategoryTiles categories={home.categories.slice(0, 6)} />
+          {home.categories.length > 6 && <Link to="/marketplace" className="glass app-press mt-3 flex min-h-[50px] items-center justify-center rounded-full text-[17px] font-semibold text-ink">See all categories</Link>}
         </section>
       )}
 
@@ -157,15 +160,7 @@ export function AppHomePage() {
         </section>
       )}
 
-      <nav className="app-group" aria-label="More from Duka">
-        {LINKS.map(({ to, label, icon: Icon, tone }) => (
-          <Link key={to} to={to} className="app-row">
-            <span className={`app-tile app-tile--${tone} flex h-8 w-8 items-center justify-center rounded-[0.6rem]`}><Icon size={17} /></span>
-            <span className="flex-1">{label}</span>
-            <ChevronRight size={18} className="text-ink-3" aria-hidden />
-          </Link>
-        ))}
-      </nav>
+      <ProductFeed title="All products" />
     </div>
   );
 }

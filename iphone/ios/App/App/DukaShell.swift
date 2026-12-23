@@ -17,6 +17,8 @@ private struct ShellTab: Equatable {
     let label: String
     let symbol: String
     let badge: Int
+    let initials: String?
+    let photo: String?
 
     init?(_ raw: [String: Any]) {
         guard let id = raw["id"] as? String, let label = raw["label"] as? String, let symbol = raw["symbol"] as? String else { return nil }
@@ -24,6 +26,8 @@ private struct ShellTab: Equatable {
         self.label = label
         self.symbol = symbol
         badge = raw["badge"] as? Int ?? 0
+        initials = raw["initials"] as? String
+        photo = raw["photo"] as? String
     }
 
     var image: UIImage? { UIImage(systemName: symbol) }
@@ -66,6 +70,7 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
     private weak var webView: WKWebView?
     private var current: [ShellTab] = []
     private var chromeHidden = true
+    private var avatarKey: String?
 
     override var childForStatusBarStyle: UIViewController? { web }
     override var childForStatusBarHidden: UIViewController? { web }
@@ -138,6 +143,7 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
 
     private func applyTabs(_ next: [ShellTab], selected: String?) {
         if next.map(\.id) != current.map(\.id) {
+            avatarKey = nil
             if #available(iOS 18.0, *) {
                 tabs.tabs = next.map { tab in
                     tab.id == "search"
@@ -154,6 +160,7 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
         }
         current = next
         tabs.tabBar.isHidden = next.isEmpty
+        if let profile = next.first(where: { $0.id == "profile" }) { applyAvatar(profile) }
         for (index, tab) in next.enumerated() {
             if #available(iOS 18.0, *) {
                 tabs.tab(forIdentifier: tab.id)?.badgeValue = tab.badgeText
@@ -167,6 +174,50 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
                 tabs.selectedIndex = index
             }
         }
+    }
+
+    private func applyAvatar(_ tab: ShellTab) {
+        let key = "\(tab.initials ?? "")|\(tab.photo ?? "")"
+        guard key != avatarKey else { return }
+        avatarKey = key
+        guard let initials = tab.initials else {
+            setImage(tab.image, for: tab.id)
+            return
+        }
+        setImage(avatar(initials: initials, picture: nil), for: tab.id)
+        guard let photo = tab.photo, let url = URL(string: photo), url.scheme == "https" else { return }
+        URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+            DispatchQueue.main.async {
+                guard let self, self.avatarKey == key, let data, let picture = UIImage(data: data) else { return }
+                self.setImage(self.avatar(initials: initials, picture: picture), for: tab.id)
+            }
+        }.resume()
+    }
+
+    private func setImage(_ image: UIImage?, for id: String) {
+        if #available(iOS 18.0, *) {
+            tabs.tab(forIdentifier: id)?.image = image
+        } else if let index = current.firstIndex(where: { $0.id == id }) {
+            tabs.viewControllers?[index].tabBarItem.image = image
+        }
+    }
+
+    private func avatar(initials: String, picture: UIImage?) -> UIImage {
+        let box = CGRect(x: 0, y: 0, width: 28, height: 28)
+        return UIGraphicsImageRenderer(bounds: box).image { _ in
+            UIBezierPath(ovalIn: box).addClip()
+            if let picture, picture.size.width > 0, picture.size.height > 0 {
+                let scale = max(box.width / picture.size.width, box.height / picture.size.height)
+                let size = CGSize(width: picture.size.width * scale, height: picture.size.height * scale)
+                picture.draw(in: CGRect(x: (box.width - size.width) / 2, y: (box.height - size.height) / 2, width: size.width, height: size.height))
+                return
+            }
+            UIColor(red: 0.07, green: 0.48, blue: 0.30, alpha: 1).setFill()
+            UIRectFill(box)
+            let text = NSAttributedString(string: initials, attributes: [.font: UIFont.systemFont(ofSize: 12, weight: .bold), .foregroundColor: UIColor.white])
+            let size = text.size()
+            text.draw(at: CGPoint(x: (box.width - size.width) / 2, y: (box.height - size.height) / 2))
+        }.withRenderingMode(.alwaysOriginal)
     }
 
     private func applyBar(back: Bool, actions: [[String: Any]]) {
@@ -212,14 +263,14 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
     @available(iOS 18.0, *)
     func tabBarController(_ controller: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
         send(tab.identifier)
-        return tab.identifier != "more"
+        return true
     }
 
     func tabBarController(_ controller: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
         if #available(iOS 18.0, *) { return true }
         guard let index = controller.viewControllers?.firstIndex(of: viewController), current.indices.contains(index) else { return false }
         send(current[index].id)
-        return current[index].id != "more"
+        return true
     }
 
     #if targetEnvironment(simulator)
@@ -229,6 +280,7 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
         let defaults = UserDefaults.standard
         guard !checked, !chromeHidden else { return }
         checked = true
+        if let script = defaults.string(forKey: "dukaScript") { webView?.evaluateJavaScript(script) }
         if let path = defaults.string(forKey: "dukaPath") {
             webView?.evaluateJavaScript("history.pushState(null,'','\(path)');window.dispatchEvent(new PopStateEvent('popstate'))")
         }

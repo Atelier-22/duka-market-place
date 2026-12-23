@@ -20,6 +20,9 @@ import { VerifiedBadge } from '../../components/market/VerifiedBadge';
 import { useCart } from '../../market/cart';
 import { PublicProduct, PublicProductDetail } from '../../market/types';
 import { categoryLabel, conditionLabel, formatUgx, timeAgo } from '../../market/format';
+import { isNativeApp } from '../../lib/native';
+import { BRAND } from '../../config/brand';
+import { ProductFeed } from '../../components/app/ProductFeed';
 import { ActionBar } from '../../components/ui/ActionBar';
 
 export function ProductPage() {
@@ -198,13 +201,13 @@ export function ProductPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 with-action-bar md:pb-16">
       <StructuredData id={`product-${product.id}`} data={schema} />
-      <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-caption text-ink-3">
+      {!isNativeApp && <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-caption text-ink-3">
         <Link to="/marketplace" className="hover:text-brand-green">Marketplace</Link>
         <span>/</span>
         <Link to={`/marketplace?category=${product.category}`} className="hover:text-brand-green">{categoryLabel(product.category)}</Link>
         <span>/</span>
         <span className="truncate text-ink-2">{product.name}</span>
-      </nav>
+      </nav>}
 
       <div className="grid gap-6 md:grid-cols-2 lg:gap-10">
         <PhotoCarousel images={product.images} alt={product.name} onOpen={(i) => setLightbox(i)} />
@@ -379,7 +382,13 @@ export function ProductPage() {
         )}
       </section>
 
-      {data!.related.length > 0 && (
+      {isNativeApp && (
+        <>
+          <a href={`mailto:${BRAND.supportEmail}?subject=${encodeURIComponent(`Report product: ${product.name}`)}&body=${encodeURIComponent(`https://www.dukashoppers.com/product/${product.id}\n\nWhat is wrong: `)}`} className="mt-8 flex min-h-[44px] items-center justify-center text-[15px] font-medium text-brand-red">Report this product</a>
+          <div className="mt-6"><ProductFeed key={product.id} title={`More in ${categoryLabel(product.category)}`} category={product.category} excludeId={product.id} /></div>
+        </>
+      )}
+      {!isNativeApp && data!.related.length > 0 && (
         <section className="mt-10">
           <h2 className="font-display text-h3 font-semibold text-brand-green-deep">More like this</h2>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

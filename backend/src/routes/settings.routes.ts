@@ -12,5 +12,6 @@ router.patch('/preferences', asyncHandler(settingsController.patchPreferences));
 router.patch('/profile', limits.write, asyncHandler(settingsController.updateProfile));
 router.post('/password', limits.password, asyncHandler(settingsController.changePassword));
 router.get('/export', asyncHandler(settingsController.exportData));
+router.delete('/account', limits.password, asyncHandler(settingsController.deleteAccount));
 
 export default router;
