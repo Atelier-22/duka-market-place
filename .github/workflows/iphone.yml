@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ipa:
-    runs-on: macos-26
-    timeout-minutes: 45
+    runs-on: macos-26-intel
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -75,7 +75,7 @@ jobs:
         run: |
           npx cap sync ios
           cd ios/App
-          xcodebuild -quiet -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath buildsim ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -quiet -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination "id=$UDID" -derivedDataPath buildsim ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO build
       - name: Screens
         run: |
           APP=com.dukashoppers.app
@@ -83,7 +83,7 @@ jobs:
           xcrun simctl install "$UDID" iphone/ios/App/buildsim/Build/Products/Release-iphonesimulator/App.app
           shot() {
             xcrun simctl launch --terminate-running-process "$UDID" $APP "${@:2}"
-            sleep 11
+            sleep 14
             xcrun simctl io "$UDID" screenshot "shots/$1.png"
           }
           curl -s --retry 8 --retry-all-errors --max-time 90 "$TEST_API/marketplace/home" -o home.json
