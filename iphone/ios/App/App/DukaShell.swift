@@ -194,6 +194,7 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
             webView.configuration.userContentController.add(self, name: "dukaShell")
             webView.scrollView.bounces = true
             webView.scrollView.alwaysBounceVertical = true
+            refresher.layer.zPosition = 1
             refresher.addTarget(self, action: #selector(pulled), for: .valueChanged)
             scrollWatch = webView.scrollView.observe(\.contentOffset) { [weak self] _, _ in
                 MainActor.assumeIsolated { self?.stickGlass() }

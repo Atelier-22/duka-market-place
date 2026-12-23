@@ -56,6 +56,28 @@ function matches(to: string, pathname: string) {
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
+const LONGEST_KEEP = 10_000;
+
+async function keepPage(remount: () => void) {
+  const main = document.getElementById('main');
+  const page = main?.querySelector('.page-enter');
+  if (!main || !page) { remount(); return; }
+  const kept = document.createElement('div');
+  kept.className = `${main.className} native-keep`;
+  kept.setAttribute('aria-hidden', 'true');
+  kept.inert = true;
+  const copy = page.cloneNode(true) as HTMLElement;
+  copy.classList.remove('page-enter');
+  copy.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
+  kept.append(copy);
+  main.append(kept);
+  remount();
+  const until = Date.now() + LONGEST_KEEP;
+  do await new Promise((done) => { setTimeout(done, 120); });
+  while (Date.now() < until && main.querySelector(':scope > .page-enter [aria-busy="true"]'));
+  kept.remove();
+}
+
 function TabEvent({ tab, onSelect }: { tab: NativeTab; onSelect: (tab: NativeTab) => void }) {
   useShellEvent(tab.id, () => onSelect(tab));
   return null;
@@ -117,7 +139,7 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
   });
 
   function refresh() {
-    void refreshNow(() => setVersion((v) => v + 1));
+    void refreshNow(() => keepPage(() => setVersion((v) => v + 1)));
   }
 
   function select(tab: NativeTab) {

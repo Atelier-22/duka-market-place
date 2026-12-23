@@ -90,6 +90,23 @@ export const limits = {
     message: 'Too many password attempts. Wait fifteen minutes and try again.',
   }),
 
+  codeSend: rateLimit('code-send', {
+    windowMs: 15 * MINUTE,
+    max: 40,
+    message: 'Too many code requests. Wait fifteen minutes and try again.',
+  }),
+  codeTry: rateLimit('code-try', {
+    windowMs: 15 * MINUTE,
+    max: 60,
+    message: 'Too many tries. Wait fifteen minutes and try again.',
+  }),
+  codePassword: rateLimit('code-password', {
+    windowMs: 15 * MINUTE,
+    max: 10,
+    key: (req) => req.user?.id ?? clientIp(req),
+    message: 'Too many tries. Wait fifteen minutes and try again.',
+  }),
+
   upload: rateLimit('upload', {
     windowMs: 10 * MINUTE,
     max: 60,

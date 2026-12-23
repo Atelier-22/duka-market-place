@@ -4,13 +4,14 @@ import { FeedMedia } from './types';
 
 let soundOn = false;
 
-function Clip({ media, label }: { media: FeedMedia; label: string }) {
+function Clip({ media, label, held }: { media: FeedMedia; label: string; held: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(!soundOn);
 
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
+    if (held) { video.pause(); return; }
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) { video.pause(); return; }
@@ -20,7 +21,7 @@ function Clip({ media, label }: { media: FeedMedia; label: string }) {
     }, { threshold: 0.6 });
     observer.observe(video);
     return () => observer.disconnect();
-  }, []);
+  }, [held]);
 
   function toggle() {
     const video = ref.current;
@@ -41,28 +42,35 @@ function Clip({ media, label }: { media: FeedMedia; label: string }) {
   );
 }
 
-export function PostMedia({ media, label, onLike }: { media: FeedMedia[]; label: string; onLike: () => void }) {
+export function PostMedia({ media, label, held, onWatch, onLike }: { media: FeedMedia[]; label: string; held: boolean; onWatch: () => void; onLike: () => void }) {
   const [at, setAt] = useState(0);
   const [burst, setBurst] = useState(0);
   const last = useRef(0);
+  const wait = useRef(0);
   const first = media[0];
   const shape = first?.width && first?.height ? Math.min(1.91, Math.max(0.8, first.width / first.height)) : 1;
 
   function tap() {
     const now = Date.now();
+    window.clearTimeout(wait.current);
     if (now - last.current < 320) {
       last.current = 0;
       setBurst((n) => n + 1);
       onLike();
-    } else last.current = now;
+    } else {
+      last.current = now;
+      if (media[at]?.kind === 'video') wait.current = window.setTimeout(onWatch, 320);
+    }
   }
+
+  useEffect(() => () => window.clearTimeout(wait.current), []);
 
   return (
     <div className="relative" onClick={tap}>
       <div className="feed-media" style={{ aspectRatio: shape }} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
         {media.map((m, i) => (
           <div key={m.url} className="relative h-full w-full shrink-0 snap-center">
-            {m.kind === 'video' ? <Clip media={m} label={label} /> : <img src={m.url} alt={i === 0 ? label : ''} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />}
+            {m.kind === 'video' ? <Clip media={m} label={label} held={held} /> : <img src={m.url} alt={i === 0 ? label : ''} loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />}
           </div>
         ))}
       </div>

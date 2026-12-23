@@ -1,12 +1,13 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { createOffer, findOfferById, markOfferAccepted, declineOtherOffers } from '../models/offer.model';
-import { findRequestById, updateRequestStatus } from '../models/request.model';
+import { RequestRow, findRequestById, updateRequestStatus } from '../models/request.model';
+import { samePerson } from '../accounts/phone';
 import { MAX_ACTIVE_JOBS, countActiveJobs, createOrder } from '../models/order.model';
 import { findUserById } from '../models/user.model';
 import { notifyNewOffer, notifyOfferAccepted } from '../services/notification.service';
 import { blockState } from '../services/safety.service';
-import { queryOne } from '../db/pool';
+import { query, queryOne } from '../db/pool';
 import { ApiError } from '../middleware/errorHandler';
 
 async function isApprovedShopper(userId: string) {
@@ -15,6 +16,27 @@ async function isApprovedShopper(userId: string) {
     [userId]
   );
   return profile?.verification_status === 'approved';
+}
+
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+
+async function assertNotOwnJob(shopperId: string, request: RequestRow, status: number) {
+  if (await samePerson(shopperId, request.customer_id)) {
+    throw new ApiError(status, status === 403 ? 'This is your own request. Someone else has to shop for you.' : 'You cannot choose your own account to shop for you');
+  }
+  const text = [request.social_seller_url, request.description, request.notes_for_shopper].filter(Boolean).join(' ');
+  const products = [...text.matchAll(new RegExp(`/product/(${UUID})`, 'gi'))].map((m) => m[1].toLowerCase());
+  const stores = [...text.matchAll(/\/store\/([a-z0-9-]+)/gi)].map((m) => m[1].toLowerCase());
+  if (products.length + stores.length === 0) return;
+  const owners = await query<{ owner_id: string }>(
+    `SELECT owner_id FROM seller_products WHERE id = ANY($1::uuid[]) UNION SELECT owner_id FROM seller_stores WHERE slug = ANY($2::text[])`,
+    [products, stores]
+  );
+  for (const { owner_id } of owners) {
+    if (await samePerson(shopperId, owner_id)) {
+      throw new ApiError(status, status === 403 ? 'This request is for your own store. Someone else has to deliver it.' : 'This shopper owns the store you asked for. Please pick another offer.');
+    }
+  }
 }
 
 const createOfferSchema = z.object({
@@ -38,6 +60,8 @@ export async function submitOffer(req: Request, res: Response) {
   if (requestRow.status !== 'open' && requestRow.status !== 'offer_received') {
     throw new ApiError(409, 'This request is no longer accepting offers');
   }
+
+  await assertNotOwnJob(req.user!.id, requestRow, 403);
 
   const blocks = await blockState(req.user!.id, requestRow.customer_id);
   if (blocks.byMe || blocks.byThem) throw new ApiError(403, 'You cannot send an offer on this request');
@@ -84,6 +108,8 @@ export async function acceptOffer(req: Request, res: Response) {
   if (!(await isApprovedShopper(offer.shopper_id))) {
     throw new ApiError(409, 'This shopper’s ID is not approved yet. Please pick another offer.');
   }
+
+  await assertNotOwnJob(offer.shopper_id, requestRow, 409);
 
   if (await countActiveJobs(offer.shopper_id) >= MAX_ACTIVE_JOBS) {
     throw new ApiError(409,

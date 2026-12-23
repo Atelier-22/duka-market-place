@@ -4,6 +4,7 @@ import { Images } from 'lucide-react';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PostCard } from '../../components/feed/PostCard';
+import { Reels } from '../../components/feed/Reels';
 import { Stories } from '../../components/feed/Stories';
 import { FeedPost } from '../../components/feed/types';
 import { Bone, SkeletonRegion } from '../../components/ui/Skeleton';
@@ -24,6 +25,7 @@ export function FeedPage() {
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
   const [opened, setOpened] = useState<FeedPost | null>(null);
+  const [watching, setWatching] = useState<FeedPost | null>(null);
   const busy = useRef(false);
   const end = useRef<HTMLDivElement>(null);
 
@@ -81,10 +83,11 @@ export function FeedPage() {
 
   return (
     <div>
+      {watching && <Reels first={watching} onChange={change} onGone={gone} onClose={() => setWatching(null)} />}
       <header className="app-heading"><h1 className="app-title pt-1.5">Feed</h1></header>
       <div className="mt-4"><Stories version={version} /></div>
       <div className="feed-list">
-        {shown.map((post) => <PostCard key={post.id} post={post} onChange={(patch) => change(post, patch)} onGone={(what) => gone(post, what)} />)}
+        {shown.map((post) => <PostCard key={post.id} post={post} held={!!watching} onWatch={() => setWatching(post)} onChange={(patch) => change(post, patch)} onGone={(what) => gone(post, what)} />)}
       </div>
       {failed ? (
         <div className="px-4 py-10 text-center">

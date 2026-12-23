@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { ArrowUp, Flag, Trash2 } from 'lucide-react';
+import { ArrowUp, Flag, Heart, Trash2 } from 'lucide-react';
 import { api, apiErrorMessage } from '../../services/api';
-import { timeAgo } from '../../market/format';
+import { shortCount, timeAgo } from '../../market/format';
 import { useAuth } from '../../context/AuthContext';
 import { Modal } from '../ui/Modal';
 import { useToast } from '../ui/Toast';
@@ -39,6 +39,17 @@ export function CommentsSheet({ post, onClose, onCount, onReport }: Props) {
     }
   }
 
+  function like(comment: FeedComment) {
+    signInFirst(() => {
+      const liked = !comment.liked;
+      const set = (patch: Partial<FeedComment>) => setComments((now) => now?.map((c) => (c.id === comment.id ? { ...c, ...patch } : c)) ?? null);
+      set({ liked, likes: Math.max(0, (comment.likes ?? 0) + (liked ? 1 : -1)) });
+      (liked ? api.put(`/feed/comments/${comment.id}/like`) : api.delete(`/feed/comments/${comment.id}/like`))
+        .then((r) => set({ liked: r.data.liked, likes: r.data.likes }))
+        .catch((err) => { set({ liked: comment.liked, likes: comment.likes }); push(apiErrorMessage(err), 'error'); });
+    });
+  }
+
   async function remove(id: string) {
     try {
       await api.delete(`/feed/comments/${id}`);
@@ -65,6 +76,7 @@ export function CommentsSheet({ post, onClose, onCount, onReport }: Props) {
                   <p className="text-[13px] text-ink-2"><span className="font-semibold text-ink">{c.author}</span>{c.is_shop && ' · Shop'} · {timeAgo(c.created_at)}</p>
                   <p className="whitespace-pre-line break-words text-[16px] leading-snug text-ink">{c.body}</p>
                 </div>
+                <button type="button" onClick={() => like(c)} aria-pressed={!!c.liked} aria-label={c.liked ? 'Unlike comment' : 'Like comment'} className="flex h-11 min-w-[36px] flex-col items-center justify-center gap-0.5 text-[12px] text-ink-2"><Heart size={18} className={c.liked ? 'feed-liked' : ''} />{!!c.likes && <span>{shortCount(c.likes)}</span>}</button>
                 {c.removable
                   ? <button type="button" onClick={() => void remove(c.id)} aria-label="Delete comment" className="flex h-11 w-11 items-center justify-center text-ink-2"><Trash2 size={17} /></button>
                   : <button type="button" onClick={() => signInFirst(() => onReport(c.id))} aria-label="Report comment" className="flex h-11 w-11 items-center justify-center text-ink-2"><Flag size={17} /></button>}

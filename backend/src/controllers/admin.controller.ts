@@ -8,9 +8,8 @@ export async function getDashboard(_req: Request, res: Response) {
   const [users, orders, gmv, disputes, pendingVerifications, sellerStats] = await Promise.all([
     queryOne<{ customers: string; shoppers: string }>(
       `SELECT
-         COUNT(*) FILTER (WHERE role = 'customer') AS customers,
-         COUNT(*) FILTER (WHERE role = 'shopper') AS shoppers
-       FROM users`
+         (SELECT COUNT(*) FROM customer_profiles) AS customers,
+         (SELECT COUNT(*) FROM shopper_profiles) AS shoppers`
     ),
     queryOne<{ active: string; completed_today: string }>(
       `SELECT

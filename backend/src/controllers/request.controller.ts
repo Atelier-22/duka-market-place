@@ -68,7 +68,7 @@ export async function getById(req: Request, res: Response) {
   if (!requestRow) throw new ApiError(404, 'Request not found');
 
   const isOwner = requestRow.customer_id === req.user!.id;
-  if (!isOwner && !hasOversight(req.user!.role) && req.user!.role !== 'shopper') {
+  if (!isOwner && !hasOversight(req.user!.role) && !req.user!.shopper) {
     throw new ApiError(403, 'Not authorized to view this request');
   }
 
@@ -115,6 +115,6 @@ export async function listMine(req: Request, res: Response) {
 
 export async function listAvailable(req: Request, res: Response) {
   const locationId = typeof req.query.locationId === 'string' ? req.query.locationId : undefined;
-  const requests = await listOpenRequests({ locationId });
+  const requests = await listOpenRequests({ locationId, notFor: req.user!.id });
   res.json({ requests });
 }

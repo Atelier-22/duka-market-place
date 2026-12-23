@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { mediaUrl } from '../utils/validators';
 import { getOrCreatePreferences, updatePreferences } from '../models/preferences.model';
 import {
-  findUserById, findUserByEmailAndRole, findUserByPhoneAndRole,
+  findUserById, findUsersByEmail,
   normalizeEmail, normalizePhone, toPublicUser,
 } from '../models/user.model';
 import { queryOne, query } from '../db/pool';
@@ -12,6 +12,9 @@ import { findStaffById, toPublicStaff } from '../models/staff.model';
 import { ApiError } from '../middleware/errorHandler';
 import { storageService } from '../services/storage.service';
 import { txQuery, withTransaction } from '../seller/db';
+import { endSessions } from '../accounts/access';
+import { canonicalPhone } from '../accounts/phone';
+import { UserRole } from '../types';
 
 export async function getPreferences(req: Request, res: Response) {
   res.json({ preferences: await getOrCreatePreferences(req.user!.id) });
@@ -81,6 +84,7 @@ const profileSchema = z.object({
   fullName: z.string().min(2).max(150).optional(),
   email: z.string().email().nullable().optional(),
   phone: z.string().min(9).max(30).optional(),
+  currentPassword: z.string().max(200).optional(),
   avatarUrl: mediaUrl.nullable().optional(),
 });
 
@@ -121,8 +125,8 @@ export async function updateProfile(req: Request, res: Response) {
   if (input.email !== undefined) {
     const email = input.email?.trim() ? normalizeEmail(input.email) : null;
     if (email) {
-      const clash = await findUserByEmailAndRole(email, user.role);
-      if (clash && clash.id !== user.id) {
+      const clash = (await findUsersByEmail(email)).find((r) => r.id !== user.id && !r.merged_into && r.role === user.role && !(user.email && normalizeEmail(user.email) === email));
+      if (clash) {
         throw new ApiError(409, `Another ${user.role} account already uses this email`);
       }
     }
@@ -132,12 +136,16 @@ export async function updateProfile(req: Request, res: Response) {
 
   if (input.phone !== undefined) {
     const phone = normalizePhone(input.phone);
-    const clash = await findUserByPhoneAndRole(phone, user.role);
-    if (clash && clash.id !== user.id) {
-      throw new ApiError(409, `Another ${user.role} account already uses this phone number`);
+    if (canonicalPhone(phone) !== canonicalPhone(user.phone)) {
+      if (!input.currentPassword) {
+        throw new ApiError(403, 'To keep your account safe, change your phone number in the Duka app, or message Duka support.', { code: 'password_needed' });
+      }
+      if (!(await verifyPassword(input.currentPassword, user.password_hash))) throw new ApiError(403, 'That password is not correct');
+      const taken = await queryOne('SELECT 1 FROM users WHERE duka_phone(phone) = $1 AND id <> $2 AND phone_verified_at IS NOT NULL AND merged_into IS NULL', [canonicalPhone(phone), user.id]);
+      if (taken) throw new ApiError(409, 'Another account already uses this phone number');
+      sets.push(`phone = $${i++}`, 'phone_verified_at = NULL', 'phone_lost_at = NULL');
+      params.push(phone);
     }
-    sets.push(`phone = $${i++}`);
-    params.push(phone);
   }
 
   if (input.avatarUrl !== undefined) {
@@ -145,14 +153,14 @@ export async function updateProfile(req: Request, res: Response) {
     params.push(input.avatarUrl);
   }
 
-  if (sets.length === 0) return res.json({ user: toPublicUser(user) });
+  if (sets.length === 0) return res.json({ user: toPublicUser(user, req.user!.role as UserRole) });
 
   sets.push('updated_at = now()');
   const updated = await queryOne(
     `UPDATE users SET ${sets.join(', ')} WHERE id = $1 RETURNING *`,
     params
   );
-  res.json({ user: toPublicUser(updated as any) });
+  res.json({ user: toPublicUser(updated as any, req.user!.role as UserRole) });
 }
 
 const passwordSchema = z.object({
@@ -190,10 +198,11 @@ export async function changePassword(req: Request, res: Response) {
   }
 
   const passwordHash = await hashPassword(input.newPassword);
-  await query('UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1', [
+  await query('UPDATE users SET password_hash = $2, must_change_password = FALSE, updated_at = now() WHERE id = $1', [
     user.id,
     passwordHash,
   ]);
+  await endSessions(user.id, req.user!.sid);
 
   res.json({ ok: true });
 }
@@ -261,6 +270,9 @@ export async function deleteAccount(req: Request, res: Response) {
       'DELETE FROM feed_story_views WHERE user_id = $1',
       'DELETE FROM seller_followers WHERE follower_id = $1',
       'DELETE FROM seller_settings WHERE user_id = $1',
+      'DELETE FROM account_joins WHERE main_id = $1 OR other_id = $1',
+      'DELETE FROM account_codes WHERE user_id = $1 OR subject_id = $1',
+      'DELETE FROM account_sessions WHERE user_id = $1',
       'DELETE FROM notifications WHERE user_id = $1',
       'DELETE FROM user_preferences WHERE user_id = $1',
       "UPDATE shopping_requests SET status = 'cancelled' WHERE customer_id = $1 AND status IN ('draft', 'open', 'offer_received')",
@@ -271,7 +283,7 @@ export async function deleteAccount(req: Request, res: Response) {
       `UPDATE seller_stores SET status = 'hidden', name = 'Closed store', slug = 'closed-' || id, tagline = NULL, description = NULL, location = NULL,
               contact_phone = NULL, contact_email = NULL, whatsapp = NULL, logo_url = NULL, cover_url = NULL, policies = NULL WHERE owner_id = $1`,
       `UPDATE users SET full_name = 'Deleted user', email = NULL, phone = 'deleted-' || translate(substr(md5(id::text), 1, 20), '0123456789', 'ghijklmnop'), avatar_url = NULL,
-              password_hash = '!', is_active = FALSE, updated_at = now() WHERE id = $1`,
+              password_hash = '!', is_active = FALSE, phone_verified_at = NULL, updated_at = now() WHERE id = $1 OR merged_into = $1`,
     ]) await txQuery(tx, statement, [user.id]);
     return files.map((f) => f.key).filter((key): key is string => Boolean(key));
   });

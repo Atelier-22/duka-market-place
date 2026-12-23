@@ -31,7 +31,7 @@ export async function list(req: Request, res: Response) {
     sort: z.enum(['newest', 'sales', 'followers', 'rating', 'products']).optional(),
     limit: z.coerce.number().int().min(1).max(500).optional(),
   }).parse(req.query);
-  const conditions = ["u.role = 'seller'"];
+  const conditions = ['u.merged_into IS NULL'];
   const params: unknown[] = [];
   if (q.q) {
     params.push(`%${q.q.toLowerCase()}%`);
@@ -76,7 +76,7 @@ export async function detail(req: Request, res: Response) {
     `SELECT u.id, u.full_name, u.phone, u.email, u.avatar_url, u.is_active, u.created_at, u.last_seen_at,
             sp.verification_status, sp.is_suspended, sp.suspended_reason, sp.suspended_at
        FROM users u JOIN seller_profiles sp ON sp.user_id = u.id
-      WHERE u.id = $1 AND u.role = 'seller'`,
+      WHERE u.id = $1`,
     [req.params.id]
   );
   if (!seller) throw new ApiError(404, 'Seller not found');
@@ -107,7 +107,7 @@ export async function detail(req: Request, res: Response) {
     ),
     queryOne<{ n: number }>('SELECT count(*)::int AS n FROM seller_followers f JOIN seller_stores s ON s.id = f.store_id WHERE s.owner_id = $1', [seller.id]),
     query(
-      `SELECT id, role::text AS role, full_name FROM users WHERE id <> $1 AND regexp_replace(phone, '[^0-9+]', '', 'g') = regexp_replace($2, '[^0-9+]', '', 'g')`,
+      `SELECT id, role::text AS role, full_name FROM users WHERE id <> $1 AND merged_into IS NULL AND duka_phone(phone) = duka_phone($2)`,
       [seller.id, seller.phone]
     ),
   ]);
@@ -172,7 +172,7 @@ export async function decideVerification(req: Request, res: Response) {
 
 export async function suspend(req: Request, res: Response) {
   const input = z.object({ reason: z.string().trim().min(3).max(500) }).parse(req.body);
-  const seller = await queryOne<{ id: string; full_name: string }>("SELECT id, full_name FROM users WHERE id = $1 AND role = 'seller'", [req.params.id]);
+  const seller = await queryOne<{ id: string; full_name: string }>('SELECT u.id, u.full_name FROM users u JOIN seller_profiles sp ON sp.user_id = u.id WHERE u.id = $1', [req.params.id]);
   if (!seller) throw new ApiError(404, 'Seller not found');
   await setSuspended(seller.id, true, input.reason);
   await notifySellerSuspension({ sellerId: seller.id, suspended: true, reason: input.reason });
@@ -181,7 +181,7 @@ export async function suspend(req: Request, res: Response) {
 }
 
 export async function reactivate(req: Request, res: Response) {
-  const seller = await queryOne<{ id: string; full_name: string }>("SELECT id, full_name FROM users WHERE id = $1 AND role = 'seller'", [req.params.id]);
+  const seller = await queryOne<{ id: string; full_name: string }>('SELECT u.id, u.full_name FROM users u JOIN seller_profiles sp ON sp.user_id = u.id WHERE u.id = $1', [req.params.id]);
   if (!seller) throw new ApiError(404, 'Seller not found');
   await setSuspended(seller.id, false, null);
   await notifySellerSuspension({ sellerId: seller.id, suspended: false });

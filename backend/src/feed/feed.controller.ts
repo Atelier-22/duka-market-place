@@ -8,7 +8,7 @@ import { ensureProfile, findStoreByOwner } from '../seller/store.model';
 import { PUBLIC_ACCOUNT_FILTER } from '../seller/publicFilter';
 import { REPORT_REASONS } from '../controllers/safety.controller';
 import { storageService } from '../services/storage.service';
-import { verifyAccessToken } from '../utils/auth';
+import { viewer } from '../accounts/access';
 import { mediaUrl } from '../utils/validators';
 import { readMedia } from './media';
 
@@ -16,28 +16,24 @@ export const MAX_MEDIA_BYTES = 30 * 1024 * 1024;
 const PAGE = 10;
 const NOBODY = '00000000-0000-0000-0000-000000000000';
 
-function viewerOf(req: Request): string {
-  if (req.user) return req.user.id;
-  const header = req.headers.authorization;
-  if (!header?.startsWith('Bearer ')) return NOBODY;
-  try {
-    return verifyAccessToken(header.slice(7)).sub;
-  } catch {
-    return NOBODY;
-  }
+async function viewerOf(req: Request): Promise<string> {
+  return (await viewer(req))?.id ?? NOBODY;
 }
 
 const POSTS = `
-  SELECT p.id, p.kind, p.caption, p.created_at, p.author_id = $1 AS mine,
+  SELECT p.id, p.kind, p.caption, p.created_at, p.views, p.author_id = $1 AS mine,
          json_build_object('id', s.id, 'name', s.name, 'slug', s.slug, 'logoUrl', s.logo_url, 'phone', s.contact_phone, 'city', s.city,
                            'isVerified', sp.verification_status = 'verified') AS store,
          (SELECT json_agg(json_build_object('kind', m.kind, 'url', m.url, 'posterUrl', m.poster_url, 'width', m.width, 'height', m.height) ORDER BY m.position)
             FROM feed_media m WHERE m.post_id = p.id) AS media,
          (SELECT json_build_object('id', x.id, 'name', x.name, 'priceUgx', COALESCE(x.sale_price_ugx, x.price_ugx), 'inStock', x.stock_quantity > x.reserved_quantity)
             FROM seller_products x WHERE x.id = p.product_id AND x.status = 'published' AND x.flagged_at IS NULL) AS product,
-         (SELECT count(*)::int FROM feed_likes l WHERE l.post_id = p.id) AS likes,
+         p.like_count AS likes, p.share_count AS shares, p.repost_count AS reposts,
          (SELECT count(*)::int FROM feed_comments c WHERE c.post_id = p.id) AS comments,
          EXISTS (SELECT 1 FROM feed_likes l WHERE l.post_id = p.id AND l.user_id = $1) AS liked,
+         EXISTS (SELECT 1 FROM feed_reposts r WHERE r.post_id = p.id AND r.user_id = $1) AS reposted,
+         (SELECT rs.name FROM feed_reposts r JOIN seller_stores rs ON rs.owner_id = r.user_id AND rs.status = 'active' AND rs.id <> p.store_id
+            JOIN seller_followers rf ON rf.store_id = rs.id AND rf.follower_id = $1 WHERE r.post_id = p.id ORDER BY r.created_at DESC LIMIT 1) AS "repostedBy",
          EXISTS (SELECT 1 FROM feed_story_views v WHERE v.post_id = p.id AND v.user_id = $1) AS seen,
          EXISTS (SELECT 1 FROM seller_followers f WHERE f.store_id = s.id AND f.follower_id = $1) AS following
     FROM feed_posts p
@@ -51,30 +47,41 @@ const POSTS = `
 const idOf = (req: Request) => z.object({ id: z.string().uuid() }).parse(req.params).id;
 
 export async function list(req: Request, res: Response) {
-  const { seed, offset } = z.object({
+  const { seed, offset, video } = z.object({
+    video: z.literal('1').optional(),
     seed: z.string().regex(/^[a-z0-9]{1,16}$/i).default('0'),
     offset: z.coerce.number().int().min(0).max(5000).default(0),
   }).parse(req.query);
   const posts = await query(
-    `SELECT * FROM (${POSTS} AND p.kind = 'post') q
-      ORDER BY extract(epoch FROM q.created_at) / 86400 + (CASE WHEN q.following THEN 1.5 ELSE 0 END)
+    `SELECT * FROM (${POSTS} AND p.kind = 'post'${video ? " AND EXISTS (SELECT 1 FROM feed_media v WHERE v.post_id = p.id AND v.kind = 'video')" : ''}) q
+      ORDER BY extract(epoch FROM q.created_at) / 86400 + (CASE WHEN q.following OR q."repostedBy" IS NOT NULL THEN 1.5 ELSE 0 END)
              + ('x' || substr(md5(q.id::text || $2), 1, 6))::bit(24)::int / 16777216.0 * 4 DESC, q.id
       LIMIT ${PAGE + 1} OFFSET $3`,
-    [viewerOf(req), seed, offset]
+    [await viewerOf(req), seed, offset]
   );
   res.json({ posts: posts.slice(0, PAGE), next: posts.length > PAGE ? offset + PAGE : null });
 }
 
 export async function one(req: Request, res: Response) {
-  const post = await queryOne(`${POSTS} AND p.kind = 'post' AND p.id = $2`, [viewerOf(req), idOf(req)]);
+  const post = await queryOne(`${POSTS} AND p.kind = 'post' AND p.id = $2`, [await viewerOf(req), idOf(req)]);
   if (!post) throw new ApiError(404, 'That post is no longer there');
   res.json({ post });
+}
+
+export async function reposts(req: Request, res: Response) {
+  const { offset } = z.object({ offset: z.coerce.number().int().min(0).max(5000).default(0) }).parse(req.query);
+  const posts = await query(
+    `SELECT q.* FROM (${POSTS} AND p.kind = 'post') q JOIN feed_reposts mine ON mine.post_id = q.id AND mine.user_id = $1
+      ORDER BY mine.created_at DESC, q.id LIMIT ${PAGE + 1} OFFSET $2`,
+    [req.user!.id, offset]
+  );
+  res.json({ posts: posts.slice(0, PAGE), next: posts.length > PAGE ? offset + PAGE : null });
 }
 
 export async function stories(req: Request, res: Response) {
   const rows = await query<{ mine: boolean; seen: boolean; following: boolean; created_at: string; store: { id: string } }>(
     `${POSTS} AND p.kind = 'story' ORDER BY p.created_at LIMIT 300`,
-    [viewerOf(req)]
+    [await viewerOf(req)]
   );
   const shops = new Map<string, { store: unknown; mine: boolean; following: boolean; items: typeof rows; latest: number }>();
   for (const row of rows) {
@@ -177,7 +184,7 @@ function people(req: Request) {
   if (req.user!.kind === 'staff') throw new ApiError(403, 'Use a buyer or seller account for this');
 }
 
-const likesOf = async (id: string) => (await queryOne<{ n: number }>('SELECT count(*)::int AS n FROM feed_likes WHERE post_id = $1', [id]))!.n;
+const likesOf = async (id: string) => (await queryOne<{ n: number }>('SELECT like_count AS n FROM feed_posts WHERE id = $1', [id]))?.n ?? 0;
 
 export async function like(req: Request, res: Response) {
   people(req);
@@ -192,6 +199,44 @@ export async function unlike(req: Request, res: Response) {
   res.json({ liked: false, likes: await likesOf(id) });
 }
 
+const repostsOf = async (id: string) => (await queryOne<{ n: number }>('SELECT repost_count AS n FROM feed_posts WHERE id = $1', [id]))?.n ?? 0;
+
+export async function repost(req: Request, res: Response) {
+  people(req);
+  const post = await reachable(req);
+  if (post.author_id === req.user!.id) throw new ApiError(409, 'This is already your post');
+  await query("INSERT INTO feed_reposts (post_id, user_id) SELECT id, $2 FROM feed_posts WHERE id = $1 AND kind = 'post' ON CONFLICT DO NOTHING", [post.id, req.user!.id]);
+  res.json({ reposted: true, reposts: await repostsOf(post.id) });
+}
+
+export async function unrepost(req: Request, res: Response) {
+  const id = idOf(req);
+  await query('DELETE FROM feed_reposts WHERE post_id = $1 AND user_id = $2', [id, req.user!.id]);
+  res.json({ reposted: false, reposts: await repostsOf(id) });
+}
+
+export async function shared(req: Request, res: Response) {
+  const row = await queryOne<{ shares: number }>("UPDATE feed_posts SET share_count = share_count + 1 WHERE id = $1 AND kind = 'post' RETURNING share_count AS shares", [idOf(req)]);
+  if (!row) throw new ApiError(404, 'That post is no longer there');
+  res.json(row);
+}
+
+const commentLikes = async (id: string) => (await queryOne<{ n: number }>('SELECT like_count AS n FROM feed_comments WHERE id = $1', [id]))?.n ?? 0;
+
+export async function likeComment(req: Request, res: Response) {
+  people(req);
+  const id = idOf(req);
+  if (!(await queryOne('SELECT 1 AS yes FROM feed_comments WHERE id = $1', [id]))) throw new ApiError(404, 'That comment is no longer there');
+  await query('INSERT INTO feed_comment_likes (comment_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, req.user!.id]);
+  res.json({ liked: true, likes: await commentLikes(id) });
+}
+
+export async function unlikeComment(req: Request, res: Response) {
+  const id = idOf(req);
+  await query('DELETE FROM feed_comment_likes WHERE comment_id = $1 AND user_id = $2', [id, req.user!.id]);
+  res.json({ liked: false, likes: await commentLikes(id) });
+}
+
 export async function seen(req: Request, res: Response) {
   people(req);
   const post = await reachable(req);
@@ -199,8 +244,13 @@ export async function seen(req: Request, res: Response) {
   res.json({ seen: true });
 }
 
+export async function view(req: Request, res: Response) {
+  await query("UPDATE feed_posts SET views = views + 1 WHERE id = $1 AND kind = 'post'", [idOf(req)]);
+  res.json({ viewed: true });
+}
+
 const COMMENTS = `
-  SELECT c.id, c.body, c.created_at, c.user_id = $1 AS mine, (c.user_id = $1 OR p.author_id = $1) AS removable,
+  SELECT c.id, c.body, c.created_at, c.like_count AS likes, EXISTS (SELECT 1 FROM feed_comment_likes k WHERE k.comment_id = c.id AND k.user_id = $1) AS liked, c.user_id = $1 AS mine, (c.user_id = $1 OR p.author_id = $1) AS removable,
          c.user_id = p.author_id AS is_shop,
          CASE WHEN c.user_id = p.author_id THEN s.name ELSE split_part(u.full_name, ' ', 1) END AS author,
          CASE WHEN c.user_id = p.author_id THEN s.logo_url ELSE u.avatar_url END AS avatar
@@ -208,7 +258,7 @@ const COMMENTS = `
    WHERE NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = $1 AND b.blocked_id = c.user_id)`;
 
 export async function comments(req: Request, res: Response) {
-  res.json({ comments: await query(`${COMMENTS} AND c.post_id = $2 ORDER BY c.created_at DESC LIMIT 200`, [viewerOf(req), idOf(req)]) });
+  res.json({ comments: await query(`${COMMENTS} AND c.post_id = $2 ORDER BY c.created_at DESC LIMIT 200`, [await viewerOf(req), idOf(req)]) });
 }
 
 export async function comment(req: Request, res: Response) {

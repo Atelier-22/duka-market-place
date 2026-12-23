@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { query, queryOne } from '../db/pool';
 import { findOrderById, updateOrderStatus } from '../models/order.model';
 import { assertValidTransition } from '../utils/orderStateMachine';
+import { sideOf } from '../utils/roles';
 import { ApiError } from '../middleware/errorHandler';
 
 const raiseSchema = z.object({
@@ -25,7 +26,7 @@ export async function raise(req: Request, res: Response) {
   );
 
   if (order.status !== 'disputed') {
-    assertValidTransition(order.status, 'disputed', req.user!.role);
+    assertValidTransition(order.status, 'disputed', sideOf(order, req.user!));
     await updateOrderStatus(order.id, 'disputed', req.user!.id, { note: `Dispute raised: ${input.reason}` });
   }
 

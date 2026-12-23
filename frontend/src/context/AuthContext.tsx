@@ -1,20 +1,25 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { api, apiErrorMessage } from '../services/api';
 import { forgetInterest } from '../lib/interest';
+import { isNativeApp } from '../lib/native';
 import { clearSession, getAccessToken, setSession } from '../services/session';
-import { LinkedAccount, User, UserRole } from '../types';
+import { Account, LinkedAccount, User, UserRole } from '../types';
+
+interface SessionData { user: User; accessToken: string; refreshToken: string; linkedAccounts?: LinkedAccount[]; account?: Account }
 
 interface AuthContextValue {
   user: User | null;
+  account: Account | null;
 
   linkedAccounts: LinkedAccount[];
   isLoading: boolean;
-  login: (identifier: string, password: string, remember?: boolean) => Promise<User>;
-  register: (input: { role: UserRole; fullName: string; phone: string; email?: string; password: string }) => Promise<void>;
+  login: (identifier: string, password: string, remember?: boolean) => Promise<User & { askNumber: boolean }>;
+  register: (input: { role?: UserRole; fullName: string; phone: string; email?: string; password: string }) => Promise<void>;
   switchRole: (role: UserRole) => Promise<void>;
   switchAccount: (userId: string) => Promise<UserRole>;
 
   refresh: () => Promise<void>;
+  adopt: (data: SessionData) => void;
   logout: () => void;
 }
 
@@ -23,6 +28,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [linkedAccounts, setLinkedAccounts] = useState<LinkedAccount[]>([]);
+  const [account, setAccount] = useState<Account | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadMe = useCallback(async () => {
@@ -35,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await api.get('/auth/me');
       setUser(res.data.user);
       setLinkedAccounts(res.data.linkedAccounts ?? []);
+      setAccount(res.data.account ?? null);
     } catch {
       clearSession();
     } finally {
@@ -46,38 +53,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadMe();
   }, [loadMe]);
 
-  function adoptSession(
-    data: { user: User; accessToken: string; refreshToken: string; linkedAccounts?: LinkedAccount[] },
-    remember = true
-  ) {
+  function adoptSession(data: SessionData, remember = true) {
     setSession(data.accessToken, data.refreshToken, remember);
     setUser(data.user);
     setLinkedAccounts(data.linkedAccounts ?? []);
+    setAccount(data.account ?? null);
   }
 
-  async function login(identifier: string, password: string, remember = true): Promise<User> {
+  async function login(identifier: string, password: string, remember = true): Promise<User & { askNumber: boolean }> {
     try {
       const res = await api.post('/auth/login', { identifier, password });
       adoptSession(res.data, remember);
-      return res.data.user as User;
+      const signedIn = res.data.account as Account | undefined;
+      return { ...(res.data.user as User), askNumber: !!signedIn && signedIn.codes && !signedIn.phoneConfirmed };
     } catch (err) {
       throw new Error(apiErrorMessage(err));
     }
   }
 
-  async function register(input: { role: UserRole; fullName: string; phone: string; email?: string; password: string }) {
+  async function register(input: { role?: UserRole; fullName: string; phone: string; email?: string; password: string }) {
     try {
       const res = await api.post('/auth/register', input);
       adoptSession(res.data);
     } catch (err) {
-      throw new Error(apiErrorMessage(err));
+      throw Object.assign(new Error(apiErrorMessage(err)), { code: (err as { response?: { data?: { code?: string } } }).response?.data?.code });
     }
   }
 
   async function switchRole(role: UserRole) {
     try {
       const res = await api.post('/auth/switch-role', { role });
-      adoptSession({ ...res.data, linkedAccounts }, false);
+      adoptSession({ linkedAccounts, ...res.data }, isNativeApp);
     } catch (err) {
       throw new Error(apiErrorMessage(err));
     }
@@ -86,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function switchAccount(userId: string): Promise<UserRole> {
     try {
       const res = await api.post('/auth/switch-account', { userId });
-      adoptSession(res.data, false);
+      adoptSession(res.data, isNativeApp);
       return res.data.user.role as UserRole;
     } catch (err) {
       throw new Error(apiErrorMessage(err));
@@ -94,15 +100,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function logout() {
+    api.post('/auth/logout', {}).catch(() => undefined);
     clearSession();
     forgetInterest();
     setUser(null);
     setLinkedAccounts([]);
+    setAccount(null);
   }
 
   return (
     <AuthContext.Provider
-      value={{ user, linkedAccounts, isLoading, login, register, switchRole, switchAccount, refresh: loadMe, logout }}
+      value={{ user, account, linkedAccounts, isLoading, login, register, switchRole, switchAccount, refresh: loadMe, adopt: adoptSession, logout }}
     >
       {children}
     </AuthContext.Provider>

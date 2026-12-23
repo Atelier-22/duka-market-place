@@ -11,7 +11,7 @@ import { notifyOrderStatus } from '../services/notification.service';
 import { query, queryOne } from '../db/pool';
 import { ApiError } from '../middleware/errorHandler';
 import { OrderStatus } from '../types';
-import { hasOversight } from '../utils/roles';
+import { hasOversight, sideOf } from '../utils/roles';
 
 async function loadOrderOrThrow(id: string) {
   const order = await findOrderById(id);
@@ -88,7 +88,7 @@ export async function listMine(req: Request, res: Response) {
 async function transition(req: Request, res: Response, to: OrderStatus, note?: string) {
   const order = await loadOrderOrThrow(req.params.id);
   assertParticipant(order, req.user!.id, req.user!.role);
-  assertValidTransition(order.status, to, req.user!.role);
+  assertValidTransition(order.status, to, sideOf(order, req.user!));
   const updated = await updateOrderStatus(order.id, to, req.user!.id, { note });
   await notifyOrderStatus(updated, to, req.user!.id);
   res.json({ order: updated });
@@ -121,7 +121,7 @@ export async function markItemFound(req: Request, res: Response) {
   const input = itemFoundSchema.parse(req.body);
   const order = await loadOrderOrThrow(req.params.id);
   assertParticipant(order, req.user!.id, req.user!.role);
-  assertValidTransition(order.status, 'item_found', req.user!.role);
+  assertValidTransition(order.status, 'item_found', sideOf(order, req.user!));
 
   await query(
     `INSERT INTO evidence (order_id, uploaded_by, type, file_url, caption) VALUES ($1,$2,'item_photo',$3,$4)`,
@@ -133,7 +133,7 @@ export async function markItemFound(req: Request, res: Response) {
     note: `Item found at ${input.shopName ?? 'the location'} for the recorded price`,
   });
 
-  assertValidTransition(updated.status, 'awaiting_customer_approval', req.user!.role);
+  assertValidTransition(updated.status, 'awaiting_customer_approval', sideOf(updated, req.user!));
   const awaiting = await updateOrderStatus(updated.id, 'awaiting_customer_approval', req.user!.id);
   await notifyOrderStatus(awaiting, 'awaiting_customer_approval', req.user!.id);
 
@@ -147,7 +147,7 @@ export async function markItemFound(req: Request, res: Response) {
 export async function approvePurchase(req: Request, res: Response) {
   const order = await loadOrderOrThrow(req.params.id);
   assertParticipant(order, req.user!.id, req.user!.role);
-  assertValidTransition(order.status, 'purchased', req.user!.role);
+  assertValidTransition(order.status, 'purchased', sideOf(order, req.user!));
   if (order.customer_id !== req.user!.id) throw new ApiError(403, 'Only the customer can approve a purchase');
   if (!order.item_price_ugx) throw new ApiError(409, 'No item price has been recorded yet');
 
@@ -182,7 +182,7 @@ export async function markOutForDelivery(req: Request, res: Response) {
   const input = receiptSchema.parse(req.body);
   const order = await loadOrderOrThrow(req.params.id);
   assertParticipant(order, req.user!.id, req.user!.role);
-  assertValidTransition(order.status, 'out_for_delivery', req.user!.role);
+  assertValidTransition(order.status, 'out_for_delivery', sideOf(order, req.user!));
 
   const receiptAmount = input.amountUgx ?? Number(order.item_price_ugx ?? 0);
   if (!receiptAmount) {
@@ -211,7 +211,7 @@ export async function confirmDelivered(req: Request, res: Response) {
   if (order.customer_id !== req.user!.id && !hasOversight(req.user!.role)) {
     throw new ApiError(403, 'Only the customer can confirm delivery');
   }
-  assertValidTransition(order.status, 'delivered', req.user!.role);
+  assertValidTransition(order.status, 'delivered', sideOf(order, req.user!));
   const updated = await updateOrderStatus(order.id, 'delivered', req.user!.id, {
     note: 'Customer confirmed receipt of the item',
   });
@@ -222,7 +222,7 @@ export async function confirmDelivered(req: Request, res: Response) {
 export async function complete(req: Request, res: Response) {
   const order = await loadOrderOrThrow(req.params.id);
   assertParticipant(order, req.user!.id, req.user!.role);
-  assertValidTransition(order.status, 'completed', req.user!.role);
+  assertValidTransition(order.status, 'completed', sideOf(order, req.user!));
 
   const updated = await updateOrderStatus(order.id, 'completed', req.user!.id);
   await notifyOrderStatus(updated, 'completed', req.user!.id);
@@ -269,7 +269,7 @@ export async function cancel(req: Request, res: Response) {
   const { reason } = cancelSchema.parse(req.body);
   const order = await loadOrderOrThrow(req.params.id);
   assertParticipant(order, req.user!.id, req.user!.role);
-  assertValidTransition(order.status, 'cancelled', req.user!.role);
+  assertValidTransition(order.status, 'cancelled', sideOf(order, req.user!));
   const updated = await updateOrderStatus(order.id, 'cancelled', req.user!.id, { note: reason });
   await notifyOrderStatus(updated, 'cancelled', req.user!.id);
   res.json({ order: updated });

@@ -19,14 +19,14 @@ export function useRefresh(run: () => Promise<unknown>) {
   }, []);
 }
 
-export async function refreshNow(remount: () => void) {
+export async function refreshNow(remount: () => void | Promise<void>) {
   if (running) return;
   running = true;
   setShell({ refreshing: true });
   const wait = new Promise((done) => { setTimeout(done, SHORTEST); });
   try {
     if (handler) await handler();
-    else remount();
+    else await remount();
   } catch {
     await wait;
   } finally {

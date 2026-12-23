@@ -3,8 +3,9 @@ import { z } from 'zod';
 import { ApiError } from '../middleware/errorHandler';
 import { mediaUrl } from '../utils/validators';
 import { query, queryOne } from '../db/pool';
-import { findUserById, findUserByPhoneAndRole, ensureSellerProfile, UserRow, toPublicUser } from '../models/user.model';
-import { signAccessToken, signRefreshToken } from '../utils/auth';
+import { addProfile, findUserById, updateUserRole, UserRow, toPublicUser } from '../models/user.model';
+import { linkedRows, signedIn } from '../accounts/access';
+import { withTransaction } from './db';
 import { storageService } from '../services/storage.service';
 import { contentMatchesDeclaredType } from '../utils/fileSignature';
 import {
@@ -33,7 +34,7 @@ interface SellerContext {
 
 async function context(req: Request, options: { requireStore?: boolean; write?: boolean } = {}): Promise<SellerContext> {
   const user = await findUserById(req.user!.id);
-  if (!user || user.role !== 'seller') throw new ApiError(403, 'This area is for seller accounts');
+  if (!user || !req.user!.seller) throw new ApiError(403, 'This area is for seller accounts');
   const profile = await ensureProfile(user.id);
   if (options.write && profile.is_suspended) {
     throw new ApiError(403, profile.suspended_reason ? `Your store is suspended: ${profile.suspended_reason}` : 'Your store is suspended. Contact Duka support.');
@@ -50,35 +51,25 @@ export async function me(req: Request, res: Response) {
     `SELECT id, status, business_name, created_at, review_note FROM seller_verifications WHERE seller_id = $1 ORDER BY created_at DESC LIMIT 1`,
     [user.id]
   );
-  res.json({ user: toPublicUser(user), profile, store, settings, verification: pendingVerification });
+  res.json({ user: toPublicUser(user, 'seller'), profile, store, settings, verification: pendingVerification });
 }
 
 export async function enroll(req: Request, res: Response) {
+  if (req.user!.kind === 'staff') throw new ApiError(403, 'Staff accounts cannot sell');
   const current = await findUserById(req.user!.id);
   if (!current) throw new ApiError(404, 'User not found');
-  if (current.role === 'seller') throw new ApiError(409, 'You already are a seller');
-  if (req.user!.kind === 'staff') throw new ApiError(403, 'Staff accounts cannot sell');
+  if (req.user!.role === 'seller') throw new ApiError(409, 'You already are a seller');
+  if (current.role === 'admin') throw new ApiError(403, 'Admin accounts cannot sell');
 
-  let seller = await findUserByPhoneAndRole(current.phone, 'seller');
-  if (!seller) {
-    seller = await queryOne<UserRow>(
-      `INSERT INTO users (role, full_name, email, phone, password_hash)
-       VALUES ('seller', $1, $2, $3, $4) RETURNING *`,
-      [current.full_name, current.email, current.phone, current.password_hash]
-    );
-    if (!seller) throw new Error('Failed to create seller account');
-    await ensureSellerProfile(seller.id);
+  const linked = await linkedRows(req.user!.linked, current.id, req.user!.issuedAt);
+  const separate = req.user!.seller ? undefined : linked.find((l) => l.role === 'seller');
+  if (separate) {
+    res.status(201).json(await signedIn(req, separate, 'seller', [...linked.filter((l) => l.id !== separate.id), current]));
+    return;
   }
-
-  const linked = [...new Set([...req.user!.linked, current.id])].filter((id) => id !== seller!.id);
-  res.status(201).json({
-    user: toPublicUser(seller),
-    linkedAccounts: (await Promise.all(linked.map(findUserById)))
-      .filter((r): r is UserRow => r !== null)
-      .map((r) => ({ id: r.id, role: r.role, fullName: r.full_name })),
-    accessToken: signAccessToken(seller.id, seller.role, linked),
-    refreshToken: signRefreshToken(seller.id, seller.role, linked),
-  });
+  await withTransaction((tx) => addProfile(tx, current.id, 'seller'));
+  const updated = await updateUserRole(current.id, 'seller');
+  res.status(201).json(await signedIn(req, updated, 'seller', linked));
 }
 
 const storeSchema = z.object({

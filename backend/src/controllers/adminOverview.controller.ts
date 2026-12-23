@@ -170,9 +170,9 @@ export async function search(req: Request, res: Response) {
     query(
       `SELECT id, full_name, phone, email, role::text AS role, avatar_url, is_active, created_at
          FROM users
-        WHERE LOWER(full_name) LIKE $1
+        WHERE merged_into IS NULL AND (LOWER(full_name) LIKE $1
            OR LOWER(COALESCE(email, '')) LIKE $1
-           OR ($2 <> '' AND regexp_replace(phone, '[^0-9+]', '', 'g') LIKE '%' || $2 || '%')
+           OR ($2 <> '' AND regexp_replace(phone, '[^0-9+]', '', 'g') LIKE '%' || $2 || '%'))
         ORDER BY created_at DESC
         LIMIT 20`,
       [like, digits]

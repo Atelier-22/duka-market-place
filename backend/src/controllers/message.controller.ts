@@ -41,7 +41,7 @@ export async function conversations(req: Request, res: Response) {
        other.id            AS other_id,
        other.full_name     AS other_name,
        other.avatar_url    AS other_avatar,
-       other.role          AS other_role,
+       CASE WHEN o.customer_id = $1 THEN 'shopper' ELSE 'customer' END AS other_role,
        -- Exposed only to the counterparty on a live order, so the two people
        -- working on it can call each other directly.
        other.phone         AS other_phone,
@@ -103,8 +103,8 @@ export async function list(req: Request, res: Response) {
   }
 
   const messages = await query(
-    `SELECT m.*, u.full_name AS sender_name, u.role AS sender_role
-     FROM messages m JOIN users u ON u.id = m.sender_id
+    `SELECT m.*, u.full_name AS sender_name, CASE m.sender_id WHEN o.shopper_id THEN 'shopper' WHEN o.customer_id THEN 'customer' ELSE u.role::text END AS sender_role
+     FROM messages m JOIN users u ON u.id = m.sender_id JOIN orders o ON o.id = m.order_id
      WHERE m.order_id = $1 ORDER BY m.created_at ASC`,
     [req.params.orderId]
   );

@@ -282,7 +282,7 @@ export async function adminSellerStats() {
               count(*) FILTER (WHERE sp.verification_status IN ('unverified','rejected'))::int AS unverified,
               count(*) FILTER (WHERE u.created_at > now() - interval '30 days')::int AS new_30d,
               count(*) FILTER (WHERE u.created_at > now() - interval '7 days')::int AS new_7d
-         FROM users u JOIN seller_profiles sp ON sp.user_id = u.id WHERE u.role = 'seller'`
+         FROM users u JOIN seller_profiles sp ON sp.user_id = u.id WHERE u.merged_into IS NULL`
     ),
     queryOne<any>(`SELECT count(*)::int AS total, count(*) FILTER (WHERE status = 'active')::int AS active FROM seller_stores`),
     queryOne<any>(
@@ -306,9 +306,9 @@ export async function adminSellerStats() {
     queryOne<any>(`SELECT count(*)::int AS total FROM seller_followers`),
     queryOne<any>(`SELECT count(*)::int AS n FROM seller_verifications WHERE status = 'pending'`),
     query<any>(
-      `SELECT d::date AS day, count(u.id)::int AS sellers
+      `SELECT d::date AS day, count(sp.user_id)::int AS sellers
          FROM generate_series(CURRENT_DATE - 29, CURRENT_DATE, interval '1 day') d
-         LEFT JOIN users u ON u.role = 'seller' AND u.created_at::date = d::date
+         LEFT JOIN seller_profiles sp ON sp.created_at::date = d::date
         GROUP BY 1 ORDER BY 1`
     ),
   ]);

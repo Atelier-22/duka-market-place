@@ -15,9 +15,10 @@ export function signAccessToken(
   userId: string,
   role: JwtPayload['role'],
   linked: string[] = [],
-  kind: 'user' | 'staff' = 'user'
+  kind: 'user' | 'staff' = 'user',
+  sid?: string
 ): string {
-  const payload: JwtPayload = { sub: userId, role, linked, kind };
+  const payload: JwtPayload = { sub: userId, role, linked, kind, ...(sid ? { sid } : {}) };
   const options: SignOptions = { expiresIn: env.jwtAccessExpiresIn as SignOptions['expiresIn'] };
   return jwt.sign(payload, env.jwtAccessSecret, options);
 }
@@ -26,9 +27,10 @@ export function signRefreshToken(
   userId: string,
   role: JwtPayload['role'],
   linked: string[] = [],
-  kind: 'user' | 'staff' = 'user'
+  kind: 'user' | 'staff' = 'user',
+  sid?: string
 ): string {
-  const payload: JwtPayload = { sub: userId, role, linked, kind };
+  const payload: JwtPayload = { sub: userId, role, linked, kind, ...(sid ? { sid } : {}) };
   const options: SignOptions = { expiresIn: env.jwtRefreshExpiresIn as SignOptions['expiresIn'] };
   return jwt.sign(payload, env.jwtRefreshSecret, options);
 }
