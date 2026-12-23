@@ -88,7 +88,9 @@ secret is missing, shorter than 32 characters, or still a placeholder.
 | `JWT_ACCESS_SECRET` | 32+ random characters |
 | `JWT_REFRESH_SECRET` | 32+ random characters, different from the access secret |
 | `ID_HASH_SECRET` | 32+ random characters |
-| `TAVILY_API_KEY` | Optional. Enables background web research of fixed product specifications through the Tavily search API. Without it, research jobs are recorded as skipped and publishing works unchanged. |
+| `ANTHROPIC_API_KEY` | Optional. Lets Claude research fixed product specifications on the web in the background (Product intelligence). Also used for ID reading when `OCR_DRIVER=claude`. Billed to the Anthropic account. |
+| `RESEARCH_DAILY_LIMIT` | Optional. Most product lookups in 24 hours. Default 50. |
+| `TAVILY_API_KEY` | Optional. Used only when `ANTHROPIC_API_KEY` is not set. Enables background web research of fixed product specifications through the Tavily search API. Without it, research jobs are recorded as skipped and publishing works unchanged. |
 | `CORS_ORIGIN` | `https://www.dukashoppers.com,https://dukashoppers.com` |
 | `PUBLIC_URL` | The public https address of the API, no trailing slash |
 | `TRUST_PROXY` | `true` when behind a platform load balancer (the default in production) |

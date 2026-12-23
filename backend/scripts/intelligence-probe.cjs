@@ -88,7 +88,7 @@ async function publish(token, img, body) {
   check('publish works immediately for an unrecognised product', !!unknownId && Date.now() - t0 < 30000, `${Date.now() - t0}ms`);
   const unknownLookup = await waitFor(async () => { const r = await call('GET', `/knowledge/product?brand=Zentrix&model=Q${S.slice(-3)}`); return r.body?.known ? r.body : null; }, 'canonical product creation');
   check('the unknown product is registered for research in the background', !!unknownLookup && unknownLookup.product.specs.length === 0 && ['skipped', 'queued', 'running', 'done', 'failed'].includes(unknownLookup.research?.status ?? ''), JSON.stringify(unknownLookup?.research));
-  check('research is skipped gracefully when no key is configured, and says so', unknownLookup?.researchConfigured === true || (unknownLookup?.research?.status === 'skipped' && /TAVILY/.test(unknownLookup.research.error ?? '')));
+  check('research is skipped gracefully when no key is configured, and says so', unknownLookup?.researchConfigured === true || (unknownLookup?.research?.status === 'skipped' && /ANTHROPIC|TAVILY/.test(unknownLookup.research.error ?? '')));
   const linked = await pq(`SELECT canonical_product_id FROM seller_products WHERE id = $1`, [unknownId]);
   check('the listing is linked to its canonical product without blocking publish', linked.rows[0].canonical_product_id === unknownLookup?.product?.id);
 
