@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { api } from '../services/api';
 import { useAuth } from './AuthContext';
+import { eclipseOn } from '../lib/eclipse';
 import { isNativeApp } from '../lib/native';
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -95,6 +96,8 @@ function applyToDocument(prefs: Preferences) {
 
   root.setAttribute('data-theme-mode', prefs.theme);
   root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  if (prefs.theme === 'dark' && eclipseOn()) root.setAttribute('data-mood', 'eclipse');
+  else root.removeAttribute('data-mood');
   root.setAttribute('data-accent', prefs.accent);
   root.setAttribute('lang', 'en');
 }

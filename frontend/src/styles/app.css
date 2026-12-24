@@ -973,6 +973,7 @@ html[data-native] .duka-boot:has(.duka-boot__glass) {
 .daynight__silk--night { background-image: url('/silk-night.webp'); }
 .daynight__silk--pool { background-image: url('/silk-pool.webp'); }
 .daynight__silk--day { background-image: url('/silk-day.webp'); }
+.daynight__silk--dusk { background: radial-gradient(62% 58% at 50% 50%, rgb(255 186 74 / .42), rgb(190 112 34 / .3) 55%, rgb(74 52 28 / .62)); }
 .daynight__track {
   position: absolute;
   left: calc(103 * var(--u));
@@ -998,6 +999,13 @@ html[data-native] .duka-boot:has(.duka-boot__glass) {
 .daynight__next { position: absolute; top: 50%; width: calc(120 * var(--u)); height: calc(120 * var(--u)); transform: translate(-50%, -50%); fill: none; stroke: #5a5149; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
 .daynight__next--sun { left: 25.9%; stroke: #e8e4dc; }
 .daynight__next--moon { left: 74.1%; }
+.daynight__side { opacity: 0; stroke: #ffe3ad; transition: opacity 260ms ease; }
+.daynight__side--sun { left: 13.8%; }
+.daynight__side--moon { left: 86.2%; }
+.daynight[data-rest='eclipse'] .daynight__side { opacity: .85; }
+.daynight[data-rest='eclipse'] .daynight__halo { animation: corona 4.6s ease-in-out infinite; }
+@keyframes corona { 50% { transform: scale(1.22); } }
+@media (prefers-reduced-motion: reduce) { .daynight[data-rest='eclipse'] .daynight__halo { animation: none; } }
 .daynight__thumb {
   position: absolute;
   left: calc(32 * var(--u));

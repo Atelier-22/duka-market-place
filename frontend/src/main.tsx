@@ -12,6 +12,7 @@ import { startNativeShell } from './lib/native';
 import { startShell } from './lib/shell';
 import './index.css';
 import './styles/app.css';
+import './styles/eclipse.css';
 
 restoreTransparency();
 startNativeShell();

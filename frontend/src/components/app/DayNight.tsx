@@ -1,8 +1,14 @@
-import { PointerEvent, useCallback, useEffect, useRef } from 'react';
+import { KeyboardEvent, MouseEvent, PointerEvent, useCallback, useEffect, useRef } from 'react';
 import { usePreferences } from '../../context/PreferencesContext';
+import { eclipseOn, setEclipse } from '../../lib/eclipse';
 import { tapPhone } from '../../lib/shell';
 
-const RUN = 1700;
+type Mood = 'light' | 'eclipse' | 'dark';
+
+const RUN = 1900;
+const MOODS: Mood[] = ['light', 'eclipse', 'dark'];
+const PLACE: Record<Mood, number> = { light: 0, eclipse: 0.5, dark: 1 };
+const NAMES: Record<Mood, string> = { light: 'Light', eclipse: 'Eclipse', dark: 'Dark' };
 const RAYS = [0, 45, 90, 135, 180, 225, 270, 315];
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
@@ -35,6 +41,7 @@ function paint(scene: HTMLElement, p: number) {
   show('rim-night', 1 - day);
   show('next-moon', 1 - step(0.05, 0.28, p));
   show('next-sun', step(0.72, 0.95, p));
+  show('dusk', step(0.34, 0.5, p) * (1 - step(0.5, 0.68, p)));
   show('halo', step(0.36, 0.5, p) * (1 - step(0.56, 0.78, p)));
   show('ring', step(0.37, 0.45, p) * (1 - step(0.6, 0.76, p)));
   show('flare', step(0.42, 0.5, p) * (1 - step(0.51, 0.59, p)));
@@ -58,11 +65,24 @@ function paint(scene: HTMLElement, p: number) {
   part('bite').setAttribute('r', mix(76, 66, open).toFixed(2));
 }
 
-function changeMood(dark: boolean) {
+const moodNow = (): Mood => {
   const root = document.documentElement;
-  const theme = dark ? 'dark' : 'light';
-  if (root.getAttribute('data-theme') === theme) return;
-  const apply = () => { root.setAttribute('data-theme-mode', theme); root.setAttribute('data-theme', theme); };
+  if (root.getAttribute('data-mood') === 'eclipse') return 'eclipse';
+  return root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+};
+
+const nearest = (p: number): Mood => MOODS[Math.round(p * 2)];
+
+function changeMood(mood: Mood) {
+  if (moodNow() === mood) return;
+  const root = document.documentElement;
+  const apply = () => {
+    const theme = mood === 'light' ? 'light' : 'dark';
+    root.setAttribute('data-theme-mode', theme);
+    root.setAttribute('data-theme', theme);
+    if (mood === 'eclipse') root.setAttribute('data-mood', 'eclipse');
+    else root.removeAttribute('data-mood');
+  };
   const page = document as Document & { startViewTransition?: (change: () => void) => { finished: Promise<void> } };
   if (!page.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(); return; }
   root.classList.add('mood-change');
@@ -72,28 +92,35 @@ function changeMood(dark: boolean) {
 export function DayNight() {
   const { preferences, update } = usePreferences();
   const dark = preferences.theme === 'dark' || (preferences.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const mood: Mood = !dark ? 'light' : preferences.theme === 'dark' && eclipseOn() ? 'eclipse' : 'dark';
   const scene = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLButtonElement>(null);
-  const place = useRef(dark ? 1 : 0);
+  const track = useRef<HTMLDivElement>(null);
+  const place = useRef(PLACE[mood]);
   const frame = useRef(0);
   const running = useRef(false);
   const drag = useRef<{ x: number; from: number; moved: boolean } | null>(null);
   const dragged = useRef(false);
+  const cameFrom = useRef<Mood>('light');
 
   const move = useCallback((p: number) => {
     place.current = p;
     if (scene.current) paint(scene.current, p);
   }, []);
 
-  const go = useCallback((night: boolean, save: boolean) => {
+  const go = useCallback((next: Mood, save: boolean) => {
     cancelAnimationFrame(frame.current);
-    const goal = night ? 1 : 0;
+    const goal = PLACE[next];
+    const from = place.current;
+    const turn = Math.abs(goal - from) > 0.6 ? 0.5 : 0.66;
+    scene.current?.removeAttribute('data-rest');
     const finish = () => {
       running.current = false;
+      if (next === 'eclipse') scene.current?.setAttribute('data-rest', 'eclipse');
       if (!save) return;
-      changeMood(night);
+      changeMood(next);
       tapPhone();
-      void update({ theme: night ? 'dark' : 'light' });
+      setEclipse(next === 'eclipse');
+      void update({ theme: next === 'light' ? 'light' : 'dark' });
     };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { move(goal); finish(); return; }
     running.current = true;
@@ -106,35 +133,37 @@ export function DayNight() {
       last = now;
       const t = length ? clamp(spent / length) : 1;
       move(t === 1 ? goal : pace(mix(start, goal, t)));
-      if (save && (night ? place.current >= 0.47 : place.current <= 0.47)) changeMood(night);
+      if (save && Math.abs(place.current - from) >= Math.abs(goal - from) * turn) changeMood(next);
       if (t < 1) frame.current = requestAnimationFrame(tick); else finish();
     };
     frame.current = requestAnimationFrame(tick);
   }, [move, update]);
 
   useEffect(() => {
-    if (!running.current && !drag.current && place.current !== (dark ? 1 : 0)) go(dark, false);
-  }, [dark, go]);
+    if (!running.current && !drag.current && place.current !== PLACE[mood]) go(mood, false);
+  }, [mood, go]);
 
   useEffect(() => {
     move(place.current);
+    if (place.current === 0.5) scene.current?.setAttribute('data-rest', 'eclipse');
     const sized = new ResizeObserver(() => move(place.current));
     if (scene.current) sized.observe(scene.current);
     return () => { sized.disconnect(); cancelAnimationFrame(frame.current); running.current = false; };
   }, [move]);
 
-  function down(event: PointerEvent<HTMLButtonElement>) {
+  function down(event: PointerEvent<HTMLDivElement>) {
     if (running.current || !event.isPrimary) return;
     dragged.current = false;
     drag.current = { x: event.clientX, from: place.current, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function slide(event: PointerEvent<HTMLButtonElement>) {
+  function slide(event: PointerEvent<HTMLDivElement>) {
     const held = drag.current;
     if (!held || !track.current) return;
     const by = event.clientX - held.x;
     if (!held.moved && Math.abs(by) < 6) return;
+    if (!held.moved) scene.current?.removeAttribute('data-rest');
     held.moved = true;
     move(clamp(held.from + by / (track.current.offsetWidth * 0.482)));
   }
@@ -144,14 +173,33 @@ export function DayNight() {
     drag.current = null;
     if (!held?.moved) return;
     dragged.current = true;
-    go(place.current > 0.5, true);
+    cameFrom.current = nearest(held.from);
+    go(nearest(place.current), true);
   }
 
-  function tap() {
-    if (dragged.current) { dragged.current = false; return; }
-    if (running.current) return;
+  function choose(next: Mood) {
+    const here = nearest(place.current);
+    if (running.current || next === here) return;
+    cameFrom.current = here;
     tapPhone();
-    go(place.current < 0.5, true);
+    go(next, true);
+  }
+
+  function tap(event: MouseEvent<HTMLDivElement>) {
+    if (dragged.current) { dragged.current = false; return; }
+    const box = event.currentTarget.getBoundingClientRect();
+    const here = nearest(place.current);
+    const touched = MOODS[Math.min(2, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * 3)))];
+    if (touched !== here) choose(touched);
+    else if (here === 'eclipse') choose(cameFrom.current === 'dark' ? 'light' : 'dark');
+    else choose('eclipse');
+  }
+
+  function press(event: KeyboardEvent<HTMLDivElement>) {
+    const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    choose(MOODS[Math.min(2, Math.max(0, MOODS.indexOf(nearest(place.current)) + by))]);
   }
 
   return (
@@ -159,7 +207,8 @@ export function DayNight() {
       <span data-part="night" className="daynight__silk daynight__silk--night" aria-hidden />
       <span data-part="pool" className="daynight__silk daynight__silk--pool" aria-hidden />
       <span data-part="day" className="daynight__silk daynight__silk--day" aria-hidden />
-      <button ref={track} type="button" role="switch" aria-checked={dark} aria-label="Dark mode" className="daynight__track" onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onClick={tap}>
+      <span data-part="dusk" className="daynight__silk daynight__silk--dusk" aria-hidden />
+      <div ref={track} role="slider" tabIndex={0} aria-label="Light, eclipse or dark" aria-valuemin={0} aria-valuemax={2} aria-valuenow={MOODS.indexOf(mood)} aria-valuetext={NAMES[mood]} onKeyDown={press} className="daynight__track" onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onClick={tap}>
         <span data-part="track-night" className="daynight__glass daynight__glass--night" aria-hidden />
         <span data-part="track-day" className="daynight__glass daynight__glass--day" aria-hidden />
         <svg data-part="next-sun" className="daynight__next daynight__next--sun" viewBox="-60 -60 120 120" aria-hidden>
@@ -167,6 +216,13 @@ export function DayNight() {
           {RAYS.map((turn) => <line key={turn} y1="-40" y2="-53" transform={`rotate(${turn})`} />)}
         </svg>
         <svg data-part="next-moon" className="daynight__next daynight__next--moon" viewBox="-60 -60 120 120" aria-hidden>
+          <path d="M8 -55 A56 56 0 1 0 55 2 A38 38 0 1 1 8 -55Z" />
+        </svg>
+        <svg className="daynight__next daynight__side daynight__side--sun" viewBox="-60 -60 120 120" aria-hidden>
+          <circle r="23" />
+          {RAYS.map((turn) => <line key={turn} y1="-40" y2="-53" transform={`rotate(${turn})`} />)}
+        </svg>
+        <svg className="daynight__next daynight__side daynight__side--moon" viewBox="-60 -60 120 120" aria-hidden>
           <path d="M8 -55 A56 56 0 1 0 55 2 A38 38 0 1 1 8 -55Z" />
         </svg>
         <span data-part="thumb" className="daynight__thumb" aria-hidden>
@@ -190,7 +246,7 @@ export function DayNight() {
           <span data-part="rim-night" className="daynight__rim daynight__rim--night" />
           <span data-part="rim-day" className="daynight__rim daynight__rim--day" />
         </span>
-      </button>
+      </div>
     </div>
   );
 }
