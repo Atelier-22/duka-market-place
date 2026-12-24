@@ -82,7 +82,7 @@ jobs:
           xcrun simctl install "$UDID" iphone/ios/App/buildsim/Build/Products/Release-iphonesimulator/App.app
           shot() {
             xcrun simctl launch --terminate-running-process "$UDID" $APP "${@:2}"
-            sleep 14
+            sleep "${WAIT:-14}"
             xcrun simctl io "$UDID" screenshot "shots/$1.png"
           }
           curl -s --retry 8 --retry-all-errors --max-time 90 "$TEST_API/marketplace/home" -o home.json
@@ -92,14 +92,14 @@ jobs:
           cp "$(xcrun simctl get_app_container "$UDID" $APP data)/Documents/check.txt" shots/check.txt || true
           shot home-scrolled -dukaScroll 330
           shot home-shelf -dukaShelf 420
-          shot home-pull -dukaPull YES
+          WAIT=26 shot home-pull -dukaPull YES
           shot home-more -dukaScroll 2300
           shot feed -dukaPath /feed
           shot feed-scrolled -dukaPath /feed -dukaScroll 900
           shot home-end -dukaScroll 1100
           shot search -dukaPath /marketplace
           shot login -dukaPath /login
-          shot signup -dukaPath /register
+          WAIT=30 shot signup -dukaPath /register
           shot found -dukaPath "/marketplace?q=cheap%20iphone%2014"
           shot not-found -dukaPath "/marketplace?q=samsung%20s26%20ultra"
           for N in 1 2 3 4 5 6; do xcrun simctl launch --terminate-running-process "$UDID" $APP >/dev/null; sleep "0.$N"; xcrun simctl io "$UDID" screenshot "shots/start-$N.png"; done

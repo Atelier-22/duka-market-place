@@ -30,7 +30,7 @@ function send() {
   const message = {
     ...state,
     dark: root.getAttribute('data-theme') === 'dark',
-    hidden: Boolean(document.querySelector('[aria-modal="true"], .duka-boot:not([data-leaving="true"])')),
+    hidden: Boolean(document.querySelector('[aria-modal="true"], .duka-boot')),
   };
   const key = JSON.stringify(message);
   if (key === lastSent) return;
@@ -53,11 +53,12 @@ export function setShell(patch: Partial<ShellState>) {
 export function startShell() {
   if (!isNativeApp) return;
   host.dukaShell = (id) => listeners.get(id)?.forEach((run) => run());
+  host.webkit?.messageHandlers?.dukaShell?.postMessage({ glass: [] });
   new MutationObserver(queue).observe(document.documentElement, {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['data-theme', 'data-leaving', 'aria-modal'],
+    attributeFilter: ['data-theme', 'aria-modal'],
   });
 }
 
