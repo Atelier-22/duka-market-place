@@ -417,6 +417,7 @@ const PUBLIC_PRODUCT_BASE = `
          s.fulfilment AS store_fulfilment, s.location AS store_location, s.contact_phone AS store_phone,
          s.whatsapp AS store_whatsapp, s.contact_email AS store_email, s.delivery_fee_ugx AS store_delivery_fee,
          s.follower_count AS store_followers,
+         (SELECT processing_days FROM seller_settings ss WHERE ss.user_id = s.owner_id) AS store_days,
          (sp.verification_status = 'verified') AS store_verified,
          (SELECT url FROM seller_product_images i WHERE i.product_id = p.id ORDER BY position, created_at LIMIT 1) AS image_url,
          (SELECT COALESCE(array_agg(url ORDER BY position, created_at), '{}') FROM seller_product_images i WHERE i.product_id = p.id) AS image_urls
@@ -577,6 +578,7 @@ export async function getPublicProduct(id: string) {
       fulfilment: row.store_fulfilment ?? 'delivery',
       location: row.store_location ?? null,
       deliveryFeeUgx: Number(row.store_delivery_fee ?? 0),
+      processingDays: row.store_days ?? null,
       followerCount: Number(row.store_followers ?? 0),
       contactPhone: row.store_phone ?? null,
       whatsapp: row.store_whatsapp ?? null,

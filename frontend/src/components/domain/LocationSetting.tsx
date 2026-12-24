@@ -2,6 +2,8 @@ import { CircleAlert, MapPin } from 'lucide-react';
 import { usePreferences } from '../../context/PreferencesContext';
 import { useLocationPermission } from '../../hooks/useLocationPermission';
 import { useToast } from '../ui/Toast';
+import { isNativeApp } from '../../lib/native';
+import { openPhoneSettings } from '../../lib/shell';
 
 export function LocationSetting({ compact = false }: { compact?: boolean }) {
   const { preferences, update } = usePreferences();
@@ -21,7 +23,7 @@ export function LocationSetting({ compact = false }: { compact?: boolean }) {
     if (outcome !== 'granted') {
       push(
         outcome === 'denied'
-          ? 'Location is blocked for this site. Allow it in your browser settings, then try again.'
+          ? isNativeApp ? 'Location is off for Duka. Turn it on in your phone settings, then try again.' : 'Location is blocked for this site. Allow it in your browser settings, then try again.'
           : 'Could not read your location. Try again outdoors or with GPS on.',
         'error'
       );
@@ -78,8 +80,9 @@ export function LocationSetting({ compact = false }: { compact?: boolean }) {
         <p role="alert" className={`flex items-start gap-2 text-small text-brand-red ${compact ? 'mt-3' : ''}`}>
           <CircleAlert size={15} strokeWidth={2} className="mt-0.5 shrink-0" />
           <span>
-            You have this on, but your browser is blocking location for this site. Allow it in your
-            browser's site settings for Duka, or nothing will be shared.
+            {isNativeApp
+              ? <>You have this on, but your phone is blocking location for Duka. <button type="button" onClick={openPhoneSettings} className="min-h-[44px] font-semibold underline">Open phone settings</button></>
+              : <>You have this on, but your browser is blocking location for this site. Allow it in your browser&rsquo;s site settings for Duka, or nothing will be shared.</>}
           </span>
         </p>
       )}

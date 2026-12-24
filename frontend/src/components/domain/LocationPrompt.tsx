@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { usePreferences } from '../../context/PreferencesContext';
 import { useLocationPermission } from '../../hooks/useLocationPermission';
@@ -14,9 +15,11 @@ export function LocationPrompt() {
   const { state, busy, request } = useLocationPermission();
   const { push } = useToast();
   const [visible, setVisible] = useState(false);
+  const { pathname } = useLocation();
+  const quiet = /\/(settings|account|feed|checkout)/.test(pathname);
 
   useEffect(() => {
-    if (!user || !loaded || user.role === 'seller') return;
+    if (!user || !loaded || quiet || user.role === 'seller') return;
     if (preferences.share_location) return;
     if (state === 'granted' || state === 'denied' || state === 'unsupported') return;
 
@@ -28,7 +31,7 @@ export function LocationPrompt() {
 
     const t = setTimeout(() => setVisible(true), 1200);
     return () => clearTimeout(t);
-  }, [user, loaded, preferences.share_location, preferences.location_prompt_dismissed_at, state]);
+  }, [user, loaded, preferences.share_location, preferences.location_prompt_dismissed_at, state, quiet]);
 
   const snooze = useCallback(async () => {
     setVisible(false);

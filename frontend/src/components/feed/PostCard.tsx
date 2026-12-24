@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { VerifiedTick } from '../market/VerifiedTick';
 import { Heart, MessageCircle, MoreHorizontal, Phone, Repeat2, Send } from 'lucide-react';
@@ -11,9 +11,10 @@ import { FeedPost } from './types';
 import { countView, usePostActions } from './usePostActions';
 import { useSignInFirst } from './useSignInFirst';
 
-interface Props { post: FeedPost; held: boolean; onWatch: () => void; onChange: (patch: Partial<FeedPost>) => void; onGone: (what: 'post' | 'store') => void }
+interface Props { post: FeedPost; held: boolean; onWatch: (post: FeedPost) => void; onChange: (post: FeedPost, patch: Partial<FeedPost>) => void; onGone: (post: FeedPost, what: 'post' | 'store') => void }
 
-export function PostCard({ post, held, onWatch, onChange, onGone }: Props) {
+export const PostCard = memo(function PostCard({ post, held, onWatch, onChange: changed, onGone }: Props) {
+  const onChange = (patch: Partial<FeedPost>) => changed(post, patch);
   const signInFirst = useSignInFirst();
   const [talking, setTalking] = useState(false);
   const [menu, setMenu] = useState<{ commentId?: string } | null>(null);
@@ -58,7 +59,7 @@ export function PostCard({ post, held, onWatch, onChange, onGone }: Props) {
         <button type="button" onClick={() => signInFirst(() => setMenu({}))} aria-label="More" className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center text-ink"><MoreHorizontal size={22} /></button>
       </header>
 
-      <PostMedia media={post.media} label={post.caption ?? product?.name ?? store.name} held={held} onWatch={onWatch} onLike={() => like(true)} />
+      <PostMedia media={post.media} label={post.caption ?? product?.name ?? store.name} held={held} onWatch={() => onWatch(post)} onLike={() => like(true)} />
 
       <div className="flex items-center px-2 pt-1">
         <button type="button" onClick={() => like(!post.liked)} aria-pressed={post.liked} aria-label={post.liked ? 'Unlike' : 'Like'} className="feed-action"><Heart key={String(post.liked)} size={27} className={post.liked ? 'feed-liked' : ''} /></button>
@@ -80,7 +81,7 @@ export function PostCard({ post, held, onWatch, onChange, onGone }: Props) {
       </div>
 
       {talking && !menu && <CommentsSheet post={post} onClose={() => setTalking(false)} onCount={(n) => onChange({ comments: Math.max(0, post.comments + n) })} onReport={(commentId) => setMenu({ commentId })} />}
-      <PostMenu post={post} commentId={menu?.commentId} open={!!menu} onClose={() => setMenu(null)} onGone={onGone} />
+      <PostMenu post={post} commentId={menu?.commentId} open={!!menu} onClose={() => setMenu(null)} onGone={(what) => onGone(post, what)} />
     </article>
   );
-}
+});

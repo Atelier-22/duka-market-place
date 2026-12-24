@@ -1,6 +1,6 @@
 import { createNotification } from '../models/notification.model';
 import { MAX_ACTIVE_JOBS } from '../models/order.model';
-import { query } from '../db/pool';
+import { query, queryOne } from '../db/pool';
 import { OrderStatus, UserRole } from '../types';
 
 interface Recipient {
@@ -15,6 +15,22 @@ async function notify(input: { userId: string; title: string; body?: string; lin
     // eslint-disable-next-line no-console
     console.error('Failed to write notification', err);
   }
+}
+
+type Wish = 'notify_orders' | 'notify_offers' | 'notify_messages' | 'notify_security';
+
+async function wants(userId: string, wish: Wish): Promise<boolean> {
+  try {
+    const row = await queryOne<{ on: boolean }>(`SELECT ${wish} AS on FROM user_preferences WHERE user_id = $1`, [userId]);
+    return row?.on !== false;
+  } catch {
+    return true;
+  }
+}
+
+export async function notifySecurity(userId: string, title: string, body: string) {
+  if (!(await wants(userId, 'notify_security'))) return;
+  await notify({ userId, title, body, link: '/account/devices' });
 }
 
 function orderLink(role: Recipient['role'], orderId: string): string {
@@ -79,7 +95,7 @@ export async function notifyOrderStatus(order: {
 
   const short = `Order #${order.id.slice(0, 8)}`;
 
-  if (copy.customer && order.customer_id !== actorId) {
+  if (copy.customer && order.customer_id !== actorId && (await wants(order.customer_id, 'notify_orders'))) {
     await notify({
       userId: order.customer_id,
       title: copy.customer,
@@ -87,7 +103,7 @@ export async function notifyOrderStatus(order: {
       link: orderLink('customer', order.id),
     });
   }
-  if (copy.shopper && order.shopper_id && order.shopper_id !== actorId) {
+  if (copy.shopper && order.shopper_id && order.shopper_id !== actorId && (await wants(order.shopper_id, 'notify_orders'))) {
     await notify({
       userId: order.shopper_id,
       title: copy.shopper,
@@ -104,6 +120,7 @@ export async function notifyNewMessage(input: {
   senderName: string;
   preview: string;
 }) {
+  if (!(await wants(input.recipientId, 'notify_messages'))) return;
   await notify({
     userId: input.recipientId,
     title: `New message from ${input.senderName}`,
@@ -166,6 +183,7 @@ export async function notifyNewOffer(input: {
   shopperName: string;
   feeUgx: number;
 }) {
+  if (!(await wants(input.customerId, 'notify_offers'))) return;
   await notify({
     userId: input.customerId,
     title: `${input.shopperName} offered to shop for you`,
@@ -175,6 +193,7 @@ export async function notifyNewOffer(input: {
 }
 
 export async function notifyOfferAccepted(input: { shopperId: string; orderId: string }) {
+  if (!(await wants(input.shopperId, 'notify_orders'))) return;
   await notify({
     userId: input.shopperId,
     title: 'Your offer was accepted',
@@ -189,7 +208,7 @@ export async function notifyDeliveryStarted(input: {
   etaMinutes: number;
   actorId: string;
 }) {
-  if (input.customerId === input.actorId) return;
+  if (input.customerId === input.actorId || !(await wants(input.customerId, 'notify_orders'))) return;
   await notify({
     userId: input.customerId,
     title: 'Your shopper has finished shopping and is setting off',
@@ -204,7 +223,7 @@ export async function notifyDeliveryScheduled(input: {
   when: string;
   actorId: string;
 }) {
-  if (input.customerId === input.actorId) return;
+  if (input.customerId === input.actorId || !(await wants(input.customerId, 'notify_orders'))) return;
   await notify({
     userId: input.customerId,
     title: 'Your delivery has been scheduled',

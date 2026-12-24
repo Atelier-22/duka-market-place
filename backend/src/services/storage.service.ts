@@ -79,6 +79,51 @@ function buildKey(originalName: string, folder: string): string {
   return `${folder}/${randomUUID()}${ext}`;
 }
 
+const HOT_FILE_BYTES = 6 * 1024 * 1024;
+const HOT_TOTAL_BYTES = 48 * 1024 * 1024;
+
+class HotFiles {
+  private files = new Map<string, StoredFile>();
+  private waiting = new Map<string, Promise<StoredFile | null>>();
+  private size = 0;
+
+  get(key: string, load: () => Promise<StoredFile | null>): Promise<StoredFile | null> {
+    const kept = this.files.get(key);
+    if (kept) {
+      this.files.delete(key);
+      this.files.set(key, kept);
+      return Promise.resolve(kept);
+    }
+    const running = this.waiting.get(key);
+    if (running) return running;
+    const next = load()
+      .then((file) => { if (file && this.waiting.get(key) === next) this.keep(key, file); return file; })
+      .finally(() => { if (this.waiting.get(key) === next) this.waiting.delete(key); });
+    this.waiting.set(key, next);
+    return next;
+  }
+
+  drop(key: string) {
+    this.waiting.delete(key);
+    const file = this.files.get(key);
+    if (!file) return;
+    this.size -= file.data.byteLength;
+    this.files.delete(key);
+  }
+
+  private keep(key: string, file: StoredFile) {
+    if (file.data.byteLength > HOT_FILE_BYTES) return;
+    this.files.set(key, file);
+    this.size += file.data.byteLength;
+    for (const old of this.files.keys()) {
+      if (this.size <= HOT_TOTAL_BYTES) break;
+      this.drop(old);
+    }
+  }
+}
+
+const hotFiles = new HotFiles();
+
 class DatabaseStorageDriver implements StorageDriver {
   async save(buffer: Buffer, originalName: string, folder: string, meta: SaveMeta = {}): Promise<string> {
     const key = buildKey(originalName, folder);
@@ -103,7 +148,11 @@ class DatabaseStorageDriver implements StorageDriver {
     return `${env.publicUrl}/uploads/${key}`;
   }
 
-  async read(key: string): Promise<StoredFile | null> {
+  read(key: string): Promise<StoredFile | null> {
+    return key.startsWith('feed/') ? hotFiles.get(key, () => this.load(key)) : this.load(key);
+  }
+
+  private async load(key: string): Promise<StoredFile | null> {
     const row = await queryOne<{ data: Buffer; mime_type: string; byte_size: number; filename: string | null }>(
       'SELECT data, mime_type, byte_size, filename FROM uploaded_files WHERE key = $1',
       [key]
@@ -117,6 +166,7 @@ class DatabaseStorageDriver implements StorageDriver {
     if (!info) return null;
     const range = resolvePart(part, info.byte_size);
     if (!range) return { data: null, mimeType: info.mime_type, byteSize: info.byte_size, start: 0, end: 0 };
+    if (key.startsWith('feed/') && info.byte_size <= HOT_FILE_BYTES) return cutPart(await this.read(key), part);
     const row = await queryOne<{ data: Buffer }>(
       'SELECT substring(data FROM $2::int FOR $3::int) AS data FROM uploaded_files WHERE key = $1',
       [key, range.start + 1, range.end - range.start + 1]
@@ -125,6 +175,7 @@ class DatabaseStorageDriver implements StorageDriver {
   }
 
   async delete(key: string): Promise<void> {
+    hotFiles.drop(key);
     await query('DELETE FROM uploaded_files WHERE key = $1', [key]);
   }
 }

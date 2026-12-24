@@ -1,6 +1,6 @@
 import { CSSProperties, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Lock, Mail, MessageCircle, Phone, ShoppingBag, Store, User } from 'lucide-react';
+import { ArrowLeft, Lock, Mail, MessageCircle, Phone, Store, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useBrandTransition } from '../../components/ui/BrandTransition';
 import { Input } from '../../components/ui/Input';
