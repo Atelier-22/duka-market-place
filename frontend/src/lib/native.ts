@@ -7,6 +7,7 @@ const SITE = 'https://www.dukashoppers.com';
 const bridge = (window as Window & { Capacitor?: CapacitorBridge }).Capacitor;
 
 export const isNativeApp = bridge?.isNativePlatform?.() === true;
+export const isIphoneApp = isNativeApp && !('DukaAndroid' in window);
 export const publicOrigin = isNativeApp ? SITE : window.location.origin;
 
 export function showLightStatusBar() {

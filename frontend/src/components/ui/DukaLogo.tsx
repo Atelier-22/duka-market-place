@@ -1,4 +1,5 @@
 import { BRAND } from '../../config/brand';
+import { isIphoneApp } from '../../lib/native';
 
 interface DukaMarkProps {
   size?: number;
@@ -20,6 +21,12 @@ export function DukaMark({ size = 32, variant = 'brand', className = '' }: DukaM
       draggable={false}
     />
   );
+}
+
+export function HeroMark({ size, className = '' }: { size: number; className?: string }) {
+  if (!isIphoneApp) return <DukaMark size={size} variant="light" className={className} />;
+  const full = Math.round(size * 1.15);
+  return <img src="/duka-mark-glass.webp" width={full} height={full} alt="Duka" draggable={false} className={className} style={{ width: full, height: full, margin: Math.round((size - full) / 2) }} />;
 }
 
 interface DukaLockupProps {

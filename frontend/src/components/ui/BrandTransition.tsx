@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { DukaMark } from './DukaLogo';
+import { HeroMark } from './DukaLogo';
 import { BRAND } from '../../config/brand';
 import { isNativeApp } from '../../lib/native';
 import {
@@ -88,7 +88,7 @@ export function BrandTransitionProvider({ children }: { children: ReactNode }) {
         <div className="duka-brand-overlay" data-phase={phase} style={style} aria-hidden>
           <div className="duka-brand-overlay__stage">
             <span className="duka-brand-overlay__glow" />
-            <DukaMark size={96} variant="light" className="duka-brand-overlay__mark" />
+            <HeroMark size={132} className="duka-brand-overlay__mark" />
             <p className="duka-brand-overlay__name">{BRAND.name}</p>
             {label && <p className="duka-brand-overlay__label">{label}</p>}
           </div>

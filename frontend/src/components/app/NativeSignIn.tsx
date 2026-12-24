@@ -6,7 +6,7 @@ import { showLightStatusBar, syncStatusBar } from '../../lib/native';
 import { homeFor } from '../../utils/home';
 import { takeReturnPath } from '../../utils/returnPath';
 import { useBrandTransition } from '../ui/BrandTransition';
-import { DukaMark } from '../ui/DukaLogo';
+import { HeroMark } from '../ui/DukaLogo';
 import { TextField } from './Steps';
 
 export function NativeSignIn() {
@@ -63,7 +63,7 @@ export function NativeSignIn() {
       </div>
       <form className="sign__step" onSubmit={submit} noValidate>
         <h1 className="sr-only">Log in to Duka</h1>
-        <div className="sign__logo"><DukaMark size={64} variant="light" /></div>
+        <div className="sign__logo"><HeroMark size={96} /></div>
         <div className="sign__stack">
           <TextField label="Phone number or email" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
           <TextField label="Password" secret focus={!!typed} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={error ?? undefined} />
