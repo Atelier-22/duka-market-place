@@ -259,6 +259,10 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
             applyGlass(raw.compactMap(GlassPiece.init))
             return
         }
+        if state["tap"] != nil {
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            return
+        }
         if state["openSettings"] != nil {
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             return
