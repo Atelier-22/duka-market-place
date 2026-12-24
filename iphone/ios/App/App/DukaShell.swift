@@ -515,7 +515,11 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
             if shelf > 0, let rect = self.glassPieces.compactMap(\.shelf).first, let main = self.webView?.scrollView {
                 self.findScroller(rect, under: main, in: main)?.setContentOffset(CGPoint(x: shelf, y: 0), animated: false)
             }
-            if defaults.bool(forKey: "dukaPull"), self.webView?.scrollView.refreshControl != nil { self.applyRefresh(allowed: true, running: true) }
+            if defaults.bool(forKey: "dukaPull") {
+                Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.applyRefresh(allowed: true, running: true) }
+                }
+            }
             if scroll > 0 { self.webView?.scrollView.setContentOffset(CGPoint(x: 0, y: scroll), animated: false) }
             func name(_ x: CGFloat, _ y: CGFloat) -> String {
                 window.hitTest(CGPoint(x: x, y: y), with: nil).map { String(describing: type(of: $0)) } ?? "nil"
