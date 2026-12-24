@@ -52,8 +52,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     const style = document.createElement('style');
     style.textContent = `
-      .android-pane { position: fixed; z-index: 36; border-radius: 999px; pointer-events: none; contain: strict; background: rgb(255 255 255 / 0.66); border: 1px solid rgb(255 255 255 / 0.7); box-shadow: 0 6px 22px rgb(0 0 0 / 0.14); -webkit-backdrop-filter: blur(16px) saturate(1.7); backdrop-filter: blur(16px) saturate(1.7); }
-      html[data-theme='dark'] .android-pane { background: rgb(38 38 41 / 0.62); border-color: rgb(255 255 255 / 0.14); box-shadow: 0 6px 22px rgb(0 0 0 / 0.4); }
+      .android-pane { position: fixed; z-index: 36; border-radius: 999px; pointer-events: none; contain: strict; background: linear-gradient(rgb(255 255 255 / 0.74), rgb(255 255 255 / 0.52)); border: 1px solid rgb(255 255 255 / 0.85); box-shadow: 0 10px 30px rgb(11 61 46 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(11 61 46 / 0.06); -webkit-backdrop-filter: blur(22px) saturate(1.9); backdrop-filter: blur(22px) saturate(1.9); }
+      html[data-theme='dark'] .android-pane { background: linear-gradient(rgb(10 34 23 / 0.6), rgb(0 0 0 / 0.66)); border-color: rgb(120 235 175 / 0.2); box-shadow: 0 10px 30px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(200 255 225 / 0.2); }
     `;
     document.head.append(style);
     host.barsReset();

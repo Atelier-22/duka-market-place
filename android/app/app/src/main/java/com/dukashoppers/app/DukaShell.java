@@ -1,6 +1,8 @@
 package com.dukashoppers.app;
 
 import android.annotation.SuppressLint;
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -22,10 +24,13 @@ import android.util.Base64;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -79,6 +84,9 @@ final class DukaShell {
         SYMBOLS.put("bell", R.drawable.sym_notifications);
     }
 
+    private static final int YELLOW = 0xFFFFC21A;
+    private static final int YELLOW_INK = 0xFF17231C;
+
     private final MainActivity activity;
     private final float density;
     private final ExecutorService background = Executors.newSingleThreadExecutor();
@@ -99,6 +107,9 @@ final class DukaShell {
     private boolean canGoBack;
     private boolean refreshable;
     private boolean dark;
+    private View pill;
+    private float pillFrom = -1;
+    private String shownTab = "";
     private String selected = "";
     private String firstTab = "";
     private String tabsKey = "";
@@ -204,8 +215,8 @@ final class DukaShell {
         canGoBack = state.optBoolean("back");
         refreshable = state.optBoolean("refreshable");
         selected = state.isNull("selected") ? "" : state.optString("selected");
-        refresher.setColorSchemeColors(accent());
-        refresher.setProgressBackgroundColorSchemeColor(dark ? 0xFF2C2C2E : Color.WHITE);
+        refresher.setColorSchemeColors(accent(), YELLOW);
+        refresher.setProgressBackgroundColorSchemeColor(dark ? 0xFF05180F : Color.WHITE);
         boolean refreshing = state.optBoolean("refreshing");
         if (refresher.isRefreshing() != refreshing) refresher.setRefreshing(refreshing);
 
@@ -232,7 +243,22 @@ final class DukaShell {
         bottom.removeAllViews();
         tabRow = new LinearLayout(activity);
         tabRow.setPadding(dp(4), dp(4), dp(4), dp(4));
-        bottom.addView(tabRow, new LinearLayout.LayoutParams(0, -1, 1));
+        FrameLayout track = new FrameLayout(activity);
+        pill = new View(activity);
+        GradientDrawable shine = new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            dark ? new int[] { 0x4D5CE69C, 0x1F5CE69C } : new int[] { 0x1A127A4C, 0x2E127A4C }
+        );
+        shine.setCornerRadius(dp(27));
+        shine.setStroke(Math.max(1, dp(0.75f)), dark ? 0x405CE69C : 0x24127A4C);
+        pill.setBackground(shine);
+        pill.setVisibility(View.INVISIBLE);
+        track.addView(pill, new FrameLayout.LayoutParams(0, 0));
+        track.addView(tabRow, new FrameLayout.LayoutParams(-1, -1));
+        tabRow.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) v.post(this::movePill);
+        });
+        bottom.addView(track, new LinearLayout.LayoutParams(0, -1, 1));
         for (int i = 0; i < tabs.length(); i++) {
             JSONObject tab = tabs.optJSONObject(i);
             if (tab == null) continue;
@@ -248,10 +274,47 @@ final class DukaShell {
         }
     }
 
+    private void movePill() {
+        View chosen = null;
+        for (int i = 0; i < tabRow.getChildCount(); i++) {
+            if (tabRow.getChildAt(i).isSelected()) chosen = tabRow.getChildAt(i);
+        }
+        if (chosen == null || chosen.getWidth() == 0) {
+            pill.setVisibility(View.INVISIBLE);
+            shownTab = selected;
+            return;
+        }
+        FrameLayout.LayoutParams size = (FrameLayout.LayoutParams) pill.getLayoutParams();
+        size.width = chosen.getWidth();
+        size.height = chosen.getHeight();
+        size.topMargin = chosen.getTop();
+        pill.setLayoutParams(size);
+        pill.setVisibility(View.VISIBLE);
+        float to = chosen.getLeft();
+        boolean moved = !selected.equals(shownTab);
+        if (pillFrom < 0 || !moved) {
+            pill.setTranslationX(to);
+        } else {
+            pill.setTranslationX(pillFrom);
+            pill.animate().translationX(to).setDuration(380).setInterpolator(new OvershootInterpolator(0.9f)).start();
+            View icon = ((ViewGroup) ((ViewGroup) chosen).getChildAt(0)).getChildAt(0);
+            ObjectAnimator pop = ObjectAnimator.ofPropertyValuesHolder(
+                icon,
+                PropertyValuesHolder.ofFloat(View.SCALE_X, 0.78f, 1f),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.78f, 1f)
+            );
+            pop.setDuration(420);
+            pop.setInterpolator(new OvershootInterpolator(2.4f));
+            pop.start();
+        }
+        pillFrom = to;
+        shownTab = selected;
+    }
+
     private View tabButton(JSONObject tab) {
         String id = tab.optString("id");
         boolean chosen = id.equals(selected);
-        FrameLayout button = button(id, tab.optString("label"), dp(27), chosen);
+        FrameLayout button = button(id, tab.optString("label"), dp(27));
         button.setSelected(chosen);
         LinearLayout stack = new LinearLayout(activity);
         stack.setOrientation(LinearLayout.VERTICAL);
@@ -284,7 +347,7 @@ final class DukaShell {
     private void buildBar(JSONArray actions) {
         backHolder.removeAllViews();
         if (canGoBack) {
-            FrameLayout back = button("back", activity.getString(R.string.back), dp(22), false);
+            FrameLayout back = button("back", activity.getString(R.string.back), dp(22));
             ImageView icon = new ImageView(activity);
             icon.setImageResource(R.drawable.sym_arrow_back);
             icon.setImageTintList(ColorStateList.valueOf(ink()));
@@ -302,7 +365,7 @@ final class DukaShell {
     }
 
     private View roundButton(String id, String label, String symbol, int badge, int size, int iconSize) {
-        FrameLayout button = button(id, label, size / 2, false);
+        FrameLayout button = button(id, label, size / 2);
         ImageView icon = new ImageView(activity);
         icon.setImageDrawable(symbol(symbol));
         icon.setImageTintList(ColorStateList.valueOf(ink()));
@@ -311,18 +374,28 @@ final class DukaShell {
         return button;
     }
 
-    private FrameLayout button(String id, String label, int radius, boolean chosen) {
+    @SuppressLint("ClickableViewAccessibility")
+    private FrameLayout button(String id, String label, int radius) {
         FrameLayout button = new FrameLayout(activity);
         GradientDrawable fill = new GradientDrawable();
         fill.setCornerRadius(radius);
-        fill.setColor(chosen ? (dark ? 0x26FFFFFF : 0x14000000) : Color.TRANSPARENT);
+        fill.setColor(Color.TRANSPARENT);
         GradientDrawable mask = new GradientDrawable();
         mask.setCornerRadius(radius);
         mask.setColor(Color.WHITE);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x33FFFFFF : 0x22000000), fill, mask));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x335CE69C : 0x22127A4C), fill, mask));
         button.setContentDescription(label);
         button.setClickable(true);
         button.setFocusable(true);
+        button.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90).setInterpolator(new DecelerateInterpolator()).start();
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1f).scaleY(1f).setDuration(320).setInterpolator(new OvershootInterpolator(2.2f)).start();
+            }
+            return false;
+        });
         button.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             send(id);
@@ -336,14 +409,14 @@ final class DukaShell {
         badge.setText(count > 99 ? "99+" : String.valueOf(count));
         badge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
-        badge.setTextColor(Color.WHITE);
+        badge.setTextColor(YELLOW_INK);
         badge.setGravity(Gravity.CENTER);
         badge.setIncludeFontPadding(false);
         badge.setMinWidth(dp(17));
         badge.setPadding(dp(4), 0, dp(4), 0);
         GradientDrawable shape = new GradientDrawable();
         shape.setCornerRadius(dp(9));
-        shape.setColor(0xFFE5383B);
+        shape.setColor(YELLOW);
         badge.setBackground(shape);
         FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(-2, dp(17), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         place.topMargin = top;
