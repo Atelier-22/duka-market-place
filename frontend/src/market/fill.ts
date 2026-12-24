@@ -55,9 +55,11 @@ export function useProductFill(apply: (fill: ProductFill) => void) {
 }
 
 export function officialName(typed: string, fill: ProductFill): string {
-  const mine = keyOf(typed);
+  const flat = (text: string) => keyOf(text.replace(/[(),]/g, ' '));
+  const mine = flat(typed);
   const official = fill.displayName;
   if (!fill.known) return typed;
   if (keyOf(official).endsWith(mine)) return official.slice(official.length - mine.length);
-  return keyOf(official).split(' ').filter((w) => mine.split(' ').includes(w)).length === mine.split(' ').length ? official : typed;
+  const words = flat(official).split(' ');
+  return mine.split(' ').every((word) => words.includes(word)) ? official : typed;
 }

@@ -119,11 +119,18 @@ async function check(candidates: Candidate[], { name, colours, lookalikes }: Pho
   });
 }
 
+function shortName(name: string): string {
+  const short = name.replace(/[(),]/g, ' ').replace(/['’]\d\d\b/g, ' ').replace(/\b(19|20)\d\d\b/g, ' ').replace(/\s+/g, ' ').trim();
+  return short || name;
+}
+
 export async function searchPhotos(query: PhotoQuery): Promise<FoundPhoto[]> {
-  const names = [query.name, ...query.lookalikes];
-  const filed = query.name.charAt(0).toUpperCase() + query.name.slice(1);
+  const main = shortName(query.name);
+  const names = [main, ...query.lookalikes.map(shortName)];
+  const bare = main.replace(/^(apple|samsung) /i, '');
+  const filed = bare.charAt(0).toUpperCase() + bare.slice(1);
   const [articles, named, album, ...searches] = await Promise.all([
-    articlePhotos(query.name),
+    articlePhotos(main),
     commons({ generator: 'allimages', gaiprefix: filed, gailimit: '40' }),
     commons({ generator: 'categorymembers', gcmtitle: `Category:${filed}`, gcmtype: 'file', gcmlimit: '40' }),
     ...names.slice(0, 3).map((name) => commons({ generator: 'search', gsrnamespace: '6', gsrlimit: '40', gsrsearch: `${name} -mapillary` })),
@@ -132,7 +139,7 @@ export async function searchPhotos(query: PhotoQuery): Promise<FoundPhoto[]> {
   const found = await check(likely, query);
   if (found.length < 3 && likely.length > MOST) found.push(...await check(likely.slice(MOST), query).catch(() => []));
   if (found.length > 0) return found;
-  const { data } = await api.get('/seller/photos', { params: { name: query.name } }).catch(() => ({ data: { photos: [] } }));
+  const { data } = await api.get('/seller/photos', { params: { name: main } }).catch(() => ({ data: { photos: [] } }));
   const tried = new Set(likely.slice(0, MOST * 2).map((c) => c.id));
   const more = (data.photos as Candidate[]).filter((c) => !tried.has(c.id));
   return more.length > 0 ? check(more, query) : [];
