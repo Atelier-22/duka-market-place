@@ -12,7 +12,8 @@ import { findStaffById, toPublicStaff } from '../models/staff.model';
 import { ApiError } from '../middleware/errorHandler';
 import { storageService } from '../services/storage.service';
 import { txQuery, withTransaction } from '../seller/db';
-import { endSessions } from '../accounts/access';
+import { deviceName, endSessions } from '../accounts/access';
+import { notifySecurity } from '../services/notification.service';
 import { canonicalPhone } from '../accounts/phone';
 import { UserRole } from '../types';
 
@@ -203,6 +204,7 @@ export async function changePassword(req: Request, res: Response) {
     passwordHash,
   ]);
   await endSessions(user.id, req.user!.sid);
+  await notifySecurity(user.id, 'Your password was changed', `${deviceName(req)}. Other devices were signed out.`);
 
   res.json({ ok: true });
 }
@@ -212,13 +214,18 @@ export async function exportData(req: Request, res: Response) {
   const user = await findUserById(userId);
   if (!user) throw new ApiError(404, 'User not found');
 
-  const [preferences, addresses, requests, orders, ratings, notifications] = await Promise.all([
+  const [preferences, addresses, requests, orders, ratings, notifications, purchases, store, products, posts, comments] = await Promise.all([
     getOrCreatePreferences(userId),
     query('SELECT * FROM addresses WHERE user_id = $1', [userId]),
     query('SELECT * FROM shopping_requests WHERE customer_id = $1', [userId]),
     query('SELECT * FROM orders WHERE customer_id = $1 OR shopper_id = $1', [userId]),
     query('SELECT * FROM ratings WHERE rated_by = $1 OR rated_user = $1', [userId]),
     query('SELECT * FROM notifications WHERE user_id = $1', [userId]),
+    query('SELECT * FROM seller_orders WHERE customer_id = $1 OR seller_id = $1', [userId]),
+    query('SELECT * FROM seller_stores WHERE owner_id = $1', [userId]),
+    query('SELECT * FROM seller_products WHERE owner_id = $1', [userId]),
+    query('SELECT * FROM feed_posts WHERE author_id = $1', [userId]),
+    query('SELECT * FROM feed_comments WHERE user_id = $1', [userId]),
   ]);
 
   res.json({
@@ -230,6 +237,11 @@ export async function exportData(req: Request, res: Response) {
     orders,
     ratings,
     notifications,
+    purchases,
+    store,
+    products,
+    posts,
+    comments,
   });
 }
 
@@ -258,7 +270,8 @@ export async function deleteAccount(req: Request, res: Response) {
       tx,
       `SELECT storage_key AS key FROM verification_records WHERE shopper_id = $1
        UNION SELECT document_key FROM seller_verifications WHERE seller_id = $1
-       UNION SELECT substring(f.file FROM '/uploads/(feed/.+)$') FROM feed_posts p JOIN feed_media m ON m.post_id = p.id CROSS JOIN LATERAL (VALUES (m.url), (m.poster_url)) AS f(file) WHERE p.author_id = $1`,
+       UNION SELECT substring(f.file FROM '/uploads/(feed/.+)$') FROM feed_posts p JOIN feed_media m ON m.post_id = p.id CROSS JOIN LATERAL (VALUES (m.url), (m.poster_url)) AS f(file) WHERE p.author_id = $1
+       UNION SELECT key FROM uploaded_files WHERE folder = 'avatars' AND uploaded_by = $1`,
       [user.id]
     );
     for (const statement of [
@@ -268,6 +281,9 @@ export async function deleteAccount(req: Request, res: Response) {
       'DELETE FROM feed_comments WHERE user_id = $1',
       'DELETE FROM feed_likes WHERE user_id = $1',
       'DELETE FROM feed_story_views WHERE user_id = $1',
+      'DELETE FROM feed_reposts WHERE user_id = $1',
+      'DELETE FROM feed_comment_likes WHERE user_id = $1',
+      'DELETE FROM feed_hidden_stores WHERE user_id = $1',
       'DELETE FROM seller_followers WHERE follower_id = $1',
       'DELETE FROM seller_settings WHERE user_id = $1',
       'DELETE FROM account_joins WHERE main_id = $1 OR other_id = $1',

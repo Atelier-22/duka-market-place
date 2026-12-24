@@ -2,14 +2,14 @@ import { shareFile } from '../../../lib/native';
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Bell, Camera, ChevronRight, Download, ExternalLink, Gift, LogOut, LucideIcon, Mail, MapPin, MessageCircle,
-  Mic, Monitor, Moon, Phone, ShieldCheck, Smartphone, Sun, Ticket, Wallet,
+  Bell, Camera, ChevronRight, Download, ExternalLink, LogOut, LucideIcon, Mail, MapPin, MessageCircle,
+  Mic, Monitor, Moon, Phone, ShieldCheck, Smartphone, Sun, Wallet,
 } from 'lucide-react';
 import { api, apiErrorMessage } from '../../../services/api';
 import { isNativeApp } from '../../../lib/native';
 import { useAuth } from '../../../context/AuthContext';
 import {
-  Accent, DeliveryContact, DeliveryHandoff, Language, Theme, usePreferences,
+  Accent, DeliveryContact, DeliveryHandoff, Theme, usePreferences,
 } from '../../../context/PreferencesContext';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
@@ -21,7 +21,10 @@ import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { AvatarEditor } from '../../../components/domain/AvatarEditor';
 import { LocationSetting } from '../../../components/domain/LocationSetting';
 import { AddressBook } from '../../../components/domain/AddressBook';
-import { AccountToggle } from '../../../components/layout/AccountToggle';
+import { DeviceList } from '../../app/AccountDevicesPage';
+import { forgetInterest, setSuggestions, suggestionsOn } from '../../../lib/interest';
+import { openPhoneSettings } from '../../../lib/shell';
+import { autoplayOn, setAutoplay, setSound, soundOn } from '../../../lib/sound';
 import { NAV_STYLES, NavStyle, useNavStyle } from '../../../hooks/useNavStyle';
 import { setUnreadRemindersEnabled, unreadRemindersEnabled } from '../../../hooks/useUnreadReminder';
 import { useReducedTransparency } from '../../../lib/transparency';
@@ -98,35 +101,26 @@ function Choice<T extends string>({ value, options, onChange, columns = 1 }: {
   );
 }
 
-function NotYet({ icon: Icon, title, body, cta }: { icon: LucideIcon; title: string; body: string; cta?: ReactNode }) {
-  return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-line-strong bg-surface-2 px-6 py-10 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-brand-green shadow-card">
-        <Icon size={22} strokeWidth={1.6} />
-      </span>
-      <p className="mt-4 font-medium text-brand-green-deep">{title}</p>
-      <p className="mt-1.5 max-w-sm text-sm text-ink-2">{body}</p>
-      {cta && <div className="mt-5">{cta}</div>}
-    </div>
-  );
-}
-
 export function PersonalInfoPanel() {
   const { user, refresh } = useAuth();
   const { push } = useToast();
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
+  const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
+  const movingNumber = !isNativeApp && phone.replace(/\D/g, '').slice(-9) !== (user?.phone ?? '').replace(/\D/g, '').slice(-9);
 
   async function save() {
     setSaving(true);
     try {
       await api.patch('/settings/profile', {
+        currentPassword: movingNumber ? password : undefined,
         fullName,
         email: email.trim() || null,
         phone,
       });
+      setPassword('');
       await refresh();
       push('Account updated', 'success');
     } catch (err) {
@@ -151,8 +145,9 @@ export function PersonalInfoPanel() {
           ) : (
             <Input label="Phone number" type="tel" hint="This is what you log in with." value={phone} onChange={(e) => setPhone(e.target.value)} />
           )}
+          {movingNumber && <PasswordInput label="Your password" hint="Needed to change your phone number." value={password} onChange={(e) => setPassword(e.target.value)} />}
           <div>
-            <Button size="sm" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save changes'}</Button>
+            <Button size="sm" disabled={saving || fullName.trim().length < 2 || (movingNumber && !password)} onClick={save}>{saving ? 'Saving…' : 'Save changes'}</Button>
           </div>
         </div>
         {user?.role === 'shopper' && (
@@ -166,32 +161,53 @@ export function PersonalInfoPanel() {
   );
 }
 
+const USES: { role: 'seller' | 'shopper'; label: string; start: string; detail: string }[] = [
+  { role: 'seller', label: 'Selling', start: 'Start selling', detail: 'Your shop, products and orders' },
+  { role: 'shopper', label: 'Shopping for others', start: 'Earn as a shopper', detail: 'Jobs near you and your earnings' },
+];
+
 export function SwitchAccountPanel({ onLogout }: { onLogout: () => void }) {
-  const { user, linkedAccounts } = useAuth();
-  const switchable = linkedAccounts.filter((a) => a.role !== 'admin' && a.id !== user?.id);
+  const { user, account, linkedAccounts, switchRole, switchAccount } = useAuth();
+  const { push } = useToast();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+
+  async function open(role: 'seller' | 'shopper') {
+    const back = role === user?.role;
+    const has = role === 'seller' ? account?.selling : account?.shopping;
+    const other = back || has ? undefined : linkedAccounts.find((a) => a.role === role);
+    setBusy(true);
+    try {
+      if (other) await switchAccount(other.id);
+      else await switchRole(back ? 'customer' : role);
+      navigate(back ? '/app' : !has && !other && role === 'shopper' ? '/shopper/verification' : `/${role}`);
+    } catch (err) {
+      push(apiErrorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <Panel title="Switch account" description="Move between the Duka accounts registered to you.">
-      {switchable.length > 0 ? (
-        <div className="-mt-4">
-          <AccountToggle />
-        </div>
-      ) : (
-        <div className="rounded-xl2 border border-line bg-surface-2 p-4">
-          <p className="text-sm font-medium text-ink">You have one Duka account</p>
-          <p className="mt-1 text-small text-ink-2">
-            Signed in as {user?.fullName} ({user?.role === 'shopper' ? 'Shopper' : 'Customer'}) on {user?.phone}. Register a second account with a different phone number and it will appear here to switch between.
-          </p>
-        </div>
-      )}
-
-      <div className="mt-5 border-t border-line pt-5">
-        <p className="text-sm font-medium text-ink">Finished for now?</p>
-        <p className="mt-1 text-small text-ink-2">Signing out returns you to the public Duka site.</p>
-        <Button variant="secondary" size="sm" className="mt-3 text-brand-red" onClick={onLogout}>
-          <LogOut size={16} strokeWidth={1.9} /> Log out
-        </Button>
+    <Panel title="Your account" description="You can always buy. Add selling or shopping for others whenever you want.">
+      <div className="flex flex-col gap-2">
+        {USES.map((use) => {
+          const on = use.role === user?.role;
+          const has = on || (use.role === 'seller' ? account?.selling : account?.shopping) || linkedAccounts.some((a) => a.role === use.role);
+          return (
+            <button key={use.role} type="button" disabled={busy} aria-pressed={on} onClick={() => void open(use.role)} className={`flex min-h-[60px] items-center gap-3 rounded-2xl border px-4 py-3 text-left disabled:opacity-60 ${on ? 'border-brand-green-fresh bg-brand-green-mist' : 'border-line hover:bg-surface-2'}`}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-ink">{has ? use.label : use.start}</span>
+                <span className="block text-xs text-ink-2">{use.detail}</span>
+              </span>
+              <span className="shrink-0 text-xs font-semibold text-brand-green">{on ? 'Open now' : has ? 'Open' : 'Start'}</span>
+            </button>
+          );
+        })}
       </div>
+      <Button variant="secondary" size="sm" className="mt-5 text-brand-red" onClick={onLogout}>
+        <LogOut size={16} strokeWidth={1.9} /> Log out
+      </Button>
     </Panel>
   );
 }
@@ -217,7 +233,7 @@ export function SecurityPanel() {
   }
 
   return (
-    <Panel title="Password & security" description="Change the password you use to sign in.">
+    <Panel title="Password & security" description="Change the password you use to sign in. Your other devices are signed out.">
       <div className="flex max-w-sm flex-col gap-4">
         <PasswordInput label="Current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
         <PasswordInput label="New password" hint="At least 8 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
@@ -266,19 +282,6 @@ export function PaymentMethodsPanel() {
         Payment history
         <ChevronRight size={17} strokeWidth={2} className="text-ink-3" />
       </Link>
-    </Panel>
-  );
-}
-
-export function WalletPanel() {
-  return (
-    <Panel title="Duka Wallet">
-      <NotYet
-        icon={Wallet}
-        title="Duka Wallet is not available yet"
-        body="When it launches you will be able to keep money in Duka and pay for orders in one tap. For now, you pay your shopper on delivery."
-        cta={<Link to="/app/payments"><Button size="sm" variant="secondary">See payment history</Button></Link>}
-      />
     </Panel>
   );
 }
@@ -486,6 +489,7 @@ export function AppearancePanel() {
         ))}
       </div>
 
+      {!isNativeApp && <>
       <p className="mt-6 text-label font-semibold first-letter:uppercase text-ink-3">Phone navigation</p>
       <p className="mt-1 text-xs text-ink-3">The bar at the bottom of the screen on a phone. Kept on this device.</p>
       <div className="mt-3 flex flex-col gap-2">
@@ -508,44 +512,14 @@ export function AppearancePanel() {
           </button>
         ))}
       </div>
+      </>}
       <div className="mt-6">
         <Toggle
           checked={reduced}
           onChange={setReduced}
           label="Reduce transparency"
-          description="Makes the glass bars and menus solid. Kept on this device."
+          description={isNativeApp ? 'Makes glass cards, buttons and menus solid. Kept on this device.' : 'Makes the glass bars and menus solid. Kept on this device.'}
         />
-      </div>
-    </Panel>
-  );
-}
-
-const LANGUAGES: { value: Language; label: string; note: string }[] = [
-  { value: 'en', label: 'English', note: 'Default' },
-  { value: 'sw', label: 'Kiswahili', note: 'Translations in progress' },
-  { value: 'lg', label: 'Luganda', note: 'Translations in progress' },
-];
-
-export function LanguagePanel() {
-  const { preferences, update } = usePreferences();
-  return (
-    <Panel title="Language" description="Your choice is saved now; the interface stays English-only until translations land.">
-      <div className="flex flex-col gap-2">
-        {LANGUAGES.map((l) => (
-          <button
-            key={l.value}
-            type="button"
-            onClick={() => update({ language: l.value })}
-            aria-pressed={preferences.language === l.value}
-            className={[
-              'flex min-h-[52px] items-center justify-between rounded-2xl border px-4 py-3 text-left transition-[background-color,border-color,transform] active:scale-[0.99]',
-              preferences.language === l.value ? 'border-brand-green-fresh bg-brand-green-mist' : 'border-line hover:bg-surface-2',
-            ].join(' ')}
-          >
-            <span className="text-sm font-semibold text-brand-green-deep">{l.label}</span>
-            <span className="text-xs text-ink-3">{l.note}</span>
-          </button>
-        ))}
       </div>
     </Panel>
   );
@@ -595,38 +569,24 @@ export function ShoppingPreferencesPanel() {
   );
 }
 
-export function RecommendationsPanel() {
+export function SuggestionsPanel() {
+  const { push } = useToast();
+  const [on, setOn] = useState(suggestionsOn());
   return (
-    <Panel title="Recommendations">
-      <NotYet
-        icon={Gift}
-        title="Recommendations are not switched on yet"
-        body="Duka does not suggest products or shoppers based on your history yet. When it does, you will control it from here."
-      />
+    <Panel title="Suggestions" description="The For you products on Home, picked from what you look at, like and search. Kept on this device.">
+      <Toggle checked={on} onChange={(v) => { setSuggestions(v); setOn(v); }} label="Suggest things for me" description={on ? 'Home learns from what you look at' : 'Home shows the same mix to everyone'} />
+      <Button size="sm" variant="secondary" className="mt-4" onClick={() => { forgetInterest(); push('Duka forgot what you looked at', 'success'); }}>Forget what I looked at</Button>
     </Panel>
   );
 }
 
-export function PointsPanel() {
+export function VideoPanel() {
+  const [sound, chooseSound] = useState(soundOn());
+  const [autoplay, chooseAutoplay] = useState(autoplayOn());
   return (
-    <Panel title="Duka Points">
-      <NotYet
-        icon={Gift}
-        title="Duka Points are coming"
-        body="You will earn points on every completed order and spend them on delivery fees. There is nothing to collect yet, so no balance is shown."
-      />
-    </Panel>
-  );
-}
-
-export function CouponsPanel() {
-  return (
-    <Panel title="Coupons & referrals">
-      <NotYet
-        icon={Ticket}
-        title="No coupons or referral codes yet"
-        body="When referrals launch you will get a personal code to share, and a place to enter codes from friends. Until then there is nothing to redeem."
-      />
+    <Panel title="Videos and sound" description="For videos in the Feed. Kept on this device.">
+      <Toggle checked={sound} onChange={(v) => { setSound(v); chooseSound(v); }} label="Play sound" description="Videos start with their sound on" />
+      <Toggle checked={autoplay} onChange={(v) => { setAutoplay(v); chooseAutoplay(v); }} label="Play videos by themselves" description="Turn this off to save data. Tap a video to watch it." />
     </Panel>
   );
 }
@@ -673,9 +633,32 @@ function DeleteAccountModal({ open, onClose }: { open: boolean; onClose: () => v
   );
 }
 
+export function DeleteAccountPanel() {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  return (
+    <Panel title="Delete account" description="This removes your Duka account for good. It cannot be undone.">
+      <p className="text-sm font-semibold text-ink">What is removed</p>
+      <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink-2">
+        <li>Your name, phone number, email and profile picture</li>
+        <li>Your saved addresses, posts, comments, likes and notifications</li>
+        <li>Your shop and its products, if you sell</li>
+      </ul>
+      <p className="mt-5 text-sm font-semibold text-ink">Before you delete</p>
+      <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink-2">
+        <li>Finish or cancel open orders</li>
+        <li>Collect any earnings Duka owes you</li>
+        <li>Records of finished orders stay, without your name</li>
+      </ul>
+      <button type="button" onClick={() => setOpen(true)} className="mt-6 min-h-[50px] w-full rounded-2xl bg-brand-red px-4 text-base font-semibold text-white sm:w-auto sm:px-8">Delete account</button>
+      {user && <p className="mt-3 text-xs text-ink-2">Signed in as {user.fullName}, {user.phone}</p>}
+      <DeleteAccountModal open={open} onClose={() => setOpen(false)} />
+    </Panel>
+  );
+}
+
 export function PrivacyPanel() {
   const { push } = useToast();
-  const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   async function exportData() {
@@ -707,7 +690,7 @@ export function PrivacyPanel() {
         <div className="flex items-center justify-between gap-4 rounded-2xl border border-line p-4">
           <div>
             <p className="text-sm font-medium text-ink">Download your data</p>
-            <p className="mt-0.5 text-xs text-ink-3">Your account, addresses, requests, orders, ratings and notifications as one file.</p>
+            <p className="mt-0.5 text-xs text-ink-3">Your account, addresses, orders, purchases, shop, posts and notifications as one file.</p>
           </div>
           <Button size="sm" variant="secondary" disabled={exporting} onClick={exportData}>
             <Download size={15} strokeWidth={2} /> {exporting ? 'Preparing…' : 'Download'}
@@ -718,75 +701,40 @@ export function PrivacyPanel() {
             <p className="text-sm font-medium text-ink">Delete your account</p>
             <p className="mt-0.5 text-xs text-ink-3">Removes your account and personal details for good. Finish open orders first.</p>
           </div>
-          <button type="button" onClick={() => setDeleting(true)} className="min-h-[44px] shrink-0 rounded-xl border border-brand-red/30 px-4 py-2 text-sm font-semibold text-brand-red transition-colors hover:bg-brand-red/10">
-            Delete account
-          </button>
+          <Link to="../delete-account" relative="path" className="inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-brand-red/30 px-4 text-sm font-semibold text-brand-red">Delete account</Link>
         </div>
       </div>
       <div className="mt-5 flex flex-wrap gap-4 text-sm">
         <Link to="/privacy" className="font-medium text-brand-green-deep hover:underline">Privacy Policy</Link>
         <Link to="/cookies" className="font-medium text-brand-green-deep hover:underline">Cookie Policy</Link>
       </div>
-      <DeleteAccountModal open={deleting} onClose={() => setDeleting(false)} />
     </Panel>
   );
 }
 
-function describeDevice(): { name: string; detail: string } {
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-  const os = /Android/i.test(ua) ? 'Android'
-    : /iPhone|iPad|iPod/i.test(ua) ? 'iPhone or iPad'
-    : /Windows/i.test(ua) ? 'Windows'
-    : /Mac OS X/i.test(ua) ? 'Mac'
-    : /Linux/i.test(ua) ? 'Linux'
-    : 'Unknown device';
-  const browser = /Edg\//i.test(ua) ? 'Edge'
-    : /OPR\//i.test(ua) ? 'Opera'
-    : /Chrome\//i.test(ua) ? 'Chrome'
-    : /Safari\//i.test(ua) ? 'Safari'
-    : /Firefox\//i.test(ua) ? 'Firefox'
-    : 'Browser';
-  return { name: `${browser} on ${os}`, detail: 'This device' };
-}
-
-export function DevicesPanel({ onLogout }: { onLogout: () => void }) {
-  const device = describeDevice();
+export function DevicesPanel() {
   return (
-    <Panel title="Devices" description="Where you are signed in to Duka.">
-      <div className="flex items-center gap-3 rounded-2xl border border-brand-green-fresh bg-brand-green-mist p-4">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-brand-green">
-          <Smartphone size={19} strokeWidth={1.7} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-brand-green-deep">{device.name}</p>
-          <p className="text-xs text-ink-3">{device.detail} · signed in now</p>
-        </div>
-      </div>
-      <p className="mt-4 text-xs text-ink-3">
-        Duka does not keep a list of your other devices yet, so logging out here signs out this device only. If you think someone else is using your account, change your password: that locks out everyone.
-      </p>
-      <div className="mt-4">
-        <Button size="sm" variant="secondary" onClick={onLogout}>Log out of this device</Button>
-      </div>
+    <Panel title="Devices" description="Where you are signed in to Duka. Sign out any device you do not know, then change your password.">
+      <DeviceList />
     </Panel>
   );
 }
 
 type PermState = 'granted' | 'denied' | 'prompt' | 'unsupported' | 'unknown';
 
-const PERMISSIONS: { key: string; name: PermissionName | 'notifications'; label: string; why: string; icon: LucideIcon }[] = [
+const PERMISSIONS = [
   { key: 'geolocation', name: 'geolocation' as PermissionName, label: 'Location', why: 'So your shopper can find you while an order is in flight.', icon: MapPin },
   { key: 'camera', name: 'camera' as PermissionName, label: 'Camera', why: 'Profile pictures, item photos and receipts.', icon: Camera },
   { key: 'microphone', name: 'microphone' as PermissionName, label: 'Microphone', why: 'Voice notes in order chats.', icon: Mic },
-  { key: 'notifications', name: 'notifications', label: 'Notifications', why: 'Alerts when something needs you.', icon: Bell },
-];
+  { key: 'notifications', name: 'notifications' as const, label: 'Notifications', why: 'Alerts when something needs you.', icon: Bell },
+].filter((p) => !isNativeApp || p.key !== 'notifications') as { key: string; name: PermissionName | 'notifications'; label: string; why: string; icon: LucideIcon }[];
 
 const PERM_LABEL: Record<PermState, string> = {
   granted: 'Allowed',
   denied: 'Blocked',
-  prompt: 'Asks each time',
+  prompt: 'Asks when needed',
   unsupported: 'Not on this device',
-  unknown: 'Unknown',
+  unknown: 'Asks when needed',
 };
 
 export function PermissionsPanel() {
@@ -817,7 +765,7 @@ export function PermissionsPanel() {
   }, []);
 
   return (
-    <Panel title="Permissions" description="What this browser lets Duka use. Change them in your browser's site settings for Duka.">
+    <Panel title="Permissions" description={isNativeApp ? 'What your phone lets Duka use.' : "What this browser lets Duka use. Change them in your browser's site settings for Duka."}>
       <div className="flex flex-col">
         {PERMISSIONS.map((p) => {
           const state = states[p.key] ?? 'unknown';
@@ -839,6 +787,7 @@ export function PermissionsPanel() {
           );
         })}
       </div>
+      {isNativeApp && <Button size="sm" className="mt-4" onClick={openPhoneSettings}>Open phone settings</Button>}
       <p className="mt-4 text-xs text-ink-3">
         Location is also controlled inside Duka under <Link to="../location" relative="path" className="font-medium text-brand-green-deep hover:underline">Location settings</Link>.
       </p>

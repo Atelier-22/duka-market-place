@@ -10,6 +10,7 @@ import { refreshProductRating } from '../seller/product.model';
 import { Mode, capabilities, describe, endSessions, linkedRows, signedIn } from '../accounts/access';
 import { checkCode, codesAvailable, sendCode, useCode } from '../accounts/codes';
 import { canonicalPhone } from '../accounts/phone';
+import { notifySecurity } from '../services/notification.service';
 import { Joined, joinAccounts, moveLateRows } from '../accounts/join';
 
 const code = z.string().trim().regex(/^\d{6}$/, 'Enter the 6 digits');
@@ -102,6 +103,7 @@ export async function resetPassword(req: Request, res: Response) {
     if (!updated) throw new ApiError(400, 'That code is not right, or it has expired. Check it or ask for a new one.', { code: 'bad_code' });
   });
   await endSessions(proven.userId);
+  await notifySecurity(proven.userId, 'Your password was changed', 'It was reset with a code sent to your phone.');
   const user = (await findUserById(proven.userId))!;
   res.json(await signedIn(req, user, user.role, []));
 }

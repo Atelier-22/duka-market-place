@@ -1,5 +1,6 @@
 import path from 'path';
 import { Request, Response } from 'express';
+import { z } from 'zod';
 import { storageService } from '../services/storage.service';
 import { ApiError } from '../middleware/errorHandler';
 import { contentMatchesDeclaredType } from '../utils/fileSignature';
@@ -48,6 +49,15 @@ export async function upload(req: Request, res: Response) {
   const url = storageService.getUrl(key);
 
   res.status(201).json({ url, key, mimeType: mime, size: file.size });
+}
+
+const pictureSchema = z.object({ data: z.string().min(100).max(5_800_000).regex(/^[A-Za-z0-9+/]+={0,2}$/, 'That photo could not be read. Choose another one.') });
+
+export async function uploadPicture(req: Request, res: Response) {
+  const buffer = Buffer.from(pictureSchema.parse(req.body).data, 'base64');
+  if (contentMatchesDeclaredType(buffer, 'image/jpeg') !== 'image/jpeg') throw new ApiError(400, 'That photo could not be read. Choose another one.');
+  const key = await storageService.save(buffer, 'photo.jpg', folderOf(req), { mimeType: 'image/jpeg', uploadedBy: req.user?.id ?? null });
+  res.status(201).json({ url: storageService.getUrl(key), key, mimeType: 'image/jpeg', size: buffer.byteLength });
 }
 
 const FOLDERS_REQUIRING_PRIVATE_STORAGE = ['verification', 'seller-verification', 'identity', 'id', 'kyc'];

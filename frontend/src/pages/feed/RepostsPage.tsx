@@ -30,10 +30,10 @@ export function RepostsPage() {
   useEffect(() => { if (user) void load(0); }, [user?.id, load]);
   useRefresh(() => load(0));
 
-  if (!isLoading && !user) return <Navigate to="/login" replace />;
+  const change = useCallback((post: FeedPost, patch: Partial<FeedPost>) => setPosts((now) => now?.map((p) => (p.id === post.id ? { ...p, ...patch } : p)) ?? null), []);
+  const gone = useCallback((post: FeedPost, what: 'post' | 'store') => setPosts((now) => now?.filter((p) => (what === 'post' ? p.id !== post.id : p.store.id !== post.store.id)) ?? null), []);
 
-  const change = (post: FeedPost, patch: Partial<FeedPost>) => setPosts((now) => now?.map((p) => (p.id === post.id ? { ...p, ...patch } : p)) ?? null);
-  const gone = (post: FeedPost, what: 'post' | 'store') => setPosts((now) => now?.filter((p) => (what === 'post' ? p.id !== post.id : p.store.id !== post.store.id)) ?? null);
+  if (!isLoading && !user) return <Navigate to="/login" replace />;
 
   return (
     <div>
@@ -41,7 +41,7 @@ export function RepostsPage() {
       <h1 className="app-title">Reposts</h1>
       {posts && posts.length > 0 && (
         <div className="feed-list mt-4">
-          {posts.map((post) => <PostCard key={post.id} post={post} held={!!watching} onWatch={() => setWatching(post)} onChange={(patch) => change(post, patch)} onGone={(what) => gone(post, what)} />)}
+          {posts.map((post) => <PostCard key={post.id} post={post} held={!!watching} onWatch={setWatching} onChange={change} onGone={gone} />)}
         </div>
       )}
       {failed ? (

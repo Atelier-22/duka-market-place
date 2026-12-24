@@ -259,6 +259,10 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
             applyGlass(raw.compactMap(GlassPiece.init))
             return
         }
+        if state["openSettings"] != nil {
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            return
+        }
         liftCover()
         applyRefresh(allowed: state["refreshable"] as? Bool ?? false, running: state["refreshing"] as? Bool ?? false)
         hideGlass(state["hidden"] as? Bool ?? false)

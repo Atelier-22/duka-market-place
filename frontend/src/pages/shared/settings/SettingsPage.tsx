@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Bell, Boxes, ChevronRight, CircleHelp, CreditCard, Gift, LogOut, LucideIcon, MapPin, Package,
+  Bell, Boxes, ChevronRight, CircleHelp, CreditCard, LogOut, LucideIcon, MapPin, Package,
   Search, ShieldCheck, SlidersHorizontal, Store, Truck, User, Wallet,
 } from 'lucide-react';
 import { isNativeApp } from '../../../lib/native';
@@ -15,11 +15,11 @@ import { Input } from '../../../components/ui/Input';
 import { ListRow } from '../../../components/ui/ListRow';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import {
-  AddressesPanel, AppearancePanel, ContactSupportPanel, CouponsPanel, DeliveryInstructionsPanel,
-  DeliveryPreferencesPanel, DevicesPanel, HelpCenterPanel, LanguagePanel, LocationPanel,
-  OrderNotificationsPanel, PaymentMethodsPanel, PermissionsPanel, PersonalInfoPanel, PointsPanel,
-  PrivacyPanel, PromotionNotificationsPanel, RecommendationsPanel, SecurityNotificationsPanel,
-  SecurityPanel, ShoppingPreferencesPanel, SwitchAccountPanel, WalletPanel,
+  AddressesPanel, AppearancePanel, ContactSupportPanel, DeleteAccountPanel, DeliveryInstructionsPanel,
+  DeliveryPreferencesPanel, DevicesPanel, HelpCenterPanel, LocationPanel,
+  OrderNotificationsPanel, PaymentMethodsPanel, PermissionsPanel, PersonalInfoPanel,
+  PrivacyPanel, PromotionNotificationsPanel, SecurityNotificationsPanel,
+  SecurityPanel, ShoppingPreferencesPanel, SuggestionsPanel, SwitchAccountPanel, VideoPanel,
 } from './SettingsPanels';
 import {
   SellerInventoryPrefsPanel, SellerNotificationsPanel, SellerOrderPrefsPanel, SellerPayoutLinkPanel,
@@ -54,7 +54,7 @@ const GROUPS: Group[] = [
     items: [
       { id: 'personal', label: 'Personal information', description: 'Name, phone, email and photo', keywords: 'profile name phone email avatar picture photo switch account' },
       { id: 'security', label: 'Password & security', description: 'Change your password', keywords: 'password login sign in credentials' },
-      { id: 'switch-account', label: 'Switch account & log out', description: 'Move between your accounts, or sign out', keywords: 'switch account change role log out sign out logout customer shopper' },
+      { id: 'switch-account', label: 'Selling and shopping for others', description: 'Add them, open them, or log out', keywords: 'switch account change role log out sign out logout customer shopper' },
     ],
   },
   {
@@ -83,7 +83,6 @@ const GROUPS: Group[] = [
     id: 'payments', label: 'Payments', icon: CreditCard, roles: CUSTOMER,
     items: [
       { id: 'payment-methods', label: 'Payment methods', description: 'How you pay your shopper', keywords: 'pay cash mobile money card history' },
-      { id: 'wallet', label: 'Duka Wallet', description: 'Not available yet', keywords: 'wallet balance top up' },
     ],
   },
   {
@@ -106,25 +105,19 @@ const GROUPS: Group[] = [
   {
     id: 'preferences', label: 'Preferences', icon: SlidersHorizontal,
     items: [
-      { id: 'appearance', label: 'Appearance', description: 'Theme, accent colour, phone navigation', keywords: 'theme dark light colour color accent navigation nav bar tabs' },
-      { id: 'language', label: 'Language', description: 'English, Kiswahili, Luganda', keywords: 'language english swahili luganda' },
+      { id: 'appearance', label: 'Appearance', description: 'Theme, colour and glass', keywords: 'theme dark light colour color accent navigation nav bar tabs' },
+      { id: 'videos', label: 'Videos and sound', description: 'Sound and playing by themselves', keywords: 'video sound mute volume autoplay data feed' },
+      { id: 'suggestions', label: 'Suggestions', description: 'What Home picks for you', keywords: 'recommendations suggestions for you history forget' },
       { id: 'shopping', label: 'Shopping preferences', description: 'Defaults for new requests', keywords: 'default market shop town city sourcing', roles: CUSTOMER },
-      { id: 'recommendations', label: 'Recommendations', description: 'Not switched on yet', keywords: 'recommendations suggestions', roles: CUSTOMER },
-    ],
-  },
-  {
-    id: 'rewards', label: 'Rewards', icon: Gift, roles: CUSTOMER,
-    items: [
-      { id: 'points', label: 'Duka Points', description: 'Coming soon', keywords: 'points rewards loyalty' },
-      { id: 'coupons', label: 'Coupons & referrals', description: 'Coming soon', keywords: 'coupon promo code referral invite friend' },
     ],
   },
   {
     id: 'privacy', label: 'Privacy & Security', icon: ShieldCheck,
     items: [
-      { id: 'privacy', label: 'Privacy', description: 'Download or delete your data', keywords: 'privacy data export download delete account' },
+      { id: 'privacy', label: 'Privacy', description: 'Download your data', keywords: 'privacy data export download' },
       { id: 'devices', label: 'Devices', description: 'Where you are signed in', keywords: 'devices sessions sign out everywhere' },
       { id: 'permissions', label: 'Permissions', description: 'Location, camera, microphone, notifications', keywords: 'permissions browser camera microphone location notifications' },
+      { id: 'delete-account', label: 'Delete account', description: 'Remove your account for good', keywords: 'delete remove close account cancel leave', roles: ['customer', 'shopper', 'seller'] },
     ],
   },
   {
@@ -168,7 +161,8 @@ export function SettingsPage() {
   return (
     <AppProfilePage
       base={`${homeFor(role)}/settings`}
-      sections={groupsFor(role).map((g) => ({ id: g.id, label: groupLabel(g, role), icon: g.icon, items: g.items.filter((i) => i.id !== 'switch-account') }))}
+      sections={groupsFor(role).map((g) => ({ id: g.id, label: groupLabel(g, role), icon: g.icon, items: g.items.filter((i) => i.id !== 'switch-account' && i.id !== 'delete-account') }))}
+      canDelete={['customer', 'shopper', 'seller'].includes(role)}
     />
   );
 }
@@ -426,20 +420,18 @@ function PanelFor({ id, onLogout }: { id: string; onLogout: () => void }): React
     case 'addresses': return <AddressesPanel />;
     case 'location': return <LocationPanel />;
     case 'payment-methods': return <PaymentMethodsPanel />;
-    case 'wallet': return <WalletPanel />;
     case 'delivery': return <DeliveryPreferencesPanel />;
     case 'instructions': return <DeliveryInstructionsPanel />;
     case 'notify-orders': return <OrderNotificationsPanel />;
     case 'notify-promotions': return <PromotionNotificationsPanel />;
     case 'notify-security': return <SecurityNotificationsPanel />;
     case 'appearance': return <AppearancePanel />;
-    case 'language': return <LanguagePanel />;
+    case 'videos': return <VideoPanel />;
+    case 'suggestions': return <SuggestionsPanel />;
     case 'shopping': return <ShoppingPreferencesPanel />;
-    case 'recommendations': return <RecommendationsPanel />;
-    case 'points': return <PointsPanel />;
-    case 'coupons': return <CouponsPanel />;
+    case 'delete-account': return <DeleteAccountPanel />;
     case 'privacy': return <PrivacyPanel />;
-    case 'devices': return <DevicesPanel onLogout={onLogout} />;
+    case 'devices': return <DevicesPanel />;
     case 'permissions': return <PermissionsPanel />;
     case 'help-center': return <HelpCenterPanel />;
     case 'contact': return <ContactSupportPanel />;

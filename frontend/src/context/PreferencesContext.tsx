@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { api } from '../services/api';
 import { useAuth } from './AuthContext';
 import { isNativeApp } from '../lib/native';
@@ -96,7 +96,7 @@ function applyToDocument(prefs: Preferences) {
   root.setAttribute('data-theme-mode', prefs.theme);
   root.setAttribute('data-theme', dark ? 'dark' : 'light');
   root.setAttribute('data-accent', prefs.accent);
-  root.setAttribute('lang', prefs.language);
+  root.setAttribute('lang', 'en');
 }
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
@@ -104,6 +104,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState<Preferences>(readLocal);
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const turns = useRef(0);
 
   useEffect(() => {
     applyToDocument(preferences);
@@ -120,26 +121,33 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user) return;
+    const turn = turns.current;
     api.get('/settings/preferences')
-      .then((res) => setPreferences({ ...DEFAULTS, ...res.data.preferences }))
+      .then((res) => { if (turn === turns.current) setPreferences({ ...DEFAULTS, ...res.data.preferences }); })
       .catch(() => undefined)
       .finally(() => setLoaded(true));
   }, [user]);
 
-  const update = useCallback(async (patch: Partial<Record<string, unknown>>) => {
-    const previous = preferences;
+  const latest = useRef(preferences);
+  latest.current = preferences;
 
-    setPreferences((p) => ({ ...p, ...(patch as Partial<Preferences>) }));
+  const update = useCallback(async (patch: Partial<Record<string, unknown>>) => {
+    const turn = (turns.current += 1);
+    const before = latest.current;
+    const wanted = Object.fromEntries(Object.entries(patch).map(([key, value]) => [key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`), value])) as Partial<Preferences>;
+    const undo = Object.fromEntries(Object.keys(wanted).map((key) => [key, before[key as keyof Preferences]])) as Partial<Preferences>;
+
+    setPreferences((p) => ({ ...p, ...wanted }));
     setSaving(true);
     try {
       const res = await api.patch('/settings/preferences', patch);
-      setPreferences({ ...DEFAULTS, ...res.data.preferences });
+      if (turn === turns.current) setPreferences({ ...DEFAULTS, ...res.data.preferences });
     } catch {
-      setPreferences(previous);
+      setPreferences((p) => ({ ...p, ...undo }));
     } finally {
-      setSaving(false);
+      if (turn === turns.current) setSaving(false);
     }
-  }, [preferences]);
+  }, []);
 
   const reset = useCallback(() => {
     setPreferences(DEFAULTS);

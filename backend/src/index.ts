@@ -70,6 +70,7 @@ app.use(cors({
   exposedHeaders: ['Content-Range', 'Accept-Ranges', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Retry-After'],
   maxAge: 600,
 }));
+app.use('/api/uploads/picture', express.json({ limit: '6mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan(env.isProduction ? 'combined' : 'dev', {
   skip: (req) => req.path === '/health',

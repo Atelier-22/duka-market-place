@@ -68,17 +68,17 @@ export function FeedPage() {
     return () => observer.disconnect();
   }, [load, next, failed]);
 
-  const change = (post: FeedPost, patch: Partial<FeedPost>) => {
+  const change = useCallback((post: FeedPost, patch: Partial<FeedPost>) => {
     const same = (p: FeedPost) => (p.id === post.id ? { ...p, ...patch } : p.store.id === post.store.id && patch.following !== undefined ? { ...p, following: patch.following } : p);
     setPosts((now) => now.map(same));
     setOpened((now) => now && same(now));
-  };
-  const gone = (post: FeedPost, what: 'post' | 'store') => {
+  }, []);
+  const gone = useCallback((post: FeedPost, what: 'post' | 'store') => {
     const stays = (p: FeedPost) => (what === 'post' ? p.id !== post.id : p.store.id !== post.store.id);
     setPosts((now) => now.filter(stays));
     setOpened((now) => (now && stays(now) ? now : null));
     if (what === 'store') setVersion((v) => v + 1);
-  };
+  }, []);
   const shown = opened ? [opened, ...posts.filter((p) => p.id !== opened.id)] : posts;
 
   return (
@@ -87,7 +87,7 @@ export function FeedPage() {
       <header className="app-heading"><h1 className="app-title pt-1.5">Feed</h1></header>
       <div className="mt-4"><Stories version={version} /></div>
       <div className="feed-list">
-        {shown.map((post) => <PostCard key={post.id} post={post} held={!!watching} onWatch={() => setWatching(post)} onChange={(patch) => change(post, patch)} onGone={(what) => gone(post, what)} />)}
+        {shown.map((post) => <PostCard key={post.id} post={post} held={!!watching} onWatch={setWatching} onChange={change} onGone={gone} />)}
       </div>
       {failed ? (
         <div className="px-4 py-10 text-center">

@@ -668,6 +668,8 @@ html[data-theme='dark'] .home-glow {
   margin: 1rem -1rem 0;
 }
 .feed-post {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
   border-top: 0.5px solid rgb(var(--line-strong) / 0.6);
 }
 .feed-media {
@@ -720,6 +722,7 @@ html[data-theme='dark'] .home-glow {
   color: #fff;
 }
 .reels__scroll {
+  position: relative;
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -757,11 +760,23 @@ html[data-theme='dark'] .home-glow {
   background: linear-gradient(rgb(0 0 0 / 0), rgb(0 0 0 / 0.72));
 }
 .reel__stage,
-.reel__stage video {
+.reel__stage img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+.reels__video {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.reels .glass-dark::before,
+.over-video::before {
+  background: rgb(0 0 0 / 0.48);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .reel__play {
   position: absolute;

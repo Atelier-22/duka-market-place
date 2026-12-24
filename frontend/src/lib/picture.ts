@@ -1,4 +1,5 @@
 import { api } from '../services/api';
+import { isNativeApp } from './native';
 
 const LONGEST_SIDE = 1440;
 
@@ -38,8 +39,17 @@ export function toBase64(blob: Blob): Promise<string> {
 }
 
 export async function sendPicture(file: Blob, folder: string, side = LONGEST_SIDE): Promise<string> {
+  const picture = await toJpeg(file, side);
+  if (isNativeApp) {
+    try {
+      const { data } = await api.post(`/uploads/picture?folder=${folder}`, { data: await toBase64(picture) }, { timeout: 90_000 });
+      return data.url as string;
+    } catch (error) {
+      if ((error as { response?: { status?: number } }).response?.status !== 404) throw error;
+    }
+  }
   const form = new FormData();
-  form.append('file', await toJpeg(file, side), 'photo.jpg');
+  form.append('file', picture, 'photo.jpg');
   const { data } = await api.post(`/uploads?folder=${folder}`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 90_000 });
   return data.url as string;
 }

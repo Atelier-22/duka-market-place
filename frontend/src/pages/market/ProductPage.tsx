@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, Mail, MapPin, MessageCircle, Minus, Package, Phone, Plus, Scale, ShoppingBag, ShoppingCart, Star, Store as StoreIcon, Truck, Users } from 'lucide-react';
+import { Clock, Check, Mail, MapPin, MessageCircle, Minus, Package, Phone, Plus, Scale, ShoppingBag, ShoppingCart, Star, Store as StoreIcon, Truck, Users } from 'lucide-react';
 import { rememberProduct } from '../../lib/interest';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -318,6 +318,9 @@ export function ProductPage() {
           </Card>
 
           <div className="mt-4 rounded-xl bg-surface-2 p-3 text-sm text-ink-2">
+            {store.processingDays != null && (
+              <p className="mb-2 flex items-start gap-2"><Clock size={16} className="mt-0.5 shrink-0 text-brand-green" /><span>{store.processingDays === 0 ? 'Ready the same day you order.' : `Ready ${store.processingDays} ${store.processingDays === 1 ? 'day' : 'days'} after you order.`}</span></p>
+            )}
             {fulfilment === 'delivery' && (
               <p className="flex items-start gap-2"><Truck size={16} className="mt-0.5 shrink-0 text-brand-green" /><span>{product.deliveryInfo || 'Delivered by the store.'} Delivery {store.deliveryFeeUgx ? formatUgx(store.deliveryFeeUgx) : 'free'}, paid on delivery.</span></p>
             )}

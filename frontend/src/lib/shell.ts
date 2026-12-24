@@ -51,6 +51,10 @@ export function setShell(patch: Partial<ShellState>) {
   queue();
 }
 
+export function openPhoneSettings() {
+  host.webkit?.messageHandlers?.dukaShell?.postMessage({ openSettings: true });
+}
+
 export function startShell() {
   if (!isNativeApp) return;
   host.dukaShell = (id) => listeners.get(id)?.forEach((run) => run());

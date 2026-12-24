@@ -9,4 +9,5 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 *
 
 const router = Router();
 router.post('/', requireAuth, limits.upload, upload.single('file'), asyncHandler(uploadController.upload));
+router.post('/picture', requireAuth, limits.upload, asyncHandler(uploadController.uploadPicture));
 export default router;

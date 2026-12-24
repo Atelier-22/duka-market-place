@@ -4,6 +4,11 @@ import { PublicProduct } from '../market/types';
 const SEEN = 'duka_seen';
 const WORDS = 'duka_words';
 const NEXT = 'duka_picks';
+const OFF = 'duka_no_suggestions';
+
+export function suggestionsOn(): boolean {
+  try { return localStorage.getItem(OFF) !== '1'; } catch { return true; }
+}
 
 export interface Picks { personal: boolean; products: PublicProduct[] }
 
@@ -22,6 +27,7 @@ function write(key: string, value: unknown) {
 }
 
 function put(key: string, value: string, most: number) {
+  if (!suggestionsOn()) return;
   write(key, [value, ...read<string[]>(key, []).filter((v) => v !== value)].slice(0, most));
 }
 
@@ -35,6 +41,14 @@ export function rememberSearch(words: string) {
 export function forgetInterest() {
   current = null;
   for (const key of [SEEN, WORDS, NEXT]) localStorage.removeItem(key);
+}
+
+export function setSuggestions(on: boolean) {
+  try {
+    if (on) localStorage.removeItem(OFF);
+    else localStorage.setItem(OFF, '1');
+  } catch { return; }
+  if (!on) forgetInterest();
 }
 
 async function ask(skip: PublicProduct[]): Promise<Picks> {

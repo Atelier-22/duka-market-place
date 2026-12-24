@@ -1,5 +1,6 @@
 import { RefObject, useEffect, useRef } from 'react';
 import { isNativeApp } from './native';
+import { TRANSPARENCY_EVENT, transparencyReduced } from './transparency';
 
 export interface GlassLine { text: string; size: number; weight: 'regular' | 'medium' | 'semibold' | 'bold'; soft?: boolean; lines?: number }
 export interface GlassSpec { kind: 'search' | 'button' | 'card'; symbol?: string; lines: GlassLine[]; track?: boolean; stick?: boolean }
@@ -34,7 +35,7 @@ function place(id: string, { element, spec }: { element: HTMLElement; spec: Glas
 
 function measure() {
   queued = false;
-  const list = [...pieces].filter(([, p]) => p.element.isConnected && p.element.offsetWidth > 0).map(([id, p]) => place(id, p));
+  const list = transparencyReduced() ? [] : [...pieces].filter(([, p]) => p.element.isConnected && p.element.offsetWidth > 0).map(([id, p]) => place(id, p));
   const key = JSON.stringify(list);
   if (key === sent) return;
   sent = key;
@@ -53,6 +54,7 @@ function start() {
   if (watcher) return;
   watcher = new ResizeObserver(queue);
   watcher.observe(document.body);
+  window.addEventListener(TRANSPARENCY_EVENT, queue);
   document.addEventListener('animationend', queue);
   document.addEventListener('transitionend', queue);
   host.dukaGlass = (ids) => {

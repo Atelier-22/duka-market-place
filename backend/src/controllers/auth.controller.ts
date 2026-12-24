@@ -13,6 +13,8 @@ import {
   Mode, capabilities, describe, holds, linkedRows, loadAccess, modeId, olderSession, resolveUser, signedIn, stillProven,
 } from '../accounts/access';
 import { canonicalPhone } from '../accounts/phone';
+import { deviceName } from '../accounts/access';
+import { notifySecurity } from '../services/notification.service';
 
 const registerSchema = z.object({
   role: z.enum(['customer', 'shopper', 'seller']).optional(),
@@ -123,7 +125,9 @@ export async function login(req: Request, res: Response) {
   if (active.length === 0) throw new ApiError(403, 'This account has been deactivated');
 
   const user = active.find((u) => u.phone_verified_at) ?? active.find((u) => u.role === 'customer') ?? active[0];
-  await query('UPDATE users SET last_login_at = now() WHERE id = $1', [user.id]);
+  const before = await query('UPDATE users u SET last_login_at = now() FROM (SELECT last_login_at FROM users WHERE id = $1) old WHERE u.id = $1 AND old.last_login_at IS NOT NULL RETURNING u.id', [user.id]);
+  if (before.length === 0) await query('UPDATE users SET last_login_at = now() WHERE id = $1', [user.id]);
+  else await notifySecurity(user.id, 'New sign in to your account', `${deviceName(req)}. If this was not you, change your password.`);
   res.json(await signedIn(req, user, user.role, await proveLinkedAccounts(user, input.password)));
 }
 

@@ -11,6 +11,7 @@ export interface PublicStoreSummary {
   fulfilment?: 'delivery' | 'pickup' | 'shopper';
   location?: string | null;
   deliveryFeeUgx?: number;
+  processingDays?: number | null;
   followerCount?: number;
   contactPhone?: string | null;
   whatsapp?: string | null;

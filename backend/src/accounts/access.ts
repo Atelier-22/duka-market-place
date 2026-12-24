@@ -119,7 +119,7 @@ export async function linkedRows(ids: string[], me: string, issuedAt: number): P
 const DEVICES: [RegExp, string][] = [[/iPhone/i, 'iPhone'], [/iPad/i, 'iPad'], [/Android/i, 'Android phone'], [/Windows/i, 'Windows'], [/Macintosh|Mac OS/i, 'Mac'], [/Linux/i, 'Linux']];
 const BROWSERS: [RegExp, string][] = [[/Edg\//, 'Edge'], [/OPR\//, 'Opera'], [/SamsungBrowser/, 'Samsung Internet'], [/Chrome|CriOS/, 'Chrome'], [/Firefox|FxiOS/, 'Firefox'], [/Safari/, 'Safari']];
 
-function deviceName(req: Request): string {
+export function deviceName(req: Request): string {
   const agent = req.get('user-agent') ?? '';
   const device = DEVICES.find(([pattern]) => pattern.test(agent))?.[1] ?? 'Unknown device';
   if ((req.get('origin') ?? '').startsWith('capacitor://')) return `Duka app on ${device}`;
