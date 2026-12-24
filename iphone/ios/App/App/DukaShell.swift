@@ -263,7 +263,9 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
         applyRefresh(allowed: state["refreshable"] as? Bool ?? false, running: state["refreshing"] as? Bool ?? false)
         hideGlass(state["hidden"] as? Bool ?? false)
         let dark = state["dark"] as? Bool ?? false
-        overrideUserInterfaceStyle = dark ? .dark : .light
+        let look: UIUserInterfaceStyle = state["theme"] as? String == "system" ? .unspecified : dark ? .dark : .light
+        overrideUserInterfaceStyle = look
+        view.window?.overrideUserInterfaceStyle = look
         chrome.tintColor = dark
             ? UIColor(red: 0.36, green: 0.90, blue: 0.61, alpha: 1)
             : UIColor(red: 0.07, green: 0.48, blue: 0.30, alpha: 1)

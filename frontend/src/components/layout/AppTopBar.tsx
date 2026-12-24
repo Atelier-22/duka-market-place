@@ -64,7 +64,7 @@ export function AppTopBar({ roleLabel }: { roleLabel: string }) {
         </Link>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {(user?.role === 'customer' || user?.role === 'shopper') && <CartButton />}
+          {user && user.role !== 'admin' && user.role !== 'super_admin' && <CartButton />}
           <NotificationBell />
           <div className="relative">
             <button

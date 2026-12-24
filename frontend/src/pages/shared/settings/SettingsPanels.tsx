@@ -18,7 +18,7 @@ import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
 import { Textarea } from '../../../components/ui/Textarea';
 import { PasswordInput } from '../../../components/ui/PasswordInput';
-import { ImageUpload } from '../../../components/ui/ImageUpload';
+import { AvatarEditor } from '../../../components/domain/AvatarEditor';
 import { LocationSetting } from '../../../components/domain/LocationSetting';
 import { AddressBook } from '../../../components/domain/AddressBook';
 import { AccountToggle } from '../../../components/layout/AccountToggle';
@@ -117,7 +117,6 @@ export function PersonalInfoPanel() {
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
-  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? '');
   const [saving, setSaving] = useState(false);
 
   async function save() {
@@ -127,7 +126,6 @@ export function PersonalInfoPanel() {
         fullName,
         email: email.trim() || null,
         phone,
-        avatarUrl: avatarUrl || null,
       });
       await refresh();
       push('Account updated', 'success');
@@ -142,7 +140,7 @@ export function PersonalInfoPanel() {
     <>
       <Panel title="Personal information" description="Your name, contact details and profile picture.">
         <div className="flex flex-col gap-4">
-          <ImageUpload folder="avatars" label="Profile picture" value={avatarUrl} onChange={setAvatarUrl} />
+          <div className="flex justify-center py-1"><AvatarEditor canRemove /></div>
           <Input label="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
           <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           {isNativeApp ? (

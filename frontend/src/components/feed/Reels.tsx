@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, ChevronRight, Heart, MessageCircle, MoreHorizontal, Play, Repeat2, Send, Volume2, VolumeX, X } from 'lucide-react';
+import { setSound, soundOn } from '../../lib/sound';
+import { VerifiedTick } from '../market/VerifiedTick';
+import { ChevronRight, Heart, MessageCircle, MoreHorizontal, Play, Repeat2, Send, Volume2, VolumeX, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { formatUgx, plainCount, shortCount } from '../../market/format';
 import { newSeed } from '../../lib/interest';
@@ -103,7 +105,7 @@ function Reel({ post, active, near, muted, onMuted, onBusy, onChange, onGone, on
         {!post.mine && <button type="button" onClick={repost} aria-pressed={!!post.reposted} aria-label={post.reposted ? 'Undo repost' : 'Repost'} className={post.reposted ? 'feed-reposted' : ''}><Repeat2 size={31} />{!!post.reposts && <span>{shortCount(post.reposts)}</span>}</button>}
         <button type="button" onClick={share} aria-label="Share"><Send size={28} />{!!post.shares && <span>{shortCount(post.shares)}</span>}</button>
         <button type="button" onClick={() => signInFirst(() => setMenu({}))} aria-label="More"><MoreHorizontal size={28} /></button>
-        <button type="button" onClick={() => onMuted(!muted)} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>{muted ? <VolumeX size={26} /> : <Volume2 size={26} />}</button>
+        <button type="button" onClick={() => { setSound(muted); onMuted(!muted); }} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>{muted ? <VolumeX size={26} /> : <Volume2 size={26} />}</button>
       </div>
 
       <div className="reel__foot">
@@ -111,7 +113,7 @@ function Reel({ post, active, near, muted, onMuted, onBusy, onChange, onGone, on
           <Link to={`/store/${store.slug}`} onClick={onClose} className="flex min-h-[44px] min-w-0 items-center gap-2.5">
             <ShopFace store={store} className="h-9 w-9" />
             <span className="truncate text-[16px] font-semibold">{store.name}</span>
-            {store.isVerified && <BadgeCheck size={16} className="shrink-0" aria-label="Verified by Duka" />}
+            {store.isVerified && <VerifiedTick label="Verified by Duka" />}
           </Link>
           {!post.mine && !post.following && <button type="button" onClick={follow} className="reel__follow">Follow</button>}
         </div>
@@ -138,7 +140,7 @@ interface Props { first: FeedPost; onChange: (post: FeedPost, patch: Partial<Fee
 export function Reels({ first, onChange, onGone, onClose }: Props) {
   const [items, setItems] = useState<Item[]>([{ key: 0, post: first }]);
   const [at, setAt] = useState(0);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(() => !soundOn());
   const keys = useRef(1);
   const place = useRef<{ seed: string; next: number; round: number }>({ seed: newSeed(), next: 0, round: 0 });
   const loading = useRef(false);

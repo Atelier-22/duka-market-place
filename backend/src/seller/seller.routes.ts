@@ -5,6 +5,7 @@ import { requireAuth, requireRole } from '../middleware/auth';
 import { limits } from '../middleware/rateLimit';
 import * as seller from './seller.controller';
 import { findPhotos, importPhoto } from './photoFinder';
+import { checkPhotos, fillProduct } from './productBrain';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
 const router = Router();
@@ -32,6 +33,8 @@ router.get('/products/:id/inventory', asyncHandler(seller.inventoryHistory));
 
 router.get('/photos', limits.write, asyncHandler(findPhotos));
 router.post('/photos', limits.upload, asyncHandler(importPhoto));
+router.post('/photos/check', limits.lookup, asyncHandler(checkPhotos));
+router.get('/product-details', limits.lookup, asyncHandler(fillProduct));
 
 router.get('/inventory', asyncHandler(seller.inventory));
 router.post('/inventory/adjust', limits.write, asyncHandler(seller.adjustInventory));

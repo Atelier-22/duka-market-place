@@ -11,7 +11,7 @@ interface PageMeta {
 const ORIGIN = 'https://www.dukashoppers.com';
 const DEFAULT_DESCRIPTION =
   'Duka connects you with a verified local shopper who goes to the market, shop, or seller you name, buys what you need, and delivers it to your door.';
-const DEFAULT_IMAGE = `${ORIGIN}/duka-mark.png`;
+const DEFAULT_IMAGE = `${ORIGIN}/duka-share.png`;
 
 function setMeta(attribute: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);

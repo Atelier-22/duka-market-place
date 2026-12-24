@@ -15,5 +15,5 @@ const ITEMS: NavItem[] = [
 ];
 
 export function CustomerLayout() {
-  return <AppShell items={ITEMS} roleLabel="Customer" />;
+  return <AppShell items={ITEMS} roleLabel="Duka" />;
 }

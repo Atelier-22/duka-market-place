@@ -1,6 +1,5 @@
 import {
-  BarChart3, Boxes, ChartLine, Home, Images, Megaphone, Package, PackagePlus, Settings, Star, Store, Users, Wallet, Heart,
-} from 'lucide-react';
+  BarChart3, Boxes, ChartLine, Home, Images, Megaphone, Package, PackagePlus, Settings, Star, Store, Users, Wallet, Heart, ShoppingBag, ShoppingCart } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { NavItem } from './MobileNav';
 import { isNativeApp } from '../../lib/native';
@@ -19,6 +18,8 @@ const ITEMS: NavItem[] = [
   { to: '/seller/forecast', label: 'Forecasting', icon: BarChart3 },
   { to: '/seller/promotions', label: 'Promotions', icon: Megaphone },
   { to: '/seller/payments', label: 'Payments', icon: Wallet },
+  { to: '/marketplace', label: 'Shop', icon: ShoppingCart },
+  { to: '/app/purchases', label: 'Purchases', icon: ShoppingBag },
   { to: '/seller/settings', label: 'Settings', icon: Settings },
 ];
 

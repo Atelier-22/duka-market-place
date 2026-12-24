@@ -2,7 +2,7 @@ import { ButtonHTMLAttributes, ReactNode, forwardRef } from 'react';
 import { Loader2 } from 'lucide-react';
 
 export type ButtonVariant =
-  | 'primary' | 'secondary' | 'tertiary' | 'destructive' | 'link'
+  | 'primary' | 'accent' | 'secondary' | 'tertiary' | 'destructive' | 'link'
   | 'ghost' | 'surface' | 'danger';
 
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -24,6 +24,8 @@ const LEGACY: Partial<Record<ButtonVariant, ButtonVariant>> = {
 const VARIANT: Record<string, string> = {
   primary:
     'bg-brand-green text-white shadow-card hover:brightness-90 focus-visible:shadow-focus',
+  accent:
+    'bg-brand-yellow text-[#17231c] shadow-card hover:brightness-95 focus-visible:shadow-[0_0_0_3px_rgb(var(--brand-yellow)/0.4)]',
   secondary:
     'bg-surface text-brand-green-deep border border-line hover:border-line-strong hover:bg-surface-2 focus-visible:shadow-focus',
   tertiary:

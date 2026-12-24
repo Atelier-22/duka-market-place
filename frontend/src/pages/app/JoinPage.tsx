@@ -9,7 +9,7 @@ import { useToast } from '../../components/ui/Toast';
 type Step = 'pick' | 'code' | 'password';
 interface OtherAccount { id: string; uses: string[]; since: string }
 
-const USE: Record<string, string> = { customer: 'Buying', seller: 'Selling', shopper: 'Shopping for others' };
+const USE: Record<string, string> = { customer: 'Your main account', seller: 'Selling', shopper: 'Shopping for others' };
 
 function nameOf(account: OtherAccount): string {
   return account.uses.map((u, i) => (i ? USE[u].toLowerCase() : USE[u])).join(' and ') || 'Duka account';

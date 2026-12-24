@@ -12,12 +12,12 @@
 }
 
 [data-theme='dark'] {
-  --glass-tint: 34 43 38;
+  --glass-tint: 3 18 12;
   --glass-alpha: 0.86;
-  --glass-sheen: 0.08;
-  --rim-1: rgb(255 255 255 / 0.42);
-  --rim-2: rgb(255 255 255 / 0.06);
-  --rim-3: rgb(255 255 255 / 0.2);
+  --glass-sheen: 0.04;
+  --rim-1: rgb(150 240 195 / 0.4);
+  --rim-2: rgb(150 240 195 / 0.07);
+  --rim-3: rgb(150 240 195 / 0.2);
   --glass-shadow: 0 12px 34px -6px rgb(0 0 0 / 0.6), 0 1px 3px rgb(0 0 0 / 0.4);
   --glass-edge: rgb(0 0 0 / 0.5);
   --ground-warmth: 0.02;
@@ -33,6 +33,9 @@ body::before {
     radial-gradient(900px 620px at 8% -8%, rgb(var(--brand-green-fresh) / 0.13), transparent 62%),
     radial-gradient(760px 560px at 96% 6%, rgb(var(--brand-yellow) / var(--ground-warmth)), transparent 62%),
     rgb(var(--app-bg));
+}
+[data-theme='dark'] body::before {
+  background: rgb(var(--app-bg));
 }
 
 @layer components {

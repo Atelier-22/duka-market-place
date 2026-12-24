@@ -125,13 +125,11 @@ export function ProductPage() {
 
   const store = product.storeDetail;
   const fulfilment = store.fulfilment ?? 'delivery';
-  const sellerOnly = user?.role === 'seller';
 
   function addToCart(): boolean {
     if (!product) return false;
     if (needsVariation) { push('Choose one of the options first', 'error'); return false; }
     if (available <= 0) return false;
-    if (sellerOnly) { push('Switch to your customer account to buy', 'error'); return false; }
     cart.add({
       productId: product.id,
       variationId: variation?.id ?? null,
@@ -167,7 +165,6 @@ export function ProductPage() {
       navigate('/register?role=customer');
       return;
     }
-    if (user.role !== 'customer') { push('Switch to your customer account to post a request', 'error'); return; }
     navigate(`/app/requests/new?${params.toString()}`);
   }
 
@@ -197,7 +194,7 @@ export function ProductPage() {
     },
   };
 
-  const canBuy = available > 0 && !sellerOnly;
+  const canBuy = available > 0;
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 with-action-bar md:pb-16">
@@ -290,7 +287,7 @@ export function ProductPage() {
             </Button>
             {fulfilment === 'shopper'
               ? <Button size="lg" variant="secondary" onClick={askShopper} className="flex-1"><Users size={18} /> Ask a shopper</Button>
-              : <Button size="lg" variant="secondary" onClick={buyNow} disabled={!canBuy} className="flex-1">Buy now</Button>}
+              : <Button size="lg" variant="accent" onClick={buyNow} disabled={!canBuy} className="flex-1">Buy now</Button>}
           </div>
 
           <Card className="mt-6" padding="md">
@@ -311,7 +308,7 @@ export function ProductPage() {
             <p className="mt-3 flex items-center gap-1.5 text-sm text-ink-2"><MapPin size={14} className="shrink-0 text-brand-green" /> {store.location ? `${store.location}, ${store.city}` : store.city}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link to={`/store/${store.slug}`}><Button variant="secondary" size="sm">View store</Button></Link>
-              {(!user || user.id !== store.id) && !sellerOnly && (
+              {(!user || user.id !== store.id) && (
                 <FollowButton slug={store.slug} size="sm" following={data!.following} followerCount={store.followerCount ?? 0} onChange={(next) => setData((d) => d && ({ ...d, following: next.following, product: { ...d.product, storeDetail: { ...d.product.storeDetail, followerCount: next.followerCount } } }))} />
               )}
               {contacts.map((c) => (

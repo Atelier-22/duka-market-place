@@ -35,7 +35,7 @@ export function ShopperProfilePage() {
     setSwitching(true);
     try {
       await switchRole('customer');
-      push('You are now in customer mode', 'success');
+      push('You are on your main account', 'success');
       navigate('/app');
     } catch (err) {
       push(err instanceof Error ? err.message : 'Could not switch role', 'error');

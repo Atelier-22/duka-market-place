@@ -1,4 +1,4 @@
-import { BadgeCheck, Home, Images, Map, MessageCircle, Settings, ShoppingBag, Store, User, Wallet } from 'lucide-react';
+import { BadgeCheck, Home, Images, Map, MessageCircle, Settings, ShoppingBag, ShoppingCart, Store, User, Wallet } from 'lucide-react';
 import { AppShell } from './AppShell';
 import { NavItem } from './MobileNav';
 import { isNativeApp } from '../../lib/native';
@@ -13,6 +13,7 @@ const ITEMS: NavItem[] = [
   { to: '/shopper/profile', label: 'Profile', icon: User },
   { to: '/marketplace', label: 'Marketplace', icon: Store },
   ...(isNativeApp ? [{ to: '/feed', label: 'Feed', icon: Images }] : []),
+  { to: '/app/purchases', label: 'Purchases', icon: ShoppingCart },
   { to: '/shopper/settings', label: 'Settings', icon: Settings },
 ];
 

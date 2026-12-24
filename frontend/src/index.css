@@ -8,6 +8,7 @@
   color-scheme: light;
 
   --brand-green-deep: 11 61 46;
+  --brand-ground: 11 61 46;
   --brand-green: 19 122 76;
   --brand-green-fresh: 31 174 107;
   --brand-green-mist: 231 245 236;
@@ -31,7 +32,7 @@
   --shadow-ink: 11 61 46;
 
   --nav-indicator: var(--brand-green);
-  --nav-dark-bg: 18 23 20;
+  --nav-dark-bg: 0 0 0;
 
   --overlay-bg: 8 14 11;
 }
@@ -56,20 +57,20 @@
   color-scheme: dark;
 
   --brand-green-deep: 209 240 224;
-  --brand-green-mist: 27 44 37;
-  --brand-yellow-soft: 58 46 14;
+  --brand-green-mist: 8 38 25;
+  --brand-yellow-soft: 48 36 4;
   --brand-red-soft: 66 30 26;
   --warning: 240 184 78;
-  --brand-surface: 22 28 25;
+  --brand-surface: 0 0 0;
   --brand-ink: 232 240 235;
 
-  --app-bg: 14 20 17;
-  --surface: 22 29 25;
-  --surface-2: 29 38 33;
-  --line: 44 56 49;
-  --line-strong: 62 78 69;
-  --text-2: 176 190 182;
-  --text-3: 126 140 132;
+  --app-bg: 0 0 0;
+  --surface: 0 0 0;
+  --surface-2: 5 24 16;
+  --line: 14 52 36;
+  --line-strong: 26 84 58;
+  --text-2: 178 204 190;
+  --text-3: 128 158 142;
   --info-soft: 30 49 84;
   --shadow-ink: 0 0 0;
 }
@@ -139,6 +140,10 @@ body {
   .surface-2 {
     background-color: rgb(var(--surface-2));
     border: 1px solid transparent;
+  }
+  [data-theme='dark'] .surface,
+  [data-theme='dark'] .surface-2 {
+    border-color: rgb(var(--line));
   }
   .surface-deep {
     background-color: rgb(var(--brand-green-deep));
@@ -377,7 +382,7 @@ body {
   z-index: 100;
   padding: 10px 14px;
   border-radius: 12px;
-  background: rgb(var(--brand-green-deep));
+  background: rgb(var(--brand-ground));
   color: #fff;
   font-weight: 600;
   font-size: 14px;
@@ -401,7 +406,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(var(--brand-green-deep));
+  background: rgb(var(--brand-ground));
   transition: opacity 420ms ease;
 }
 .duka-boot[data-leaving='true'] {
@@ -474,5 +479,5 @@ body {
 }
 
 [data-theme='dark'] .duka-mark {
-  content: url('/duka-mark-light.png');
+  content: url('/duka-mark-dark.svg');
 }

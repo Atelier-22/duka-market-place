@@ -18,7 +18,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ items, roleLabel, maxWidth = 'max-w-6xl' }: AppShellProps) {
-  usePageMeta({ title: `${roleLabel} · Duka`, noindex: true });
+  usePageMeta({ title: roleLabel === 'Duka' ? 'Duka' : `${roleLabel} · Duka`, noindex: true });
   const location = useLocation();
   const barRef = useRef<HTMLDivElement>(null);
   const [barHeight, setBarHeight] = useState(56);

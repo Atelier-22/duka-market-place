@@ -170,7 +170,7 @@ export function AppHomePage() {
       <Link to="/app/requests/new" className="app-ask app-press">
         <span className="block text-[22px] font-bold leading-tight tracking-tight">Can’t find it?</span>
         <span className="mt-1 block max-w-[15rem] text-[15px] leading-snug text-white/85">A Duka shopper will go and get it, then bring it to you.</span>
-        <span className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-white px-5 text-[15px] font-semibold text-[#0b3d2e]">Ask a shopper</span>
+        <span className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-[#ffc21a] px-5 text-[15px] font-semibold text-[#17231c]">Ask a shopper</span>
         <Footprints size={128} strokeWidth={1.2} className="absolute -bottom-5 -right-4 -rotate-12 text-white/20" aria-hidden />
       </Link>
 

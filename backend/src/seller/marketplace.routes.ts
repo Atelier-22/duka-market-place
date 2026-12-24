@@ -21,7 +21,7 @@ router.post('/stores/:slug/follow', requireAuth, limits.write, asyncHandler(mark
 router.delete('/stores/:slug/follow', requireAuth, limits.write, asyncHandler(market.unfollowStore));
 router.get('/following', requireAuth, asyncHandler(market.following));
 
-router.post('/orders', requireAuth, requireRole('customer', 'shopper'), limits.write, asyncHandler(market.checkout));
+router.post('/orders', requireAuth, requireRole('customer', 'shopper', 'seller'), limits.write, asyncHandler(market.checkout));
 router.get('/orders/mine', requireAuth, asyncHandler(market.myPurchases));
 router.get('/orders/:id', requireAuth, asyncHandler(market.myPurchase));
 router.post('/orders/:id/cancel', requireAuth, limits.write, asyncHandler(market.cancelPurchase));

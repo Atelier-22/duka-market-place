@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { BadgeCheck, MessageCircle, Phone, User } from 'lucide-react';
+import { MessageCircle, Phone, User } from 'lucide-react';
+import { VerifiedTick } from '../market/VerifiedTick';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -47,7 +48,7 @@ export function ShopperSummaryCard({ shopper, onMessage }: { shopper: OrderShopp
             </span>
             {verified && (
               <>
-                <BadgeCheck size={16} strokeWidth={2} className="shrink-0 text-brand-green-fresh" aria-hidden />
+                <VerifiedTick />
                 <span className="sr-only">Verified</span>
               </>
             )}
