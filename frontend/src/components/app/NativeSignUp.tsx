@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Camera } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { api, apiErrorMessage } from '../../services/api';
+import { sendPicture } from '../../lib/picture';
 import { UserRole } from '../../types';
 import { homeFor } from '../../utils/home';
 import { takeReturnPath } from '../../utils/returnPath';
@@ -118,17 +119,21 @@ export function NativeSignUp() {
     setBusy(true);
     setError(null);
     try {
-      const form = new FormData();
-      form.append('file', file);
-      const res = await api.post('/uploads?folder=avatars', form, { headers: { 'Content-Type': 'multipart/form-data' } });
-      await api.patch('/settings/profile', { avatarUrl: res.data.url });
-      setPhoto(res.data.url);
+      const avatarUrl = await sendPicture(file, 'avatars', 720);
+      await api.patch('/settings/profile', { avatarUrl });
+      setPhoto(avatarUrl);
       await refresh();
     } catch (err) {
       setError(apiErrorMessage(err));
     } finally {
       setBusy(false);
     }
+  }
+
+  function openPicker() {
+    if (!picker.current) return;
+    picker.current.value = '';
+    picker.current.click();
   }
 
   const have = <button type="button" className="sign__link" onClick={() => navigate('/login', { replace: true })}>I already have an account</button>;
@@ -229,13 +234,13 @@ export function NativeSignUp() {
         {...screen}
         title="Add a profile picture"
         text="It helps people know who they are dealing with."
-        onSubmit={() => (photo ? finish() : picker.current?.click())}
+        onSubmit={() => (photo ? finish() : openPicker())}
         foot={!photo && <button type="button" className="sign__link" disabled={busy} onClick={finish}>Skip</button>}
       >
-        <button type="button" className="sign__photo" aria-label={photo ? 'Change picture' : 'Choose a picture'} disabled={busy} onClick={() => picker.current?.click()}>
+        <button type="button" className="sign__photo" aria-label={photo ? 'Change picture' : 'Choose a picture'} disabled={busy} onClick={() => openPicker()}>
           {photo ? <img src={photo} alt="" /> : <Camera size={44} strokeWidth={1.6} aria-hidden />}
         </button>
-        <input ref={picker} type="file" accept="image/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ''; }} />
+        <input ref={picker} type="file" accept="image/*" aria-hidden tabIndex={-1} className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(file); }} />
         {error && <p role="alert" className="sign__error">{error}</p>}
         <button type="submit" className="sign__submit" disabled={busy}>{busy ? 'Saving your picture…' : photo ? 'Done' : 'Choose a picture'}</button>
       </StepScreen>

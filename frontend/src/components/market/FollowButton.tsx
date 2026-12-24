@@ -48,7 +48,7 @@ export function FollowButton({ slug, following, followerCount, onChange, size = 
       disabled={busy}
       aria-pressed={following}
     >
-      <Heart size={16} strokeWidth={2} className={following ? 'fill-brand-red text-brand-red' : ''} />
+      <Heart size={16} strokeWidth={2} className={following ? 'fill-brand-yellow text-brand-yellow' : ''} />
       {following ? 'Following' : 'Follow'}
       <span className="text-caption opacity-80">{followerCount}</span>
     </Button>

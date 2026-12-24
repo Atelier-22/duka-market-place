@@ -11,7 +11,7 @@
 
   position: relative;
   min-height: 100dvh;
-  background: rgb(var(--brand-green-deep));
+  background: rgb(var(--brand-ground));
   overflow-x: clip;
   overflow-y: visible;
 }
@@ -27,7 +27,7 @@
   min-height: 44px;
   padding: 0 14px;
   border-radius: 999px;
-  background: rgb(var(--brand-green-deep) / 0.92);
+  background: rgb(var(--brand-ground) / 0.92);
   color: rgb(255 255 255 / 0.92);
   font-size: 13px;
   font-weight: 600;
@@ -35,7 +35,7 @@
 }
 .auth__home:hover {
   color: #fff;
-  background: rgb(var(--brand-green-deep));
+  background: rgb(var(--brand-ground));
 }
 .auth__home:focus-visible {
   outline: 2px solid #fff;
@@ -514,5 +514,5 @@
 }
 
 .auth__row--roles {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

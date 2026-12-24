@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Camera, Image as ImageIcon, Loader2, X } from 'lucide-react';
-import { api, apiErrorMessage } from '../../services/api';
+import { apiErrorMessage } from '../../services/api';
+import { sendPicture } from '../../lib/picture';
 import { Button } from './Button';
 import { errorClasses, labelClasses } from './Input';
 
@@ -22,17 +23,18 @@ export function ImageUpload({ folder, label, value, onChange, shape = 'card' }: 
     setUploading(true);
     setError(null);
     try {
-      const form = new FormData();
-      form.append('file', file);
-      const res = await api.post(`/uploads?folder=${folder}`, form, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      onChange(res.data.url);
+      onChange(await sendPicture(file, folder));
     } catch (err) {
       setError(apiErrorMessage(err));
     } finally {
       setUploading(false);
     }
+  }
+
+  function open(input: HTMLInputElement | null) {
+    if (!input) return;
+    input.value = '';
+    input.click();
   }
 
   const round = shape === 'circle';
@@ -78,10 +80,10 @@ export function ImageUpload({ folder, label, value, onChange, shape = 'card' }: 
         </div>
 
         <div className={round ? 'flex flex-col gap-2' : 'mt-2 flex flex-wrap gap-2'}>
-          <Button variant="secondary" size="sm" onClick={() => libraryRef.current?.click()} disabled={uploading}>
+          <Button variant="secondary" size="sm" onClick={() => open(libraryRef.current)} disabled={uploading}>
             <ImageIcon size={15} strokeWidth={2} /> Choose from library
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => cameraRef.current?.click()} disabled={uploading}>
+          <Button variant="secondary" size="sm" onClick={() => open(cameraRef.current)} disabled={uploading}>
             <Camera size={15} strokeWidth={2} /> Take a photo
           </Button>
         </div>
@@ -91,8 +93,10 @@ export function ImageUpload({ folder, label, value, onChange, shape = 'card' }: 
         ref={libraryRef}
         type="file"
         accept="image/*"
-        className="hidden"
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ''; }}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleFile(f); }}
       />
 
       <input
@@ -100,8 +104,10 @@ export function ImageUpload({ folder, label, value, onChange, shape = 'card' }: 
         type="file"
         accept="image/*"
         capture="environment"
-        className="hidden"
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ''; }}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleFile(f); }}
       />
 
       {error && <p role="alert" className={errorClasses}>{error}</p>}

@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useState } from 'react';
+import { VerifiedTick } from '../market/VerifiedTick';
 import { BadgeCheck, Briefcase, CalendarDays, MapPin } from 'lucide-react';
 import { api } from '../../services/api';
 import { Avatar } from '../ui/Avatar';
@@ -74,7 +75,7 @@ export function ShopperProfileModal({ shopperId, onClose }: ShopperProfileModalP
             <p className="mt-3 flex items-center gap-1.5 font-display text-h2 font-semibold text-brand-green-deep">
               {profile.full_name}
               {verified && (
-                <BadgeCheck size={20} strokeWidth={2} className="shrink-0 text-brand-green-fresh" aria-label="Verified" />
+                <VerifiedTick size={20} label="Verified" />
               )}
             </p>
 

@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Eye, Palette, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
+import { Eye, Loader2, Palette, Plus, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { api, apiErrorMessage } from '../../services/api';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -18,6 +18,7 @@ import { categoryEntry } from '../../market/categories';
 import { Swatch, useProductKnowledge } from '../../market/knowledge';
 import { BrandHit, DISCONTINUED_NOTE, KindHit, OptionHit, SearchGroup, SearchHit, searchCanonical, useCanonicalProduct } from '../../market/canonical';
 import { Search, RotateCcw } from 'lucide-react';
+import { ProductFill, officialName, useProductFill } from '../../market/fill';
 import { CategoryOptions } from '../../components/market/CategoryOptions';
 import { formatUgx } from '../../market/format';
 import { ActionBar } from '../../components/ui/ActionBar';
@@ -76,6 +77,11 @@ export function SellerProductFormPage() {
   const [exampleIndex, setExampleIndex] = useState(0);
   const [showIdentity, setShowIdentity] = useState(false);
   const [showColours, setShowColours] = useState(false);
+  const [otherColours, setOtherColours] = useState(false);
+  const [everyStock, setEveryStock] = useState('');
+  const auto = useRef<Record<string, string>>({});
+  const categoryTouched = useRef(false);
+  const foundPhotos = useRef(new Set<string>());
 
   useEffect(() => {
     api.get('/knowledge/examples').then((r) => { if (Array.isArray(r.data.examples) && r.data.examples.length) setExamples(r.data.examples); }).catch(() => undefined);
@@ -99,12 +105,18 @@ export function SellerProductFormPage() {
   }
 
   function startOver() {
+    const filled = auto.current;
+    clearFill();
+    auto.current = {};
     setPicked(null);
     variantsAppliedFor.current = null;
     versionTypeTouched.current = false;
     setNameMatches([]);
     setNameOpen(false);
-    setForm((f) => ({ ...f, subcategory: '', brand: '', model: '', condition: 'new' }));
+    setForm((f) => ({ ...f, subcategory: '', brand: '', model: '', condition: 'new', description: f.description === filled.description ? '' : f.description }));
+    setSpecs([]);
+    setImages((im) => im.filter((url) => !foundPhotos.current.has(url)));
+    requiredSeeded.current = null;
     setVersions([]);
     setColours([]);
     setStock({});
@@ -183,6 +195,7 @@ export function SellerProductFormPage() {
   }, [resolved]);
 
   function changeCategory(next: string) {
+    categoryTouched.current = true;
     setForm((f) => ({ ...f, category: next, subcategory: '' }));
     versionTypeTouched.current = false;
   }
@@ -191,6 +204,76 @@ export function SellerProductFormPage() {
     set('subcategory', next);
     versionTypeTouched.current = false;
   }
+
+  function applyFill(fill: ProductFill) {
+    nameTyped.current = false;
+    setNameOpen(false);
+    setNameMatches([]);
+    const last = auto.current;
+    const mine = (field: string, value: string, empty = '') => value.trim() === empty || value === last[field];
+    const next: Record<string, string> = { ...last };
+    setForm((f) => {
+      const out = { ...f };
+      const put = (field: 'description' | 'category' | 'subcategory' | 'brand' | 'model', value: string | null, free: boolean) => {
+        if (!value || !free) return;
+        out[field] = value;
+        next[field] = value;
+      };
+      const name = officialName(f.name, fill);
+      out.name = name;
+      settleFill(name);
+      put('category', fill.category, !categoryTouched.current);
+      put('subcategory', fill.kind, !categoryTouched.current || mine('subcategory', f.subcategory));
+      put('brand', fill.brand, mine('brand', f.brand) || f.brand.toLowerCase() === fill.brand?.toLowerCase());
+      put('model', fill.model, mine('model', f.model) || f.model.toLowerCase() === fill.model?.toLowerCase());
+      put('description', fill.description, mine('description', f.description));
+      return out;
+    });
+    if (fill.versions.length) {
+      const list = fill.versions.map((value) => ({ value, priceUgx: '' }));
+      setVersions((vs) => {
+        if (vs.length > 0 && vs.map((v) => v.value).join('|') !== last.versions) return vs;
+        next.versions = fill.versions.join('|');
+        return list.map((v) => ({ ...v, priceUgx: vs.find((x) => x.value === v.value)?.priceUgx ?? '' }));
+      });
+      if (fill.versionType) { setVersionType(fill.versionType); versionTypeTouched.current = true; }
+    }
+    if (fill.colours.length) {
+      setColours((cs) => {
+        if (cs.length > 0 && cs.map((c) => c.name).join('|') !== last.colours) return cs;
+        next.colours = fill.colours.map((c) => c.name).join('|');
+        return fill.colours;
+      });
+    }
+    const facts = [...(fill.brand ? [{ label: 'Brand', value: fill.brand }] : []), ...(fill.model ? [{ label: 'Model', value: fill.model }] : []), ...fill.details];
+    setSpecs((sp) => {
+      const same = (a: string, b: string) => a.trim().toLowerCase().replace(/s$/, '') === b.trim().toLowerCase().replace(/s$/, '');
+      const kept = sp.filter((s) => s.value.trim() !== last[`spec:${s.label.toLowerCase()}`] || facts.some((f) => same(f.label, s.label)));
+      const out = [...kept];
+      for (const fact of facts) {
+        const at = out.findIndex((s) => same(s.label, fact.label));
+        const label = at === -1 ? fact.label : out[at].label;
+        if (at !== -1 && out[at].value.trim() && out[at].value.trim() !== last[`spec:${label.toLowerCase()}`]) continue;
+        next[`spec:${label.toLowerCase()}`] = fact.value;
+        if (at === -1) out.push(fact);
+        else out[at] = { label, value: fact.value };
+      }
+      return out.slice(0, 30);
+    });
+    auto.current = next;
+    setErrors({});
+  }
+
+  const { state: fillState, fill, look: lookUp, clear: clearFill, settle: settleFill } = useProductFill(applyFill);
+  const officialFill = fillState === 'done' && fill?.known ? fill : null;
+  const fillColours = useMemo(() => officialFill?.colours.map((c) => c.name) ?? [], [officialFill]);
+  const fillLookalikes = useMemo(() => officialFill?.lookalikes ?? [], [officialFill]);
+
+  useEffect(() => {
+    if (editing || !nameTyped.current || form.name.trim().length < 5) return;
+    const timer = setTimeout(() => void lookUp(form.name), 1800);
+    return () => clearTimeout(timer);
+  }, [form.name, editing, lookUp]);
 
   const groupedKeys = new Set(resolved.attributes.filter((a) => a.groups?.length).flatMap((a) => [a.key, a.groupKey ?? '']));
   const suggestedDetails = resolved.attributes.filter((a) => !groupedKeys.has(a.key)).map((a) => a.name);
@@ -221,6 +304,7 @@ export function SellerProductFormPage() {
     const id = canonical?.product?.id ?? null;
     if (!id || !pickedStillApplies || picked?.id !== id || variantsAppliedFor.current === id) return;
     variantsAppliedFor.current = id;
+    if (fillState === 'done' || fillState === 'looking') return;
     applyOfficialVariants(true);
   }, [canonical?.product?.id, pickedStillApplies, picked?.id]);
 
@@ -310,6 +394,7 @@ export function SellerProductFormPage() {
       condition: hit.lifecycle === 'discontinued' ? 'used' : f.condition,
     }));
     setErrors((e) => { const { name: _n, ...rest } = e; return rest; });
+    if (!editing) void lookUp(hit.displayName);
   }
   const canonicalSpecs = canonical?.product?.specs.filter((s) => s.status !== 'conflict' || s.confidence >= 0.6) ?? [];
   const specValueFor = (label: string) => specs.find((x) => x.label.trim().toLowerCase() === label.trim().toLowerCase())?.value ?? '';
@@ -498,7 +583,14 @@ export function SellerProductFormPage() {
             <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Basics</h2>
             <div className="mt-4 flex flex-col gap-4">
               <div className="relative">
-                <Input id="field-name" label="Product name" placeholder={namePlaceholder} value={form.name} onChange={(e) => { nameTyped.current = true; set('name', e.target.value); }} onFocus={() => { if (nameMatches.length) setNameOpen(true); }} onBlur={() => setTimeout(() => setNameOpen(false), 150)} onKeyDown={(e) => { if (e.key === 'Escape') setNameOpen(false); if (e.key === 'Enter' && nameOpen && nameMatches[0]?.products[0]) { e.preventDefault(); pickProduct(nameMatches[0].products[0]); } }} error={errors.name} maxLength={200} autoComplete="off" role="combobox" aria-expanded={nameOpen} aria-controls="product-name-matches" hint={picked && pickedStillApplies ? `Using Duka's record for the ${picked.displayName}.` : 'Pick a match and Duka fills in what it knows, or keep typing your own.'} trailing={<button type="button" onMouseDown={(e) => e.preventDefault()} onClick={searchNow} aria-label="Search Duka's catalogue" className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 hover:bg-surface-2 hover:text-brand-green"><Search size={18} /></button>} />
+                <Input id="field-name" label="Product name" placeholder={namePlaceholder} value={form.name} onChange={(e) => { nameTyped.current = true; set('name', e.target.value); }} onFocus={() => { if (nameMatches.length) setNameOpen(true); }} onBlur={() => { setTimeout(() => setNameOpen(false), 150); if (!editing && nameTyped.current) setTimeout(() => { if (nameTyped.current) void lookUp(form.name); }, 250); }} onKeyDown={(e) => { if (e.key === 'Escape') setNameOpen(false); if (e.key === 'Enter' && nameOpen && nameMatches[0]?.products[0]) { e.preventDefault(); pickProduct(nameMatches[0].products[0]); } }} error={errors.name} maxLength={200} autoComplete="off" role="combobox" aria-expanded={nameOpen} aria-controls="product-name-matches" hint={picked && pickedStillApplies ? `Using Duka's record for the ${picked.displayName}.` : 'Pick a match and Duka fills in what it knows, or keep typing your own.'} trailing={<button type="button" onMouseDown={(e) => e.preventDefault()} onClick={searchNow} aria-label="Search Duka's catalogue" className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-3 hover:bg-surface-2 hover:text-brand-green"><Search size={18} /></button>} />
+                {fillState !== 'idle' && (
+                  <p role="status" data-testid="fill-status" className={`mt-2 flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium ${fillState === 'failed' ? 'bg-surface-2 text-ink-2' : 'bg-brand-yellow-soft text-ink'}`}>
+                    {fillState === 'looking' ? <Loader2 size={17} className="shrink-0 animate-spin" aria-hidden /> : <Sparkles size={17} className="shrink-0" aria-hidden />}
+                    <span className="min-w-0 flex-1">{fillState === 'looking' ? 'Duka is filling in this product for you…' : fillState === 'failed' ? 'Duka could not look this one up.' : officialFill ? `Filled in from what is known about the ${officialFill.displayName}. Change anything you like.` : 'Filled in the basics. Add your own details below.'}</span>
+                    {fillState === 'failed' && <button type="button" onClick={() => void lookUp(form.name, true)} className="min-h-[36px] shrink-0 font-semibold text-brand-green">Try again</button>}
+                  </p>
+                )}
                 {(picked || form.subcategory || form.brand) && (
                   <button type="button" onClick={startOver} className="mt-1.5 inline-flex items-center gap-1 text-caption font-medium text-ink-3 hover:text-brand-red"><RotateCcw size={12} /> Start over with a different product</button>
                 )}
@@ -572,7 +664,7 @@ export function SellerProductFormPage() {
             </div>
           </Card>
 
-          {canonicalState !== 'idle' && (
+          {canonicalState !== 'idle' && (editing || fillState === 'idle' || fillState === 'failed') && (
             <Card padding="lg" data-testid="canonical-card">
               <h2 className="flex items-center gap-2 font-display text-h3 font-semibold text-brand-green-deep"><Sparkles size={18} /> {canonicalState === 'loading' ? 'Checking what Duka knows…' : canonical?.product ? `Duka knows the ${canonical.product.displayName}` : 'Duka does not know this product yet'}</h2>
               {canonicalState === 'known' && canonical?.product && (canonical.product.releasedOn || officialOptions.length > 0 || (officialVariants?.colours.length ?? 0) > 0) && (
@@ -622,11 +714,13 @@ export function SellerProductFormPage() {
               {images.length < 8 && <ImageUpload folder="products" onChange={(url) => setImages((im) => [...im, url])} />}
             </div>
             <PhotoFinder
-              name={picked?.displayName ?? form.name}
-              colours={colours.map((c) => c.name)}
-              autoFor={picked && images.length === 0 ? picked.id : null}
+              name={officialFill?.displayName ?? picked?.displayName ?? form.name}
+              colours={fillColours.length ? fillColours : colours.map((c) => c.name)}
+              lookalikes={fillLookalikes}
+              autoFor={officialFill && images.length === 0 && form.condition === 'new' ? officialFill.displayName : null}
               room={8 - images.length}
               onAdd={(url, credit) => {
+                foundPhotos.current.add(url);
                 setImages((im) => (im.length < 8 ? [...im, url] : im));
                 if (credit) setForm((f) => (f.description.includes(credit) ? f : { ...f, description: `${f.description.trimEnd()}${f.description.trim() ? '\n\n' : ''}${credit}` }));
               }}
@@ -636,14 +730,14 @@ export function SellerProductFormPage() {
           <Card padding="lg" id="field-versions">
             <h2 className="font-display text-h3 font-semibold text-brand-green-deep">Versions</h2>
             <p className="mt-1 text-small text-ink-3">{versionHint(entry.key)}</p>
-            {resolved.versions.length > 0 && (
+            {(officialFill?.versions ?? resolved.versions).length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 <span className="text-caption text-ink-3">{subEntry ? `${subEntry.name} ${resolved.versionType.toLowerCase()}` : `Quick add ${resolved.versionType.toLowerCase()}`}:</span>
-                {resolved.versions.map((v) => {
+                {(officialFill?.versions ?? resolved.versions).map((v) => {
                   const have = versions.some((x) => x.value.trim().toLowerCase() === v.toLowerCase());
                   return <button key={v} type="button" disabled={have} onClick={() => addSuggestedVersions([v])} className={`min-h-[32px] rounded-full border px-2.5 text-caption font-medium transition-colors ${have ? 'border-brand-green bg-brand-green-mist text-brand-green-deep' : 'border-line bg-surface text-ink-2 hover:border-line-strong'}`}>{v}</button>;
                 })}
-                <button type="button" onClick={() => addSuggestedVersions(resolved.versions)} className="min-h-[32px] rounded-full px-2.5 text-caption font-semibold text-brand-green hover:bg-brand-green-mist">Add all</button>
+                <button type="button" onClick={() => addSuggestedVersions(officialFill?.versions ?? resolved.versions)} className="min-h-[32px] rounded-full px-2.5 text-caption font-semibold text-brand-green hover:bg-brand-green-mist">Add all</button>
               </div>
             )}
             {versions.length > 0 && (
@@ -651,9 +745,9 @@ export function SellerProductFormPage() {
                 <Input label="What do you call the versions?" value={versionType} onChange={(e) => setVersionType(e.target.value)} placeholder={resolved.versionType} maxLength={60} hint="Size, Waist, Storage, Model, Trim, Pack size, Package…" />
                 <ul className="mt-3 flex flex-col gap-2">
                   {versions.map((v, i) => (
-                    <li key={i} className="grid grid-cols-[1fr_auto] items-end gap-2 rounded-xl border border-line p-2 sm:grid-cols-[1.2fr_1fr_auto]">
+                    <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 rounded-xl border border-line p-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto]">
                       <Input label={`${typeLabel} name`} placeholder="Pro Max" value={v.value} onChange={(e) => setVersions((vs) => vs.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} />
-                      <Input label="Price for this version (UGX)" type="number" inputMode="numeric" min={100} placeholder={form.priceUgx || 'Same as product'} value={v.priceUgx} onChange={(e) => setVersions((vs) => vs.map((x, j) => (j === i ? { ...x, priceUgx: e.target.value } : x)))} hint={v.priceUgx.trim() ? `Buyers pay ${formatUgx(Number(v.priceUgx))}` : 'Empty = the product price'} />
+                      <div className="order-last col-span-2 sm:order-none sm:col-span-1"><Input label="Price for this version (UGX)" type="number" inputMode="numeric" min={100} placeholder={form.priceUgx || 'Same as product'} value={v.priceUgx} onChange={(e) => setVersions((vs) => vs.map((x, j) => (j === i ? { ...x, priceUgx: e.target.value } : x)))} hint={v.priceUgx.trim() ? `Buyers pay ${formatUgx(Number(v.priceUgx))}` : 'Empty = the product price'} /></div>
                       <button type="button" onClick={() => setVersions((vs) => vs.filter((_, j) => j !== i))} className="mb-1 flex h-10 w-10 items-center justify-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-brand-red" aria-label="Remove version"><Trash2 size={16} /></button>
                     </li>
                   ))}
@@ -670,21 +764,27 @@ export function SellerProductFormPage() {
           <Card padding="lg" data-testid="colours-card">
             <h2 className="flex items-center gap-2 font-display text-h3 font-semibold text-brand-green-deep"><Palette size={18} /> Colours</h2>
             <p className="mt-1 text-small text-ink-3">If it comes in colours, tap them. Buyers pick one and see how many of that colour you have. Skip this for things without a colour.</p>
-            {resolved.colours.length > 0 && (
+            {officialFill && officialFill.colours.length > 0 ? (
+              <>
+                <p className="mt-3 text-caption font-semibold text-ink-3">Official {officialFill.displayName} colours</p>
+                <div className="mt-1.5 flex flex-wrap gap-2">{colourChips(officialFill.colours)}</div>
+                {!otherColours && <button type="button" onClick={() => setOtherColours(true)} className="mt-2 min-h-[44px] text-sm font-medium text-brand-green">Use a different colour</button>}
+              </>
+            ) : resolved.colours.length > 0 && (
               <>
                 <p className="mt-3 text-caption font-semibold first-letter:uppercase text-ink-3">{resolved.colourTitle}</p>
                 <div className="mt-1.5 flex flex-wrap gap-2">{colourChips(resolved.colours)}</div>
                 <p className="mt-3 text-caption font-semibold first-letter:uppercase text-ink-3">More colours</p>
               </>
             )}
-            <div className="mt-1.5 flex flex-wrap gap-2">{colourChips(resolved.palette)}</div>
+            {(!officialFill?.colours.length || otherColours) && <><div className="mt-1.5 flex flex-wrap gap-2">{colourChips(resolved.palette)}</div>
             <div className="mt-3 grid grid-cols-[auto_1fr_auto] items-end gap-2 rounded-xl border border-dashed border-line p-2">
               <label className="flex flex-col gap-1 text-caption text-ink-3">Any colour
                 <input type="color" value={customColour.hex} onChange={(e) => setCustomColour((c) => ({ ...c, hex: e.target.value }))} className="h-11 w-14 cursor-pointer rounded-lg border border-line bg-surface p-1" aria-label="Pick a custom colour" />
               </label>
               <Input label="Name it" placeholder="Desert titanium" value={customColour.name} onChange={(e) => setCustomColour((c) => ({ ...c, name: e.target.value }))} maxLength={40} />
               <Button type="button" size="sm" variant="secondary" className="mb-1" onClick={() => { addColour(customColour); setCustomColour({ name: '', hex: customColour.hex }); }}><Plus size={14} /> Add</Button>
-            </div>
+            </div></>}
             {!resolved.traits.colours && colours.length === 0 && <p className="mt-2 text-caption text-ink-3">Leave this empty if the product has no colour to choose.</p>}
             {colours.length > 0 && (
               <ul className="mt-3 flex flex-wrap gap-2">
@@ -704,6 +804,10 @@ export function SellerProductFormPage() {
             <Card padding="lg" id="field-options">
               <h2 className="font-display text-h3 font-semibold text-brand-green-deep">How many of each</h2>
               <p className="mt-1 text-small text-ink-3">{versions.length && colours.length ? 'Enter the stock for every version in every colour. A 0 shows as sold out.' : versions.length ? 'Enter the stock for each version.' : 'Enter the stock for each colour.'}</p>
+              <div className="mt-3 flex items-end gap-2">
+                <Input label="Same number for all" type="number" inputMode="numeric" min={0} placeholder="5" value={everyStock} onChange={(e) => setEveryStock(e.target.value)} />
+                <Button type="button" size="sm" variant="secondary" className="mb-1" disabled={!/^\d+$/.test(everyStock)} onClick={() => setStock(Object.fromEntries(rowsFor.flatMap((v) => colsFor.map((c) => [key(v, c), everyStock]))))}>Fill all</Button>
+              </div>
               {isPhone && (
               <div className="mt-3 flex flex-col gap-3" data-testid="stock-stack">
                 {rowsFor.map((v, vi) => (

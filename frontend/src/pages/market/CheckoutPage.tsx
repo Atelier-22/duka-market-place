@@ -36,7 +36,6 @@ export function CheckoutPage() {
 
   useEffect(() => {
     if (!user) { navigate('/login', { replace: true }); return; }
-    if (user.role === 'seller') { navigate('/cart', { replace: true }); return; }
     api.get('/addresses').then((r) => {
       const rows: Address[] = r.data.addresses;
       setAddresses(rows);
@@ -124,7 +123,7 @@ export function CheckoutPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 pt-4 sm:px-6 with-action-bar md:pb-16">
       <PageHeader title="Checkout" back="/cart" backLabel="Cart" />
-      <div className="grid gap-5 md:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex flex-col gap-4">
           {needsAddress ? (
             <Card padding="lg">

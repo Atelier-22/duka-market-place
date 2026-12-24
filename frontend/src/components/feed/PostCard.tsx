@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Heart, MessageCircle, MoreHorizontal, Phone, Repeat2, Send } from 'lucide-react';
+import { VerifiedTick } from '../market/VerifiedTick';
+import { Heart, MessageCircle, MoreHorizontal, Phone, Repeat2, Send } from 'lucide-react';
 import { formatUgx, plainCount, shortCount, timeAgo } from '../../market/format';
 import { CommentsSheet } from './CommentsSheet';
 import { PostMedia } from './PostMedia';
@@ -49,7 +50,7 @@ export function PostCard({ post, held, onWatch, onChange, onGone }: Props) {
         <Link to={`/store/${store.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
           <ShopFace store={store} className="h-10 w-10" />
           <span className="min-w-0">
-            <span className="flex items-center gap-1 text-[16px] font-semibold leading-tight text-ink"><span className="truncate">{store.name}</span>{store.isVerified && <BadgeCheck size={16} className="shrink-0 text-brand-green" aria-label="Verified by Duka" />}</span>
+            <span className="flex items-center gap-1 text-[16px] font-semibold leading-tight text-ink"><span className="truncate">{store.name}</span>{store.isVerified && <VerifiedTick label="Verified by Duka" />}</span>
             <span className="block truncate text-[13px] text-ink-2">{store.city} · {timeAgo(post.created_at)}</span>
           </span>
         </Link>
@@ -70,7 +71,7 @@ export function PostCard({ post, held, onWatch, onChange, onGone }: Props) {
         {(counts || product) && (
           <div className="flex min-h-[44px] items-center justify-between gap-3">
             <p className="min-w-0 text-[15px] font-semibold text-ink">{counts}</p>
-            {product && <Link to={`/product/${product.id}`} className="app-button shrink-0 !min-h-[44px] px-4 !text-[15px]">{product.inStock ? formatUgx(product.priceUgx) : 'Sold out'}</Link>}
+            {product && <Link to={`/product/${product.id}`} className="app-button app-button--accent shrink-0 !min-h-[44px] px-4 !text-[15px]">{product.inStock ? formatUgx(product.priceUgx) : 'Sold out'}</Link>}
           </div>
         )}
         {post.caption && <p className="mt-0.5 whitespace-pre-line break-words text-[16px] leading-snug text-ink"><span className="font-semibold">{store.name}</span> {post.caption}</p>}

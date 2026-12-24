@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BadgeCheck } from 'lucide-react';
+import { VerifiedTick } from '../market/VerifiedTick';
 import { ShopperOffer } from '../../types';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/Button';
@@ -44,7 +44,7 @@ export function ShopperOfferCard({ offer, onAccept, accepting }: ShopperOfferCar
             <span className="truncate font-display text-h3 font-semibold text-brand-green-deep">{name}</span>
             {verified && (
               <>
-                <BadgeCheck size={16} strokeWidth={2} className="shrink-0 text-brand-green-fresh" aria-hidden />
+                <VerifiedTick />
                 <span className="sr-only">Verified</span>
               </>
             )}

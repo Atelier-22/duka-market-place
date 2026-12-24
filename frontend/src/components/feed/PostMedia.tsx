@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Heart, Volume2, VolumeX } from 'lucide-react';
+import { setSound, soundOn } from '../../lib/sound';
 import { FeedMedia } from './types';
-
-let soundOn = false;
 
 function Clip({ media, label, held }: { media: FeedMedia; label: string; held: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const [muted, setMuted] = useState(!soundOn);
+  const [muted, setMuted] = useState(!soundOn());
 
   useEffect(() => {
     const video = ref.current;
@@ -15,8 +14,8 @@ function Clip({ media, label, held }: { media: FeedMedia; label: string; held: b
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) { video.pause(); return; }
-      video.muted = !soundOn;
-      setMuted(!soundOn);
+      video.muted = !soundOn();
+      setMuted(!soundOn());
       if (!calm) video.play().catch(() => { video.muted = true; setMuted(true); video.play().catch(() => undefined); });
     }, { threshold: 0.6 });
     observer.observe(video);
@@ -26,9 +25,9 @@ function Clip({ media, label, held }: { media: FeedMedia; label: string; held: b
   function toggle() {
     const video = ref.current;
     if (!video) return;
-    soundOn = video.muted;
-    video.muted = !soundOn;
-    setMuted(!soundOn);
+    setSound(video.muted);
+    video.muted = !soundOn();
+    setMuted(!soundOn());
     if (video.paused) video.play().catch(() => undefined);
   }
 

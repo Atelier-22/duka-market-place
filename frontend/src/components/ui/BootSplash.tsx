@@ -4,8 +4,8 @@ import { BRAND } from '../../config/brand';
 import { isNativeApp, showLightStatusBar, syncStatusBar } from '../../lib/native';
 import { keptHome, loadHome } from '../../lib/homeData';
 
-const SHOW_MS = isNativeApp ? 450 : 5000;
-const LONGEST_MS = 3000;
+const SHOW_MS = isNativeApp ? 1400 : 5000;
+const LONGEST_MS = 3500;
 const FADE_MS = 420;
 
 export function BootSplash() {
@@ -39,7 +39,7 @@ export function BootSplash() {
     <div className="duka-boot" data-leaving={phase === 'leaving' ? 'true' : undefined} role="status" aria-live="polite" aria-label={`${BRAND.name} is loading`}>
       <div className="duka-boot__stage">
         <span className="duka-boot__glow" />
-        <DukaMark size={104} variant="light" className="duka-boot__mark" />
+        <DukaMark size={isNativeApp ? 168 : 132} variant="light" className="duka-boot__mark" />
         <p className="duka-boot__name">{BRAND.name}</p>
         <p className="duka-boot__text">
           {BRAND.name} is loading<span className="duka-boot__dots" aria-hidden><span>.</span><span>.</span><span>.</span></span>

@@ -298,9 +298,9 @@ function WebAuthPage({ mode }: { mode: AuthMode }) {
                 <p className="auth__lede">It takes about a minute.</p>
 
                 <form onSubmit={handleSignup} className="auth__form auth__stagger" noValidate>
-                  <div className="auth__row auth__row--always auth__row--roles" role="radiogroup" aria-label="Account type">
+                  <p className="text-[13px] text-ink-2">Everyone can buy on Duka. Choose one if you also want to:</p>
+                  <div className="auth__row auth__row--always auth__row--roles" role="group" aria-label="Also use Duka for">
                     {([
-                      { value: 'customer', label: 'Get things', icon: ShoppingBag },
                       { value: 'shopper', label: 'Shop for others', icon: User },
                       { value: 'seller', label: 'Sell products', icon: Store },
                     ] as { value: UserRole; label: string; icon: typeof User }[]).map((opt) => {
@@ -309,9 +309,8 @@ function WebAuthPage({ mode }: { mode: AuthMode }) {
                         <button
                           key={opt.value}
                           type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          onClick={() => setRole(opt.value)}
+                          aria-pressed={selected}
+                          onClick={() => setRole(selected ? 'customer' : opt.value)}
                           className={[
                             'flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border px-2 text-[13px] font-medium transition-[background-color,border-color,box-shadow] duration-150',
                             selected

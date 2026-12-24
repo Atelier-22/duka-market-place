@@ -10,7 +10,7 @@ interface DukaMarkProps {
 export function DukaMark({ size = 32, variant = 'brand', className = '' }: DukaMarkProps) {
   return (
     <img
-      src={variant === 'light' ? '/duka-mark-light.png' : '/duka-mark.png'}
+      src={variant === 'light' ? '/duka-mark-light.svg' : '/duka-mark.svg'}
       width={size}
       height={size}
       alt="Duka"

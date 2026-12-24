@@ -30,6 +30,7 @@ function send() {
   const message = {
     ...state,
     dark: root.getAttribute('data-theme') === 'dark',
+    theme: root.getAttribute('data-theme-mode') ?? 'system',
     hidden: Boolean(document.querySelector('[aria-modal="true"], .duka-boot')),
   };
   const key = JSON.stringify(message);
@@ -58,7 +59,7 @@ export function startShell() {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['data-theme', 'aria-modal'],
+    attributeFilter: ['data-theme', 'data-theme-mode', 'aria-modal'],
   });
 }
 

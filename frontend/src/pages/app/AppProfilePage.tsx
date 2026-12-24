@@ -5,6 +5,7 @@ import { useSignOut } from '../../hooks/useSignOut';
 import { useConversations } from '../../hooks/useConversations';
 import { ABOUT_LINKS, AppList, Tone } from '../../components/app/AppList';
 import { useAppMenu } from '../../components/app/menu';
+import { AvatarEditor } from '../../components/domain/AvatarEditor';
 import { AccountUses } from '../../components/app/AccountUses';
 
 const TONES: Tone[] = ['green', 'blue', 'orange', 'indigo', 'pink', 'teal', 'red'];
@@ -18,16 +19,10 @@ export function AppProfilePage({ base, sections }: { base: string; sections: Set
   const menu = useAppMenu();
   if (!user) return null;
 
-  const initials = user.fullName.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('');
-
   return (
     <div className="flex flex-col gap-7">
       <header className="flex flex-col items-center text-center">
-        <Link to={`${base}/personal`} aria-label="Edit your profile" className="app-press">
-          {user.avatarUrl
-            ? <img src={user.avatarUrl} alt="" className="h-28 w-28 rounded-full object-cover" />
-            : <span className="app-tile app-tile--green flex h-28 w-28 items-center justify-center rounded-full text-[40px] font-semibold">{initials}</span>}
-        </Link>
+        <AvatarEditor />
         <h1 className="app-title mt-4 max-w-full truncate !text-[28px]">{user.fullName}</h1>
         <p className="mt-1 text-[17px] text-ink-2">{user.phone}</p>
         {user.email && <p className="max-w-full truncate text-[15px] text-ink-2">{user.email}</p>}

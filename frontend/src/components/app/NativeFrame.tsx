@@ -5,6 +5,7 @@ import { NotificationBell } from '../domain/NotificationBell';
 import { SkeletonHeading, SkeletonRegion, SkeletonRows } from '../ui/Skeleton';
 import { useAuth } from '../../context/AuthContext';
 import { useConversations } from '../../hooks/useConversations';
+import { useAccountCycle } from '../../hooks/useAccountCycle';
 import { useCart } from '../../market/cart';
 import { AppMenuContext } from './menu';
 import { canRefresh, refreshNow } from '../../lib/refresh';
@@ -93,6 +94,7 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
   const [version, setVersion] = useState(0);
   const lastTab = useRef<string | null>(null);
   const tapped = useRef({ id: '', at: 0 });
+  const nextAccount = useAccountCycle();
 
   const buyer = !user || user.role === 'customer';
   const tabs = useMemo(() => (buyer ? BUYER_TABS : staffTabs(items)), [buyer, items]);
@@ -103,7 +105,7 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
   if (active) lastTab.current = active.id;
   const atRoot = !location.search && (tabs.some((tab) => tab.to === location.pathname) || location.pathname === '/app');
   const selected = lastTab.current ?? tabs[0].id;
-  const showCart = buyer || user?.role === 'shopper';
+  const showCart = buyer || user?.role === 'shopper' || user?.role === 'seller';
   const checkingOut = location.pathname === '/checkout';
 
   useEffect(() => {
@@ -145,6 +147,10 @@ export function NativeFrame({ items = [], children }: { items?: NavItem[]; child
   function select(tab: NativeTab) {
     const again = tapped.current.id === tab.id && Date.now() - tapped.current.at < DOUBLE_TAP;
     tapped.current = { id: again ? '' : tab.id, at: Date.now() };
+    if (again && tab.id === 'profile') {
+      void nextAccount();
+      return;
+    }
     if (again && tab.to === location.pathname && canRefresh(location.pathname)) {
       window.scrollTo({ top: 0 });
       refresh();

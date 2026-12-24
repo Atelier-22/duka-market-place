@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, ChevronRight, Link2, LucideIcon, ShieldCheck, ShoppingBag, ShoppingBasket, Store } from 'lucide-react';
+import { Check, ChevronRight, Link2, LucideIcon, ShieldCheck, ShoppingBasket, Store } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
 import { homeFor } from '../../utils/home';
@@ -10,7 +10,6 @@ import { AppList, Tone } from './AppList';
 interface Use { role: UserRole; label: string; start: string; icon: LucideIcon; tone: Tone }
 
 const USES: Use[] = [
-  { role: 'customer', label: 'Buying', start: 'Start buying', icon: ShoppingBag, tone: 'green' },
   { role: 'seller', label: 'Selling', start: 'Start selling', icon: Store, tone: 'orange' },
   { role: 'shopper', label: 'Shopping for others', start: 'Earn as a shopper', icon: ShoppingBasket, tone: 'blue' },
 ];
@@ -25,10 +24,11 @@ export function AccountUses() {
   const mine = (role: UserRole) => role === user.role || role === 'customer' || (role === 'seller' ? !!account?.selling : !!account?.shopping);
   const separate = (role: UserRole) => (mine(role) ? undefined : linkedAccounts.find((a) => a.role === role));
 
-  async function open(role: UserRole) {
+  async function open(tapped: UserRole) {
+    const role = tapped === user!.role ? 'customer' : tapped;
     const other = separate(role);
     const starting = !mine(role) && !other;
-    setBusy(role);
+    setBusy(tapped);
     try {
       if (other) await switchAccount(other.id);
       else await switchRole(role);
@@ -54,14 +54,15 @@ export function AccountUses() {
           {USES.map(({ role, label, start, icon: Icon, tone }) => {
             const current = role === user.role;
             return (
-              <button key={role} type="button" className="app-row w-full text-left" aria-pressed={current} disabled={busy !== null} onClick={() => { if (!current) void open(role); }}>
+              <button key={role} type="button" className="app-row w-full text-left" aria-pressed={current} disabled={busy !== null} onClick={() => void open(role)}>
                 <span className={`app-tile app-tile--${tone} flex h-8 w-8 items-center justify-center rounded-[0.6rem]`}><Icon size={17} aria-hidden /></span>
-                <span className="min-w-0 flex-1 truncate">{busy === role ? 'Opening…' : mine(role) || separate(role) ? label : start}</span>
+                <span className="min-w-0 flex-1 truncate">{busy === role ? (current ? 'Closing…' : 'Opening…') : mine(role) || separate(role) ? label : start}</span>
                 {current ? <Check size={20} strokeWidth={2.4} className="text-brand-green" aria-hidden /> : <ChevronRight size={18} className="text-ink-3" aria-hidden />}
               </button>
             );
           })}
         </div>
+        <p className="mt-2 px-4 text-[13px] text-ink-2">You can always buy, whichever one you use. Double tap Profile to change between them.</p>
       </section>
     </>
   );

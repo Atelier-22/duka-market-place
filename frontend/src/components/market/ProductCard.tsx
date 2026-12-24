@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, ImageOff, Star } from 'lucide-react';
+import { VerifiedTick } from './VerifiedTick';
+import { ImageOff, Star } from 'lucide-react';
 import { PublicProduct } from '../../market/types';
 import { conditionLabel, formatUgx } from '../../market/format';
 import { isNativeApp } from '../../lib/native';
@@ -87,7 +88,7 @@ export function ProductCard({ product, showStore = true }: { product: PublicProd
         {showStore && product.store && (
           <p className="mt-auto flex items-center gap-1 pt-2 text-caption text-ink-3">
             <span className="truncate">{product.store.name}</span>
-            {product.store.isVerified && <BadgeCheck size={12} strokeWidth={2} className="shrink-0 text-brand-green" />}
+            {product.store.isVerified && <VerifiedTick size={13} />}
           </p>
         )}
       </div>

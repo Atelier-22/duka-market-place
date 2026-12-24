@@ -1,6 +1,10 @@
 import { api } from '../services/api';
+import { sendPicture, toBase64, toJpeg } from './picture';
 
-export interface FoundPhoto { id: string; title: string; previewUrl: string; credit: string | null; inColour: boolean }
+export interface FoundPhoto { id: string; title: string; previewUrl: string; credit: string | null; colour: string | null }
+export interface PhotoQuery { name: string; colours: string[]; lookalikes: string[] }
+
+interface Candidate { id: string; title: string; previewUrl: string; credit: string | null; score: number }
 
 interface CommonsPage {
   pageid?: number;
@@ -11,19 +15,19 @@ interface CommonsPage {
 
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
-const ENOUGH = 6;
-const LIMIT = 12;
+const MOST = 14;
+const TRIES = 3;
 const FILLER = new Set(['the', 'and', 'for', 'with', 'new', 'a', 'of', 'in']);
-const COLOURS = ['black', 'white', 'silver', 'gray', 'gold', 'blue', 'red', 'green', 'purple', 'pink', 'yellow', 'orange', 'brown', 'beige', 'midnight', 'starlight', 'graphite'];
+const EDITIONS = new Set(['pro', 'max', 'mini', 'plus', 'ultra', 'lite', 'air', 'fe', 'se', 'slim', '5g', 'fold', 'flip', 'broken', 'damaged', 'logo', 'wordmark', 'mapillary', 'store', 'mall', 'case', 'cover', 'screenshot']);
 const FREE = /^(cc0|public domain|cc by(-sa)? \d(\.\d)?( [a-z]{2,3})?$)/i;
+const TAKEN_WITH = /^(photos? |images? |pictures? )?(taken|captured|photographed|shot|uploaded|created) (with|by|using|from|on)\b/i;
 
-const words = (text: string) => text.toLowerCase().replace(/grey/g, 'gray').split(/[^a-z0-9]+/).filter((w) => w && !FILLER.has(w));
+const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !FILLER.has(w));
+const pause = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
 
 function plain(html: string | undefined): string {
   return new DOMParser().parseFromString(html ?? '', 'text/html').body.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 }
-
-const TRIES = 3;
 
 async function ask<T>(site: string, params: Record<string, string>): Promise<T | null> {
   const query = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', origin: '*', ...params });
@@ -39,7 +43,7 @@ async function ask<T>(site: string, params: Record<string, string>): Promise<T |
     } catch {
       return null;
     }
-    if (attempt < TRIES) await new Promise((done) => setTimeout(done, attempt * 900));
+    if (attempt < TRIES) await pause(attempt * 900);
   }
   return null;
 }
@@ -53,7 +57,7 @@ async function commons(params: Record<string, string>): Promise<CommonsPage[]> {
 
 async function articlePhotos(name: string): Promise<CommonsPage[]> {
   const found = await ask<{ pages?: { index?: number; images?: { title: string }[] }[] }>(WIKIPEDIA, {
-    generator: 'search', gsrlimit: '3', gsrsearch: name, prop: 'images', imlimit: '100',
+    generator: 'search', gsrlimit: '2', gsrsearch: name, prop: 'images', imlimit: '100',
   });
   const files = (found?.pages ?? [])
     .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
@@ -64,57 +68,79 @@ async function articlePhotos(name: string): Promise<CommonsPage[]> {
   return titles.length > 0 ? commons({ titles: titles.join('|') }) : [];
 }
 
-function rank(pages: CommonsPage[], name: string, colour: string): FoundPhoto[] {
-  const wanted = words(name);
-  const models = wanted.filter((w) => /\d/.test(w));
-  const all = words(colour).filter((w) => w !== 'titanium');
-  const known = all.filter((w) => COLOURS.includes(w));
-  const shades = known.length > 0 ? known : all;
+function pickLikely(pages: CommonsPage[], names: string[]): Candidate[] {
   const seen = new Set<number>();
-  return pages
-    .flatMap((page) => {
-      const info = page.imageinfo?.[0];
-      const licence = plain(info?.extmetadata?.LicenseShortName?.value);
-      if (!page.pageid || seen.has(page.pageid) || !info || !/^image\/(jpeg|png|webp)$/.test(info.mime)) return [];
-      if (!/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(info.thumburl ?? '') || !FREE.test(licence)) return [];
-      seen.add(page.pageid);
-      const label = page.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, '');
-      const title = new Set(words(label));
-      const everything = new Set([...title, ...words(info.extmetadata?.Categories?.value ?? '')]);
-      const matched = wanted.filter((w) => everything.has(w)).length;
-      if (!models.every((m) => everything.has(m)) || matched < Math.ceil(wanted.length / 2)) return [];
-      const inColour = shades.some((w) => everything.has(w));
-      const artist = plain(info.extmetadata?.Artist?.value).slice(0, 80);
-      return [{
-        score: matched + wanted.filter((w) => title.has(w)).length + (inColour ? 4 : 0),
-        photo: {
-          id: `commons-${page.pageid}`,
-          title: label,
-          previewUrl: info.thumburl!,
-          credit: /^(cc0|public)/i.test(licence) ? null : `Photo: ${artist || 'unknown'}, ${licence}, Wikimedia Commons`,
-          inColour,
-        },
-      }];
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, LIMIT)
-    .map((x) => x.photo);
+  return pages.flatMap((page): Candidate[] => {
+    const info = page.imageinfo?.[0];
+    const licence = plain(info?.extmetadata?.LicenseShortName?.value);
+    if (!page.pageid || seen.has(page.pageid) || !info || !/^image\/(jpeg|png|webp)$/.test(info.mime)) return [];
+    if (!/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(info.thumburl ?? '') || !FREE.test(licence)) return [];
+    seen.add(page.pageid);
+    const title = page.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, '');
+    const inTitle = new Set(words(title));
+    const albums = plain(info.extmetadata?.Categories?.value).split('|').filter((c) => !TAKEN_WITH.test(c.trim()));
+    const inAlbums = new Set(albums.flatMap(words));
+    const score = Math.max(...names.map((name, i) => {
+      const wanted = words(name);
+      const has = (w: string) => inTitle.has(w) || inAlbums.has(w);
+      if (!wanted.filter((w) => /\d/.test(w)).every(has) || wanted.filter(has).length < Math.ceil(wanted.length / 2)) return 0;
+      const other = [...inTitle].filter((w) => EDITIONS.has(w) && !wanted.includes(w)).length;
+      const named = wanted.filter((w) => inTitle.has(w)).length;
+      return (wanted.filter(has).length + named * 2) / wanted.length + named / Math.max(4, inTitle.size) - other * 0.8 - i * 0.6 + 2;
+    }));
+    if (score <= 0) return [];
+    const artist = plain(info.extmetadata?.Artist?.value).slice(0, 80);
+    return [{ id: `commons-${page.pageid}`, title, score, previewUrl: info.thumburl!, credit: /^(cc0|public)/i.test(licence) ? null : `Photo: ${artist || 'unknown'}, ${licence}, Wikimedia Commons` }];
+  }).sort((a, b) => b.score - a.score);
 }
 
-export async function searchPhotos(name: string, colour: string): Promise<FoundPhoto[]> {
-  const filed = name.charAt(0).toUpperCase() + name.slice(1);
-  const [named, album, search] = await Promise.all([
+async function picture(url: string): Promise<Blob> {
+  for (let attempt = 1; ; attempt += 1) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(15_000) }).catch(() => null);
+    if (res?.ok) return res.blob();
+    if (attempt === TRIES || (res && res.status !== 429 && res.status < 500)) throw new Error('That photo is no longer available');
+    await pause(attempt * 1_000);
+  }
+}
+
+async function check(candidates: Candidate[], { name, colours, lookalikes }: PhotoQuery): Promise<FoundPhoto[]> {
+  const looked = (await Promise.all(candidates.slice(0, MOST).map(async (candidate) => {
+    try {
+      return { candidate, jpeg: await toBase64(await toJpeg(await picture(candidate.previewUrl), 400, 0.72)) };
+    } catch {
+      return null;
+    }
+  }))).filter((x): x is { candidate: Candidate; jpeg: string } => x !== null);
+  if (looked.length === 0) return [];
+  const { data } = await api.post('/seller/photos/check', { name, colours: colours.slice(0, 20), lookalikes, pictures: looked.map((x) => ({ title: x.candidate.title.slice(0, 300), jpeg: x.jpeg })) });
+  return (data.pictures as { index: number; colour: string | null }[]).map(({ index, colour }) => {
+    const { score: _score, ...photo } = looked[index].candidate;
+    return { ...photo, colour };
+  });
+}
+
+export async function searchPhotos(query: PhotoQuery): Promise<FoundPhoto[]> {
+  const names = [query.name, ...query.lookalikes];
+  const filed = query.name.charAt(0).toUpperCase() + query.name.slice(1);
+  const [articles, named, album, ...searches] = await Promise.all([
+    articlePhotos(query.name),
     commons({ generator: 'allimages', gaiprefix: filed, gailimit: '40' }),
     commons({ generator: 'categorymembers', gcmtitle: `Category:${filed}`, gcmtype: 'file', gcmlimit: '40' }),
-    commons({ generator: 'search', gsrnamespace: '6', gsrlimit: '40', gsrsearch: colour ? `${name} ${colour}` : name }),
+    ...names.slice(0, 3).map((name) => commons({ generator: 'search', gsrnamespace: '6', gsrlimit: '40', gsrsearch: `${name} -mapillary` })),
   ]);
-  let pages = [...search, ...named, ...album];
-  let photos = rank(pages, name, colour);
-  if (photos.length < ENOUGH) {
-    pages = [...pages, ...(await articlePhotos(name))];
-    photos = rank(pages, name, colour);
-  }
-  if (photos.length > 0) return photos;
-  const { data } = await api.get('/seller/photos', { params: { name, colour } });
-  return data.photos;
+  const likely = pickLikely([...articles, ...named, ...album, ...searches.flat()], names);
+  const found = await check(likely, query);
+  if (found.length < 3 && likely.length > MOST) found.push(...await check(likely.slice(MOST), query).catch(() => []));
+  if (found.length > 0) return found;
+  const { data } = await api.get('/seller/photos', { params: { name: query.name } }).catch(() => ({ data: { photos: [] } }));
+  const tried = new Set(likely.slice(0, MOST * 2).map((c) => c.id));
+  const more = (data.photos as Candidate[]).filter((c) => !tried.has(c.id));
+  return more.length > 0 ? check(more, query) : [];
+}
+
+export async function takePhoto(photo: FoundPhoto): Promise<string> {
+  const large = await picture(photo.previewUrl.replace(/\/500px-/, '/960px-')).catch(() => picture(photo.previewUrl)).catch(() => null);
+  if (large) return sendPicture(large, 'products', 1200);
+  const { data } = await api.post('/seller/photos', { id: photo.id });
+  return data.url as string;
 }

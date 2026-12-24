@@ -163,6 +163,14 @@ export default function App() {
           </Route>
         )}
 
+        <Route element={<ProtectedRoute allow={['customer', 'shopper', 'seller']} />}>
+          <Route element={<MarketLayout />}>
+            <Route path="/app/purchases" element={<PurchasesPage />} />
+            <Route path="/app/purchases/:id" element={<PurchaseDetailPage />} />
+            <Route path="/app/following" element={<FollowingPage />} />
+          </Route>
+        </Route>
+
         <Route element={<ProtectedRoute allow={['customer']} />}>
           <Route element={<CustomerLayout />}>
             <Route path="/app" element={isNativeApp ? <AppHomePage /> : <CustomerDashboardPage />} />
@@ -177,9 +185,6 @@ export default function App() {
             <Route path="/app/profile" element={<Navigate to="/app/settings/personal" replace />} />
             <Route path="/app/messages" element={<ChatListPage />} />
             <Route path="/app/settings/:section?" element={<SettingsPage />} />
-            <Route path="/app/purchases" element={<PurchasesPage />} />
-            <Route path="/app/purchases/:id" element={<PurchaseDetailPage />} />
-            <Route path="/app/following" element={<FollowingPage />} />
           </Route>
         </Route>
 

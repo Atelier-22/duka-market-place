@@ -93,6 +93,7 @@ function applyToDocument(prefs: Preferences) {
   const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
   const dark = prefs.theme === 'dark' || (prefs.theme === 'system' && systemDark);
 
+  root.setAttribute('data-theme-mode', prefs.theme);
   root.setAttribute('data-theme', dark ? 'dark' : 'light');
   root.setAttribute('data-accent', prefs.accent);
   root.setAttribute('lang', prefs.language);

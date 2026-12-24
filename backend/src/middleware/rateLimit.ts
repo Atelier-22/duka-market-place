@@ -120,6 +120,13 @@ export const limits = {
     message: 'Too many verification submissions. Try again in an hour.',
   }),
 
+  lookup: rateLimit('lookup', {
+    windowMs: HOUR,
+    max: 120,
+    key: (req) => req.user?.id ?? clientIp(req),
+    message: 'Duka has looked up a lot for you this hour. Fill this one in yourself, or try again later.',
+  }),
+
   write: rateLimit('write', {
     windowMs: MINUTE,
     max: 60,
