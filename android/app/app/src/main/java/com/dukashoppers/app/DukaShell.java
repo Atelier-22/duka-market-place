@@ -209,6 +209,10 @@ final class DukaShell {
     }
 
     private void apply(JSONObject state) {
+        if (state.has("openSettings")) {
+            activity.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + activity.getPackageName())));
+            return;
+        }
         ready = true;
         dark = state.optBoolean("dark");
         hidden = state.optBoolean("hidden");
