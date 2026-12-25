@@ -107,6 +107,7 @@ final class DukaShell {
     private boolean canGoBack;
     private boolean refreshable;
     private boolean dark;
+    private boolean eclipse;
     private View pill;
     private float pillFrom = -1;
     private String shownTab = "";
@@ -213,14 +214,19 @@ final class DukaShell {
             activity.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + activity.getPackageName())));
             return;
         }
+        if (state.has("tap")) {
+            chrome.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK);
+            return;
+        }
         ready = true;
+        eclipse = state.optBoolean("eclipse");
         dark = state.optBoolean("dark");
         hidden = state.optBoolean("hidden");
         canGoBack = state.optBoolean("back");
         refreshable = state.optBoolean("refreshable");
         selected = state.isNull("selected") ? "" : state.optString("selected");
         refresher.setColorSchemeColors(accent(), YELLOW);
-        refresher.setProgressBackgroundColorSchemeColor(dark ? 0xFF05180F : Color.WHITE);
+        refresher.setProgressBackgroundColorSchemeColor(eclipse ? 0xFF3A2E21 : dark ? 0xFF05180F : Color.WHITE);
         boolean refreshing = state.optBoolean("refreshing");
         if (refresher.isRefreshing() != refreshing) refresher.setRefreshing(refreshing);
 
@@ -228,14 +234,14 @@ final class DukaShell {
         if (tabs == null) tabs = new JSONArray();
         JSONObject first = tabs.optJSONObject(0);
         firstTab = first == null ? "" : first.optString("id");
-        String nextTabs = tabs + selected + dark;
+        String nextTabs = tabs + selected + dark + eclipse;
         if (!nextTabs.equals(tabsKey)) {
             tabsKey = nextTabs;
             buildTabs(tabs);
         }
         JSONArray actions = state.optJSONArray("actions");
         if (actions == null) actions = new JSONArray();
-        String nextBar = actions + "" + canGoBack + dark;
+        String nextBar = actions + "" + canGoBack + dark + eclipse;
         if (!nextBar.equals(barKey)) {
             barKey = nextBar;
             buildBar(actions);
@@ -251,10 +257,10 @@ final class DukaShell {
         pill = new View(activity);
         GradientDrawable shine = new GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            dark ? new int[] { 0x4D5CE69C, 0x1F5CE69C } : new int[] { 0x1A127A4C, 0x2E127A4C }
+            eclipse ? new int[] { 0x59FFB938, 0x24FFB938 } : dark ? new int[] { 0x4D5CE69C, 0x1F5CE69C } : new int[] { 0x1A127A4C, 0x2E127A4C }
         );
         shine.setCornerRadius(dp(27));
-        shine.setStroke(Math.max(1, dp(0.75f)), dark ? 0x405CE69C : 0x24127A4C);
+        shine.setStroke(Math.max(1, dp(0.75f)), eclipse ? 0x66FFC44A : dark ? 0x405CE69C : 0x24127A4C);
         pill.setBackground(shine);
         pill.setVisibility(View.INVISIBLE);
         track.addView(pill, new FrameLayout.LayoutParams(0, 0));
@@ -387,7 +393,7 @@ final class DukaShell {
         GradientDrawable mask = new GradientDrawable();
         mask.setCornerRadius(radius);
         mask.setColor(Color.WHITE);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x335CE69C : 0x22127A4C), fill, mask));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(eclipse ? 0x40FFC44A : dark ? 0x335CE69C : 0x22127A4C), fill, mask));
         button.setContentDescription(label);
         button.setClickable(true);
         button.setFocusable(true);
@@ -538,7 +544,7 @@ final class DukaShell {
     }
 
     private int accent() {
-        return dark ? 0xFF5CE69C : 0xFF127A4C;
+        return eclipse ? 0xFFFFC44A : dark ? 0xFF5CE69C : 0xFF127A4C;
     }
 
     private int ink() {
