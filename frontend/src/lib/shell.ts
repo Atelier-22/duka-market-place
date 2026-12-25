@@ -29,6 +29,7 @@ function send() {
   const root = document.documentElement;
   const message = {
     ...state,
+    eclipse: root.getAttribute('data-mood') === 'eclipse',
     dark: root.getAttribute('data-theme') === 'dark',
     theme: root.getAttribute('data-theme-mode') ?? 'system',
     hidden: Boolean(document.querySelector('[aria-modal="true"], .duka-boot')),
@@ -55,6 +56,10 @@ export function openPhoneSettings() {
   host.webkit?.messageHandlers?.dukaShell?.postMessage({ openSettings: true });
 }
 
+export function tapPhone() {
+  host.webkit?.messageHandlers?.dukaShell?.postMessage({ tap: true });
+}
+
 export function startShell() {
   if (!isNativeApp) return;
   host.dukaShell = (id) => listeners.get(id)?.forEach((run) => run());
@@ -63,7 +68,7 @@ export function startShell() {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['data-theme', 'data-theme-mode', 'aria-modal'],
+    attributeFilter: ['data-theme', 'data-theme-mode', 'data-mood', 'aria-modal'],
   });
 }
 

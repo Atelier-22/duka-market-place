@@ -5,6 +5,7 @@ import {
   Package, Palette, Search, ShieldAlert, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, StickyNote, Store, Truck, User, Wallet,
 } from 'lucide-react';
 import { usePreferences } from '../../context/PreferencesContext';
+import { eclipseOn } from '../../lib/eclipse';
 import { suggestionsOn } from '../../lib/interest';
 import { soundOn } from '../../lib/sound';
 import { useAuth } from '../../context/AuthContext';
@@ -40,7 +41,7 @@ export function AppProfilePage({ base, sections, canDelete }: { base: string; se
 
   const onOff = (on: boolean) => (on ? 'On' : 'Off');
   const values: Record<string, string> = {
-    appearance: { system: 'System', light: 'Light', dark: 'Dark' }[preferences.theme],
+    appearance: preferences.theme === 'dark' && eclipseOn() ? 'Eclipse' : { system: 'System', light: 'Light', dark: 'Dark' }[preferences.theme],
     videos: soundOn() ? 'Sound on' : 'Sound off',
     suggestions: onOff(suggestionsOn()),
     location: onOff(preferences.share_location),

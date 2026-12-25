@@ -259,6 +259,10 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
             applyGlass(raw.compactMap(GlassPiece.init))
             return
         }
+        if state["tap"] != nil {
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            return
+        }
         if state["openSettings"] != nil {
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             return
@@ -270,7 +274,9 @@ final class DukaShellViewController: UIViewController, UITabBarControllerDelegat
         let look: UIUserInterfaceStyle = state["theme"] as? String == "system" ? .unspecified : dark ? .dark : .light
         overrideUserInterfaceStyle = look
         view.window?.overrideUserInterfaceStyle = look
-        chrome.tintColor = dark
+        chrome.tintColor = state["eclipse"] as? Bool == true
+            ? UIColor(red: 1.0, green: 0.77, blue: 0.29, alpha: 1)
+            : dark
             ? UIColor(red: 0.36, green: 0.90, blue: 0.61, alpha: 1)
             : UIColor(red: 0.07, green: 0.48, blue: 0.30, alpha: 1)
 

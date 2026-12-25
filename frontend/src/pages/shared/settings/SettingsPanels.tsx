@@ -6,7 +6,8 @@ import {
   Mic, Monitor, Moon, Phone, ShieldCheck, Smartphone, Sun, Wallet,
 } from 'lucide-react';
 import { api, apiErrorMessage } from '../../../services/api';
-import { isNativeApp } from '../../../lib/native';
+import { DayNight } from '../../../components/app/DayNight';
+import { isIphoneApp, isNativeApp } from '../../../lib/native';
 import { useAuth } from '../../../context/AuthContext';
 import {
   Accent, DeliveryContact, DeliveryHandoff, Theme, usePreferences,
@@ -447,6 +448,17 @@ export function AppearancePanel() {
   const [reduced, setReduced] = useReducedTransparency();
   return (
     <Panel title="Appearance" description="Applies instantly and is remembered on this account.">
+      {isNativeApp ? <>
+        <DayNight />
+        <div className="mt-4">
+          <Toggle
+            checked={preferences.theme === 'system'}
+            onChange={(on) => update({ theme: on ? 'system' : document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light' })}
+            label={isIphoneApp ? 'Match my iPhone' : 'Match my phone'}
+            description="Duka turns light and dark together with your phone"
+          />
+        </div>
+      </> : <>
       <p className="text-label font-semibold first-letter:uppercase text-ink-3">Theme</p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {THEMES.map((t) => {
@@ -469,6 +481,7 @@ export function AppearancePanel() {
           );
         })}
       </div>
+      </>}
 
       <p className="mt-6 text-label font-semibold first-letter:uppercase text-ink-3">Accent colour</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
