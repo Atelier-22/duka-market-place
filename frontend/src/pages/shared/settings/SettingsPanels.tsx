@@ -448,13 +448,13 @@ export function AppearancePanel() {
   const [reduced, setReduced] = useReducedTransparency();
   return (
     <Panel title="Appearance" description="Applies instantly and is remembered on this account.">
-      {isIphoneApp ? <>
+      {isNativeApp ? <>
         <DayNight />
         <div className="mt-4">
           <Toggle
             checked={preferences.theme === 'system'}
             onChange={(on) => update({ theme: on ? 'system' : document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light' })}
-            label="Match my iPhone"
+            label={isIphoneApp ? 'Match my iPhone' : 'Match my phone'}
             description="Duka turns light and dark together with your phone"
           />
         </div>
